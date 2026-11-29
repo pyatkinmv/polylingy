@@ -137,6 +137,19 @@ A `dialogue` is a conversation of people, not a list of question–answer pairs.
 
 **An exercise must stand on its own.** Whatever it asks about (a dialogue, a story, a letter, a table, a forecast, voices) is shown in the exercise: as the text itself, as an `aside` picture on top, or as a cloze in a `look` frame. «Answer by the dialogue» with the dialogue left in the theory is an error (`sanity-check.md`, row «self-contained»).
 
+## 2d. Course-wide rules from the user's review of units 1–2 (decided 2026-11-24)
+
+These came from the user's remarks while working through the course; each is the user's decision. A reviewer or a generator pass must keep them.
+
+1. **Context material is simple.** What is not the subject of the course itself but background to it (the country, its history, the flag, the coat of arms) gets no typing, only `choice`, `match`, sorting; and fewer exercises, and fewer, broader topics. Simplify as a whole: a long entrance funnel loses learners. (The alphabet is closer to the language; judge it case by case, but still prefer choosing to typing where the typing proves nothing.)
+2. **Wrong options are plausible.** A distractor is something a learner could really think (a related word, a neighbouring form); never an absurd one ("war" beside "scarf"). Check every `choice`, `match` and `sort` for it.
+3. **The answer is not visible from the task.** The instruction, the neighbouring text, an annotation or a repeated word must not give the answer (for example a question that names the very letter it asks about, or a stem that states the rule it tests). `sanity.py` does not catch every case: read each exercise as the learner before looking at the key.
+4. **No typing when the words lie beside the field.** A `wordBank` (plates) next to a typed answer makes typing a copy exercise: either remove the plates (the learner writes from memory) or replace the typing with a choice.
+5. **Words come in naturally.** A word enters the theory where its meaning needs it, in a fact, a sentence or beside a picture; never as a list of "words for the exercises".
+6. **At most 6 new words in a topic.** Six is the maximum (it also fills a tile grid evenly when shown with pictures); fewer is better. Split a bigger set into several topics; do not take a random subset.
+
+Not adopted (the user decided against): not counting non-language exercises as "learned" (that is the app's policy and out of reach now), and a general check that every recording matches its spelling.
+
 ## 3. Theory elements and the look of a course (format 9)
 
 Theory is made of a few composable blocks; pick the block by what the learner needs to see (details: `docs/content-format.md` §4, showcase course `examples/theory-showcase.zip`):
@@ -183,7 +196,7 @@ Theory is made of a few composable blocks; pick the block by what the learner ne
 
 ## Size of a unit (a floor, not a target)
 
-A unit is one study session. Aim for **5–6 topics, about 20 exercises, theory of at least 3000 characters, 35–60 new words**. If the source gives less, say why in the build notes, but do not leave it short by default. What fills a unit, in this order: (1) the full rules of the lesson from the source, not only a scheme of them (conditions, exceptions, examples); (2) a topic with the vocabulary of the lesson's theme; (3) a topic "Читаем": a short text or dialogue of our own, built from the forms of the unit, with questions; (4) a mixed topic that makes the learner tell this unit's form from earlier ones. Pictures follow the need of the unit, not a quota, but the **picture pass** (`pictures.md`, "The picture pass is a step") is mandatory: write the list of sections with a picture or the reason for none, before building and before handing over; take existing pictures first, and give each theory picture one exercise (`pictures.md`, "Reuse before drawing", "Pictures in exercises"). Before handing a unit over, read its `unitN_student.txt` (what the learner sees) and solve the exercises yourself.
+A unit is one study session (a topic holds at most 6 new words, section 2d, so 35–60 new words mean at least 6–10 topics). Aim for **5–6 topics, about 20 exercises, theory of at least 3000 characters, 35–60 new words**. If the source gives less, say why in the build notes, but do not leave it short by default. What fills a unit, in this order: (1) the full rules of the lesson from the source, not only a scheme of them (conditions, exceptions, examples); (2) a topic with the vocabulary of the lesson's theme; (3) a topic "Читаем": a short text or dialogue of our own, built from the forms of the unit, with questions; (4) a mixed topic that makes the learner tell this unit's form from earlier ones. Pictures follow the need of the unit, not a quota, but the **picture pass** (`pictures.md`, "The picture pass is a step") is mandatory: write the list of sections with a picture or the reason for none, before building and before handing over; take existing pictures first, and give each theory picture one exercise (`pictures.md`, "Reuse before drawing", "Pictures in exercises"). Before handing a unit over, read its `unitN_student.txt` (what the learner sees) and solve the exercises yourself.
 
 ## 3. Check before handing over
 

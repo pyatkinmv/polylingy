@@ -20,6 +20,8 @@ order the app shows them. For every exercise answer these:
 
 An exercise that fails is rewritten, moved or dropped — not left with a note.
 
+Also check the course-wide rules in `SKILL.md`, section 2d: context material is simple (no typing, fewer exercises and topics), distractors are plausible, the answer is not visible from the task, no typing beside a `wordBank`, words come in naturally, at most 6 new words in a topic.
+
 - Does every Arabic or Hebrew word show real vowel signs? A generator that writes marks as ASCII letters (`a`, `i`, `u`, `o`, `~`) must convert every
   string, including the options of a `choice`; `lint.py` reports Latin letters stuck to such words. Look at the options of listening exercises first.
 - After editing a picture's source or a list of pictures, do the alt texts still describe the picture they sit on? (Originals numbered by position and
@@ -94,6 +96,15 @@ with a portrait other than the course-wide one, an `examples` item without a tra
 | `ПЕРСОНАЖ` | a cast character never used in the course | use the character or drop it from the cast |
 | `КТО` | a picture with people with no «who» in the picture index | fill `image_who.json` or `who` in `gen.py` |
 | `ГЕОГРАФИЯ` | a hero travels where it is not possible (a train or plane from a place without rail or airport; a station scene for someone arriving from there) | fix the route (check the real map); add places to `geography.json` (the Buryat course: `course2/geography.json`, module `sanity_geo.py`) |
+| `ВВОД-СЛОВ` (E) | more than 6 whole words typed in one exercise with no sound and no part of the word shown (a picture alone is not a hint) | split it, add a part of the word, a sound, or turn some into a choice or match (`c2_split.py` splits mechanically) |
+| `БАНК` (E) | a `wordBank` that equals the answers: typing becomes copying | remove the plates, or make it a match or choice |
+| `ВИДНО-ФОРМА` (E) | a sort whose groups are told apart by a visible spelling feature the groups themselves name (double vowel, yot letter, diphthong, final ы) | replace the exercise with one that needs the meaning or the rule |
+| `ВИДНО-УСЛОВИЕ` (E) | the answer stands in the sentence outside the blank, or the task names the very part of the word that only the right option has | reword; the answer must not be visible |
+| `ЭЛЕМЕНТОВ` (W) | more than 6 items, pairs or words in one exercise | split or cut |
+| `НОВЫХ-СЛОВ` (W) | more than 6 new words of the unit in one topic | split the topic |
+| `ГЛАГОЛ` (W) | the verb of the instruction does not fit the exercise type («Выберите» over a typed field, «Впишите» over a choice) | fix the instruction or the type |
+| `РУССКИЙ-ВВОД` (W) | the learner has to type Russian words | make it Buryat or a choice |
+| `ПОВТОР` (W) | three or more exercises of a topic with the same set of words | vary the material (the rule «at least 3 exercises per topic» stays) |
 | `ТЕРМИН` | university linguistics in learner text: parts of speech, derived and non-derived stems, "agglutinative", native names of cases and parts of speech | remove it or explain by pattern and example; keep only the terms needed to use a rule (case by Russian name and question, ending); an exception needs a reason in `terms_reasons.json`. The list is `terms_banned.json` |
 | `ПЛАШКА` | a lone `note` tip without a title; a `note` that holds a rule; a unit where most lone tips are `note` | use `rule` ("Запомните"), `fact`, `culture`, `warning`, plain text or a table; a reason in `tip_reasons.json` |
 | `ТАБЛИЦА` | a table of three or more columns where the longest cells of the columns add up to more than 120 characters | shorten the examples (a list of examples is "for example", keep two or three) or split the table; the right column is cut off in the app |

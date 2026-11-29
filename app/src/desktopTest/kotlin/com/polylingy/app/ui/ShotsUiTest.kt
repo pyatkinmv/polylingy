@@ -49,7 +49,7 @@ class ShotsUiTest {
             }
             for (entry in spec["unitpages"]?.jsonArray ?: JsonArray(emptyList())) {
                 val name = entry.jsonObject["name"]!!.jsonPrimitive.content
-                if (test.onAllNodesWithText("Courses").fetchSemanticsNodes().isNotEmpty()) click("Courses")
+                if (test.onAllNodesWithText("Courses").fetchSemanticsNodes().isNotEmpty()) { test.onAllNodesWithText("Courses")[0].performClick(); test.waitForIdle() }
                 click(course)
                 test.onNodeWithText(unit).performScrollTo().performClick()
                 test.waitForIdle()
@@ -58,7 +58,7 @@ class ShotsUiTest {
             for (entry in topics) {
                 val e = entry.jsonObject
                 val name = e["name"]!!.jsonPrimitive.content
-                if (test.onAllNodesWithText("Courses").fetchSemanticsNodes().isNotEmpty()) click("Courses")
+                if (test.onAllNodesWithText("Courses").fetchSemanticsNodes().isNotEmpty()) { test.onAllNodesWithText("Courses")[0].performClick(); test.waitForIdle() }
                 click(course)
                 test.onNodeWithText(unit).performScrollTo().performClick()
                 test.waitForIdle()
