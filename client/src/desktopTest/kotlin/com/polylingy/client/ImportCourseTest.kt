@@ -49,4 +49,19 @@ class ImportCourseTest {
         assertEquals(2, code)
         assertTrue(out.startsWith("Usage:"), out)
     }
+
+    private fun versioned(version: Int, topics: Int) = """{ "formatVersion": 13, "id": "11111111-1111-4111-8111-111111111111", "name": "Updated", "version": $version,
+        "units": [ { "title": "U", "topics": [ ${(1..topics).joinToString(",") { """{ "title": "T$it", "exercises": [ { "type": "fix", "items": [ { "text": "I {{go => went}} home." } ] } ] }""" }} ] } ] }"""
+
+    @Test fun aNewerFileUpdatesTheCourseByItsIdAndAnOlderOneDoesNot() {
+        val id = "11111111-1111-4111-8111-111111111111"
+        val (code, out) = run(file("v1.json", versioned(1, 1)))
+        assertEquals(0, code, out)
+        val (code2, out2) = run("--update=$id", file("v2.json", versioned(2, 2)))
+        assertEquals(0, code2, out2)
+        assertTrue(out2.contains("updated \"Updated\"") && out2.contains("version 2") && out2.contains("2 topics"), out2)
+        val (code3, out3) = run("--update=$id", file("v2again.json", versioned(2, 2)))
+        assertEquals(1, code3, out3)
+        assertTrue(out3.contains("not updated"), out3)
+    }
 }

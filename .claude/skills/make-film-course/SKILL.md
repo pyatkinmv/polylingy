@@ -1,0 +1,109 @@
+---
+name: make-film-course
+description: Make or extend a film course for Polylingy (unit = one film, topics = words and phrases of its transcript that the learner needs to understand the film): how topics are chosen, the block standard of the theory (Key Difference, In the film, 4–6 blocks chosen for the words, a visual, a hard height cap), the click-only exercises, IPA from CMUdict, schemes drawn by code, and the tools to check, screenshot and update a course without losing progress. Use when the user wants a course from a film, a video or any transcript, or when changing Movies English.
+---
+
+# A course from a film (Movies English)
+
+One **unit = one film** (title with the year: *You Can See Everything (2026)*). The learner watches the film and wants to understand it: the topics are the words,
+phrases and contrasts of its transcript that are hard to follow. The example is the course **Movies English** (unit with 13 topics, `example/course.json`; the
+generator and the working tools are in `build-notes/film/`, not in git). Read `block-menu.md` (the menu of theory blocks) and `exercises.md` (exercises) with this file.
+The format of the course file is the one of `make-course` (`docs/content-format.md`); this skill only adds the standard of a film course.
+
+## 0. Rules of work with the user (learned the hard way)
+
+- **Menu before material.** From a transcript I never generate topics at once: I first offer a menu of candidates, the user ticks, then I build. For every candidate: the
+  place in the film (beginning / middle / end), why it is hard, what the exercise trains, usefulness, spoiler risk (none / low / medium; never describe the spoiler itself).
+  Words that are not in the transcript (neighbours added for a contrast) go in [square brackets] in the menu. **The selection of words from a transcript is still not
+  deterministic** (it picked about 15 % of what the user would pick): the open task is a full candidate list made by code (rare words, idioms, phrasal verbs, slang, legal and
+  business words, references) and calibrated on the user's own list. Do not pretend this is solved.
+- **Spoilers: none.** Never name them in a reply (the user reads and gets spoiled). A film line is taken only if its own words reveal no event of the plot; a line that
+  names a plot fact is skipped, silently. The course is for the user only (quotes are fine).
+- **Calibrate, do not over-react.** One remark is not a new law. After each remark ask what it was really about and change only that; do not swing from "too short" to
+  "everything in" (that is how the theory doubled in height once) or shrink a menu to what the last version used.
+- **Show before and after** as screenshots of exactly the same places (see Tools), side by side, before on the left.
+- **Never lose the progress:** keep the ids (see Tools, "update by id").
+- Explain when asked "why", change only when asked. Analysis first when the user says "do not change yet".
+
+## 1. Topics
+
+- A topic is **3–4 close words** (median 3) whose contrast the learner must work out; never a list of unrelated words. A topic of one idiom gets its neighbours
+  ([table it], [shelve it]) from outside the transcript, marked as generated in the menu.
+- **Every topic has at least one word from the transcript.** The other words of the topic are equally important and get the same treatment.
+- Words that differ only by habit are not a topic. A card that mixes unrelated things is rebuilt (the user found "a port in the storm / any port in a storm / safe haven / refuge" artificial).
+- No grammar topics, no reductions (gonna, wanna), no filler words, no wordplay. Colloquial forms like *ain't* are fine.
+- Cultural references are not exercises: they go into the examples and the explanations.
+
+## 2. The theory of a topic (the explanation of the topic)
+
+It is shown after **every** answered exercise, under the exercise's own explanation. So it must be compact.
+
+- **Always:** **Key Difference** (every word of the topic: tone mark `=={n}word==`, American IPA, meaning, a pattern or an example; forms in brackets, e.g. *(noun: indictment)*)
+  and **In the film** (terracotta plate; every neutral line of the transcript with a word of the topic, quoted **verbatim** from `transcript.txt` with `tq()`, the word in bold,
+  and a one-line grey gloss under it; if there is no neutral line there is no block).
+- **4–6 blocks in total.** All the others are chosen for what the words of this topic need, from the whole `block-menu.md` (47 items) or invented. **Never copy one skeleton to
+  all topics**: visual + Key Difference + phrases + film for every topic was rejected. Write down, for each topic, why these blocks (e.g. words in one chain → a scheme of the
+  process; a preposition pattern differs → a small table; a rude word → a warning; a word with two senses → a table "the thing itself / figurative"; a prefix explains the family → "re- means again").
+- **A visual element is almost obligatory** (a scheme drawn by code, a word or phrase taken apart, or generated pictures). If none fits, write the reason in the notes.
+  Pictures that already exist stay; generate with Gemini sparingly (the user asked: only what is needed), schemes by code are preferred.
+- **Phrases**: when there are phrases they cover **all** words of the topic, as a **short list** (never a table), 3–5 lines, one line each, an example only when the meaning is not obvious.
+- **Tables** only where something is compared or has two senses (the "one word, two meanings" table was praised); not several in a row, not everywhere. Word forms go in brackets in Key Difference, not in a table.
+- **A real mistake** (amber `warning`) only if it is a real one; a "Common mistake" made up to fill a template is forbidden. Same for etymology: only when certain (*scot-free*: *scot* = a tax).
+- **No Russian in the course at all** (no notes, no tables of equivalents). Everything in English.
+- **Height cap: 1400 px** for the theory of a topic at the window width 832 (the real heights of the current course are 755–1291). Measure it on a screenshot (Tools), do not guess.
+  Images `large` only for schemes; a square picture is `medium`. Size is not a goal: more information is welcome, but with common sense.
+- Colours: only the four kinds of plates the app has (green rule/note/tip, blue fact, amber warning, terracotta culture); blue is used **only** for "Why this answer". Marks `=={n}` give each word its tone.
+- Transcription: **American IPA from CMUdict** (`scripts/ipa.py`), never from memory; where the big dictionaries disagree with CMUdict they win (`OVERRIDES`, e.g. *evasive* /ɪˈveɪsɪv/). Missing words (*batshit*, *ain't*) are written by hand.
+  The font draws IPA fine.
+
+## 3. Exercises (details in `exercises.md`)
+
+- **Click only**: `choice`, `match`, `sort`, `order`. Never typing (`gaps`, `fix`, `expand`, `table`, typed `pictures`). The course is for quick clicking.
+- 10–15 exercises per topic, **at least 10 plain "choose"** exercises, the rest `match`, `sort`, `order` and **one talk with several gaps** (a short dialogue in plain text, the user liked it).
+  The first exercise is a plain sentence that carries a line of the film (not a clipping). Not more than two plain choices in a row, more plain ones towards the end (`arrange()`); the course uses
+  `picker.exercise: in-order`. A newspaper clipping (`look: newspaper`) at most once per topic, not first and not last; emails and chats are too narrow.
+- **Options only from the words of the topic.** The critical rule: an option from outside the topic (*tax haven*, *sluggish*, *amn't*) makes the exercise guessable. `stems_only()` fails the build on one.
+  If a sentence does not tell the topic's words apart, delete or rewrite the sentence; if only two of the words fit, offer two. Every exercise has one right answer; read it with each option.
+- **The explanation of an exercise** is a blue `fact` block "Why this answer", 2–4 sentences about **this** exercise: which words of the sentence point to the answer, why the nearest option does not fit here.
+  For `match` explain the pairs, for `sort` the groups, for talks every gap, for `order` the logic. A picture can sit inside it (after the answer, so it does not give the answer away).
+- No exercise of the kind "choose the whole sentence" (the layout breaks, an open app task). A picture is never an exercise that its caption answers.
+- `explanation` of the topic and the wording of exercises say nothing about the film's plot or the source ("in the film" only in the In the film plate).
+
+## 4. Tools (copies in `scripts/`; they run from `build-notes/film/` where the course is built)
+
+| Step | Tool |
+|---|---|
+| Transcript to a file | `build-notes/film/transcript.txt` (here it was recovered from the session log); `find_words.py <regex> …` lists the lines with a word, with the place in percent |
+| IPA | `ipa.py` (`ipa(word, variant)`, `phrase(words, stressed)`); `pip install cmudict` |
+| Helpers | `film_lib.py` (`kd`, `tip`, `table`, `film`, `short`, `lines`, `tq`, `e_choice`, `e_match`, `e_sort`, `e_order`, `stems_only`, `arrange`, `apply_ids`) |
+| Schemes by code | `scripts/diagrams/*.py`: PIL, transparent background, neutral grey free text, meaning colours in chips; check the PNG after drawing |
+| Pictures | `pictures.py` (Gemini through the key in `.env`; no people; plain background, no text) and `strip()` in the generator makes several pictures one image so a row never turns into a column |
+| Check the file | `./gradlew :client:checkCourse -Pcourse=build-notes/film/film.zip` |
+| Ids of the course in the app | `extract_ids.py` reads the course out of the installed database (read only) into `ids_base.json`; `apply_ids()` gives the new file the same ids |
+| **Update by id (keeps the progress)** | close the installed app, then (the data folder of the installed app has a space, so quote it): `JAVA_TOOL_OPTIONS="\"-Dpolylingy.dataDir=C:\Users\<user>\AppData\Local\Polylingy data\"" ./gradlew :client:importCourse -Pupdate=<course id> -Pcourse=build-notes/film/film.zip`; the file must carry the same course id and a **higher `version`** (raise it by 1 every time) |
+| Screenshots before / after | `FilmShotsUiTest` (`app/src/desktopTest/.../ui/`, run with `FILM_SHOTS=<spec.json> ./gradlew :app:desktopTest --tests "*FilmShotsUiTest*" --rerun`): the Admin page of a unit with the answers shown, i.e. exercises solved with their explanations; `subset3.py` makes a course of picked exercises, `crop.py` cuts the page into one picture per exercise, `compare.py` puts before and after side by side |
+| Height of the theory | `FilmShotsUiTest` with `titles` writes where each topic's theory starts, `measure.py` prints its height in px |
+
+The new `--update` of `importCourse` and `FilmShotsUiTest` were made on the branch `feat/film-shots` (not merged at the time of writing; check `git log`).
+
+
+## 4a. Sound of the exercises (ElevenLabs)
+
+The app needs **no change**: a `track` block put in the blue "Why this answer" block of an exercise plays a file of the course and shows only after the answer (the explanation does).
+
+- **Model: `eleven_v4` with `language_code: "en"`** (chosen by ear). Multilingual v2 gave the cloned voice (accent label ru-standard) a strong Russian accent; with v4 and the language forced the accent is fine.
+  Costs per character: v4 1.0, v4 Turbo 0.5, v3 1.0, Multilingual v2 1.0, Turbo/Flash 0.5. The whole course is about 11 400 characters (129 voiced exercises).
+- **Voices:** `ELEVENLABS_VOICE_ID` (the user's cloned voice) for the first speaker, `ELEVENLABS_VOICE_ID_LADY` for the second one in talks; `.env` also has `ELEVENLABS_API_KEY`
+  (permissions of the key: Text to Speech, Voices read, Models; a credit cap is wise). The key is never printed.
+- **Script:** `scripts/tts_eleven.py`: `text_for(exercise)` (a choice: the sentence with the right answers; a talk: lines by speakers; order: the sentence or the talk; `match` and `sort` are not voiced),
+  `speak_lines(lines, out)`, a cache by (model, voice, settings, text) in `audio_cache/`, so only a changed text is paid for. The file is `audio/<exercise id>.mp3` in the zip, so it survives updates.
+- In the generator, after `apply_ids`: for the exercises to voice, make the mp3, append `{"type": "track", "title": "Listen", "audio": "audio/<id>.mp3"}` to the blue block, add the files to the zip.
+  The current course voices the first exercise of every topic only (13 files); the rest is a matter of a loop.
+- Possible later: a field `listen` on the exercise and a ▶ next to "Next →" after the check (needs a format change); not needed for now.
+
+## 5. Open tasks (the user has more ideas)
+
+- The deterministic selection of words from a transcript (see 0).
+- A language review of all exercises by independent reviewers (not done: only the one-answer test by the author).
+- App ideas: show the topic's theory after the first answer only (it repeats after every exercise); more colours of plates; the layout of long options in `choice`.
+- Port the rules to the next film: transcript to file → menu → topics → check → screenshots → import.

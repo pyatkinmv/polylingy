@@ -13,13 +13,16 @@ import kotlin.system.exitProcess
 import kotlin.uuid.Uuid
 
 /**
- * `./gradlew :client:importCourse -Pcourse=path/to/course.zip [-Pdelete=id1,id2]`: imports a course file into the real
+ * `./gradlew :client:importCourse -Pcourse=path/to/course.zip [-Pdelete=id1,id2] [-Pupdate=courseId]`: imports a course file into the real
  * database (`<Documents>/polylingy`) exactly as the Import button does; the courses with the ids of `-Pdelete` are
- * removed first, with their pictures and sounds. Close the app first: the database is one file.
+ * removed first, with their pictures and sounds. With `-Pupdate` the file replaces the content of the course with that id,
+ * keeping its progress, as "Update from file…" does (the file must carry the same course id and a higher version).
+ * Close the app first: the database is one file.
  * For whoever makes a course with Claude and wants it in the app without the file dialog.
  */
 object ImportCourse {
     private const val DELETE = "--delete="
+    private const val UPDATE = "--update="
     private val clock = Clock { ZonedInstant(kotlin.time.Clock.System.now(), TimeZone.currentSystemDefault()) }
 
     @JvmStatic
@@ -30,7 +33,8 @@ object ImportCourse {
     /** Imports the files in [paths] into the data folder [dataDir]; prints the outcome; 0 when all of them were imported. */
     fun run(args: List<String>, dataDir: File, out: PrintStream): Int {
         val delete = args.filter { it.startsWith(DELETE) }.flatMap { it.removePrefix(DELETE).split(",") }.filter { it.isNotBlank() }
-        val paths = args.filterNot { it.startsWith(DELETE) }
+        val update = args.firstOrNull { it.startsWith(UPDATE) }?.removePrefix(UPDATE)?.takeIf { it.isNotBlank() }?.let { Uuid.parse(it) }
+        val paths = args.filterNot { it.startsWith(DELETE) || it.startsWith(UPDATE) }
         if (paths.isEmpty()) {
             out.println("Usage: ./gradlew :client:importCourse -Pcourse=path/to/course.zip [-Pdelete=id1,id2]")
             return 2
@@ -52,12 +56,15 @@ object ImportCourse {
                     continue
                 }
                 try {
-                    val (course, warnings) = library.import(file.name, file.readBytes())
-                    out.println("$path: imported \"${course.name}\" (${course.id}), ${course.allTopics.size} topics")
+                    val (course, warnings) = if (update != null) library.update(update, file.name, file.readBytes()) else library.import(file.name, file.readBytes())
+                    out.println("$path: ${if (update != null) "updated" else "imported"} \"${course.name}\" (${course.id}), version ${course.version}, ${course.allTopics.size} topics")
                     warnings.forEach { out.println("  warning: $it") }
                 } catch (e: CourseFormatException) {
                     out.println("$path: ${e.problems.size} problem(s)")
                     e.problems.forEach { out.println("  $it") }
+                    failed++
+                } catch (e: com.polylingy.core.content.CourseUpdateException) {
+                    out.println("$path: not updated: ${e.message}")
                     failed++
                 }
             }

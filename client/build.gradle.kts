@@ -53,7 +53,7 @@ kover {
 tasks.named("check") { dependsOn("koverVerify") }
 
 // Imports a course file into the real database as the Import button does (close the app first):
-// ./gradlew :client:importCourse -Pcourse=path/to/course.zip [-Pdelete=id1,id2]  (the delete ids are removed first)
+// ./gradlew :client:importCourse -Pcourse=path/to/course.zip [-Pdelete=id1,id2] [-Pupdate=courseId]  (the delete ids are removed first; -Pupdate keeps the progress)
 tasks.register<JavaExec>("importCourse") {
     group = "application"
     description = "Imports a course file (-Pcourse=path) into <Documents>/polylingy as the Import button does."
@@ -65,6 +65,7 @@ tasks.register<JavaExec>("importCourse") {
     workingDir = rootDir
     args(
         (project.findProperty("delete") as String?)?.let { listOf("--delete=$it") }.orEmpty() +
+            (project.findProperty("update") as String?)?.let { listOf("--update=$it") }.orEmpty() +
             (project.findProperty("course") as String?)?.split(",").orEmpty(),
     )
 }
