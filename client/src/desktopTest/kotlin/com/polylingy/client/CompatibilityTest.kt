@@ -128,6 +128,6 @@ class CompatibilityTest {
 
     private companion object {
         /** One entry per released schema, oldest first; the file name without extension. */
-        val BASELINES = listOf("schema-2")
+        val BASELINES = listOf("schema-2", "schema-3")
     }
 }
