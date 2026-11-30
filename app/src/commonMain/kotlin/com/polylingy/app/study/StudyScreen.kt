@@ -33,6 +33,8 @@ import com.polylingy.app.Navigator
 import com.polylingy.app.course.TheoryButton
 import com.polylingy.app.ui.Look
 import com.polylingy.app.ui.Page
+import com.polylingy.app.ui.ScrollPage
+import com.polylingy.app.ui.onEnter
 import com.polylingy.app.ui.PracticeButton
 import com.polylingy.app.ui.TopBar
 import com.polylingy.app.ui.dayPhrase
@@ -99,7 +101,16 @@ internal fun ExerciseBody(
     go: Navigator,
 ) {
     val accent = Look.Green
-    Page(Modifier.verticalScroll(rememberScrollState())) {
+    val complete = state.next.exercise.isComplete(state.response)
+    // Enter checks the answer, and once it is checked, goes on: the whole exercise answers the key, not only a blank.
+    val enter = Modifier.onEnter(takeFocus = Triple(state.next.exercise.id, state.seed, state.outcome != null)) {
+        when {
+            state.outcome != null -> { onNext(); true }
+            complete -> { onCheck(); true }
+            else -> false
+        }
+    }
+    ScrollPage(enter) {
         state.outcome?.let { outcome ->
             val checks = outcome.checks
             val (fg, bg) = when {
@@ -132,12 +143,12 @@ internal fun ExerciseBody(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             val colors = Look.buttonColors(accent)
             if (state.outcome == null) {
-                val complete = state.next.exercise.isComplete(state.response)
                 Button(onClick = onCheck, enabled = complete, colors = colors, shape = RoundedCornerShape(8.dp)) { Text("Check") }
                 if (!complete) Text("Answer every item to check", color = Look.Faint, fontSize = 13.sp)
-                else if (state.next.exercise.hasBlanks()) Text("Tab — next blank · Enter — check", color = Look.Faint, fontSize = 13.sp)
+                else Text(if (state.next.exercise.hasBlanks()) "Tab — next blank · Enter — check" else "Enter — check", color = Look.Faint, fontSize = 13.sp)
             } else {
                 Button(onClick = onNext, colors = colors, shape = RoundedCornerShape(8.dp)) { Text("Next →") }
+                Text("Enter — next", color = Look.Faint, fontSize = 13.sp)
             }
         }
     }

@@ -45,6 +45,7 @@ import com.polylingy.app.ui.Kicker
 import com.polylingy.app.ui.Look
 import com.polylingy.app.ui.MessageDialog
 import com.polylingy.app.ui.Page
+import com.polylingy.app.ui.ScrollPage
 import com.polylingy.app.ui.QuietButton
 import com.polylingy.app.ui.TopBar
 import com.polylingy.content.Exercise
@@ -116,7 +117,7 @@ fun EditorScreen(viewModel: EditorViewModel, images: ImageLoader, go: Navigator)
                 colors = ButtonDefaults.buttonColors(containerColor = Look.Green),
             ) { Text(if (viewModel.isNew) "Add $noun" else "Save") }
         }
-        Page(Modifier.verticalScroll(rememberScrollState())) {
+        ScrollPage {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(

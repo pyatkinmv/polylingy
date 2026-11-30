@@ -63,6 +63,7 @@ import com.polylingy.app.ui.DangerDialog
 import com.polylingy.app.ui.Look
 import com.polylingy.app.ui.MessageDialog
 import com.polylingy.app.ui.Page
+import com.polylingy.app.ui.ScrollPage
 import com.polylingy.app.ui.QuietButton
 import com.polylingy.app.ui.TopBar
 import com.polylingy.core.content.DisplaySpec
@@ -122,7 +123,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, today: LocalDate, go: Navigator
                 colors = ButtonDefaults.buttonColors(containerColor = Look.Green),
             ) { Text("Save") }
         }
-        Page(Modifier.verticalScroll(rememberScrollState())) {
+        ScrollPage {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Study settings", fontSize = 28.sp, fontWeight = FontWeight.Bold)
                 Text(

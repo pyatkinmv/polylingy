@@ -45,6 +45,7 @@ import com.polylingy.app.ui.MenuItem
 import com.polylingy.app.ui.MoreMenu
 import com.polylingy.app.ui.MessageDialog
 import com.polylingy.app.ui.Page
+import com.polylingy.app.ui.ScrollPage
 import com.polylingy.app.ui.QuietButton
 import com.polylingy.app.ui.CardProgress
 import com.polylingy.app.ui.Tile
@@ -87,7 +88,7 @@ fun CourseListScreen(viewModel: CourseListViewModel, files: CourseFiles, today: 
                     }
                 }
             }
-            Page(Modifier.verticalScroll(rememberScrollState())) {
+            ScrollPage {
                 Text("Courses", style = MaterialTheme.typography.headlineMedium)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     for (row in courses) CourseTile(
