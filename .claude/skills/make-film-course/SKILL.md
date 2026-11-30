@@ -30,7 +30,7 @@ The format of the course file is the one of `make-course` (`docs/content-format.
   ([table it], [shelve it]) from outside the transcript, marked as generated in the menu.
 - **Every topic has at least one word from the transcript.** The other words of the topic are equally important and get the same treatment.
 - Words that differ only by habit are not a topic. A card that mixes unrelated things is rebuilt (the user found "a port in the storm / any port in a storm / safe haven / refuge" artificial).
-- **How topics are made from the picked words** (close enough to be confused, same part of speech, at most 50 percent generated words over all topics, median 3 words, 25 to 40 topics) is written with the reasons in the second iteration of `calibration/you-can-see-everything-selection.md`: read it before proposing topics.
+- **How topics are made from the picked words** (close enough to be confused, same part of speech, at most 40 percent generated words over all topics, median 3 words, 25 to 40 topics) is written with the reasons in the second iteration of `calibration/you-can-see-everything-selection.md`: read it before proposing topics.
 - No grammar topics, no reductions (gonna, wanna), no filler words, no wordplay. Colloquial forms like *ain't* are fine.
 - Cultural references are not exercises: they go into the examples and the explanations.
 
