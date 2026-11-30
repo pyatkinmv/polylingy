@@ -9,7 +9,7 @@ answer**, which only a reader who did not write it can judge.
 ## What a reviewer checks
 
 1. **One right answer.** Does another option also fit the sentence? This is the commonest defect, above all in close pairs. A sentence in which two options fit is
-   rewritten with a marker that excludes the other (SKILL.md, close pairs): a formal or a casual situation, a British or an American detail, a fixed partner.
+   rewritten with a marker that excludes the other; if no marker can (real synonyms), it stays only as a `known_overlaps` case (SKILL.md) and the explanation says so (SKILL.md, close pairs): a formal or a casual situation, a British or an American detail, a fixed partner.
    The cue must be a situation, not the definition of the word.
 2. **Facts in the explanations** (the topic's theory and each "Why this answer"): untrue, overstated (*always*, *never*, *the only*), invented (an origin, a rule).
    Region and register claims (*British*, *formal*) are checked with care.
