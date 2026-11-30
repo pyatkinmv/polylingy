@@ -1,4 +1,4 @@
-"""dump_review.py <film.json> <folder> [--per-shard 3] [--topics "ruse,bring up"]: shards of a film course for isolated reviewers (see review.md).
+"""dump_review.py <film.json> <folder> [--per-shard 3] [--topics "ruse,bring up"] [--light]: shards of a film course for isolated reviewers (see review.md).
 
 Each topic is written as QUESTIONS first (no key: choice options listed alphabetically, match columns shuffled, sort items in one list, order parts in
 one list), then the KEY, then the theory and the explanations. All four click types of a film course are handled (choice, match, sort, order).
@@ -52,7 +52,7 @@ def key_choice(text):
     return ", ".join(m.group(1).split("|")[0] for m in re.finditer(r"\{\{(.*?)\}\}", text))
 
 
-def dump_topic(t, rnd):
+def dump_topic(t, rnd, light=False):
     lines = [f"=== TOPIC: {t['title']} ===", "", "QUESTIONS (solve them before you read the key)"]
     keys, whys = [], []
     for n, e in enumerate(t["exercises"], 1):
@@ -89,6 +89,8 @@ def dump_topic(t, rnd):
         else:
             lines.append(head + "  (type not shown)")
         whys.append(f"{n}. " + explanation_text(e.get("explanation")).replace("\n", " "))
+    if light:  # the cheap pass: questions and key only (no theory, no explanations)
+        return "\n".join(lines + ["", "KEY"] + keys + [""])
     lines += ["", "KEY"] + keys + ["", "THEORY OF THE TOPIC (shown after every answer)", explanation_text(t.get("explanation")), "", "EXPLANATION OF EACH EXERCISE"] + whys + [""]
     return "\n".join(lines)
 
@@ -104,7 +106,7 @@ def main():
     for k in range(0, len(topics), per):
         shard = topics[k:k + per]
         path = os.path.join(a[1], f"shard{k // per + 1:02d}.txt")
-        open(path, "w", encoding="utf8").write("\n\n".join(dump_topic(t, rnd) for t in shard))
+        open(path, "w", encoding="utf8").write("\n\n".join(dump_topic(t, rnd, light="--light" in sys.argv) for t in shard))
         print(path, [t["title"] for t in shard])
 
 
