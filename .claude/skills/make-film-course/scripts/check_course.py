@@ -84,6 +84,8 @@ def structural(course, plan):
         tables = [has_table(b) for b in blocks]
         if any(a and b for a, b in zip(tables, tables[1:])):
             errors.append(f"{name}: two blocks with a table in a row")
+        if not p.get("legacy") and "image" in labels and (p.get("visual_kind") not in ("picture", "scheme") or len(p.get("visual_why", "")) < 15):
+            errors.append(f"{name}: the plan needs visual_kind ('picture' or 'scheme') and visual_why (the answers to the two questions of SKILL.md)")
         if not p.get("legacy") and len(p.get("why", "")) < 25:
             errors.append(f"{name}: no 'why' in the plan (why these blocks, at least 25 characters)")
         errors_all.extend(errors)
