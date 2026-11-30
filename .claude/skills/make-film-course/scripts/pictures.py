@@ -1,6 +1,7 @@
 """Pictures of the film course through Gemini (the key comes from .env and is never printed).
 python -X utf8 pictures.py [id ...]   ->  raw/<id>.png (1:1)
-Uses the generator of the Buryat course for the request itself."""
+Uses the generator of the Buryat course for the request itself.
+People may be drawn when a scene needs them, as faceless types; never a real person or a character of the film (make-film-course/SKILL.md, picture or scheme)."""
 import os, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
