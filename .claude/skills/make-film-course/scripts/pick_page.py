@@ -22,13 +22,14 @@ main{max-width:860px;margin:96px auto 60px;padding:0 24px}
 p{margin:0 0 6px;display:flex;gap:12px} .n{flex:0 0 52px;text-align:right;color:#a99f8a;font:12px system-ui;padding-top:5px}
 .c{cursor:pointer;border-radius:3px;padding:0 1px;position:relative}
 .c:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:3px;background:#1f1d1a;color:#fff;padding:7px 11px;border-radius:7px;font:15px/1.4 system-ui,sans-serif;font-weight:400;white-space:pre-line;width:max-content;max-width:360px;z-index:9;pointer-events:none;box-shadow:0 3px 10px #0004}
-.cut:hover::after{display:none}
+.cut:hover::after{display:none}.c.up:hover::after{top:auto;bottom:100%;margin:0 0 3px}
+.c.right:hover::after{left:auto;right:0}
 .s-both{background:#8fd19e}.s-reader{background:#bcd7f5}.s-ranker{background:#f7cf9c}
 .hide-both .s-both,.hide-reader .s-reader,.hide-ranker .s-ranker,.cut{background:none!important;cursor:text;outline:none!important}
 .pick{outline:2.5px solid #1f1d1a;font-weight:600}
 .pick::before{content:"\\2713 ";font-size:.8em}
 .known{box-shadow:0 2px 0 -0px #6b5fa8 inset;border-bottom:2px dotted #6b5fa8}
-.mine{background:#e3d9ff}
+.mine{background:#d9c8ff;outline:2.5px solid #1f1d1a;border-radius:3px;font-weight:600;cursor:pointer}
 """
 
 JS = """
@@ -38,18 +39,31 @@ const save=()=>{try{localStorage.setItem('picks2',JSON.stringify(picks))}catch(e
 const K=el=>el.dataset.line+'@'+el.dataset.pos;
 function paint(){document.querySelectorAll('.c').forEach(el=>el.classList.toggle('pick',!!picks[K(el)]));
  document.getElementById('cnt').textContent='taken: '+Object.keys(picks).length}
-root.addEventListener('click',e=>{const el=e.target.closest('.c');if(!el||el.classList.contains('cut'))return;const k=K(el);
+root.addEventListener('mouseover',e=>{const el=e.target.closest('.c');if(!el)return;const r=el.getBoundingClientRect();
+ el.classList.toggle('up',r.bottom>window.innerHeight-130);el.classList.toggle('right',r.left>window.innerWidth-390)});
+function textNodes(c){const w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT),a=[];let n;while(n=w.nextNode())a.push(n);return a}
+function wrapOffsets(c,s,e,key){let pos=0;for(const n of textNodes(c)){const len=n.nodeValue.length,a=Math.max(s,pos),b=Math.min(e,pos+len);
+ if(a<b){let node=n;if(a>pos)node=n.splitText(a-pos);if(b-a<node.nodeValue.length)node.splitText(b-a);
+  const sp=document.createElement('span');sp.className='mine';sp.dataset.key=key;node.parentNode.insertBefore(sp,node);sp.appendChild(node)}pos+=len}}
+function refreshMine(){document.querySelectorAll('.mine').forEach(m=>{const p=m.parentNode;while(m.firstChild)p.insertBefore(m.firstChild,m);p.removeChild(m)});
+ document.querySelectorAll('main p').forEach(p=>p.children[1]&&p.children[1].normalize());
+ Object.entries(picks).forEach(([k,v])=>{if(!v.o)return;const p=document.querySelector('main p[data-line="'+v.line+'"]');if(p)wrapOffsets(p.children[1],v.o[0],v.o[1],k)})}
+root.addEventListener('click',e=>{const mine=e.target.closest('.mine');if(mine){delete picks[mine.dataset.key];save();refreshMine();paint();return}
+ const el=e.target.closest('.c');if(!el||el.classList.contains('cut'))return;const k=K(el);
  if(picks[k])delete picks[k];else picks[k]={t:el.textContent,line:el.dataset.line,g:el.dataset.gloss||''};save();paint()});
 document.getElementById('add').onmousedown=e=>{e.preventDefault();
  const s=window.getSelection();if(!s||s.isCollapsed)return alert('Select a word or a phrase with the mouse first.');
- const t=s.toString().trim(),p=s.anchorNode.parentElement.closest('p');if(!t||!p)return;
- picks[p.dataset.line+'@sel'+t]={t:t,line:p.dataset.line,g:''};save();s.removeAllRanges();paint()};
+ const r=s.getRangeAt(0),p=r.startContainer.parentElement.closest('p'),q=r.endContainer.parentElement.closest('p');
+ if(!p||p!==q||!p.children[1].contains(r.startContainer))return alert('Select inside one line of the text.');
+ const pre=document.createRange();pre.selectNodeContents(p.children[1]);pre.setEnd(r.startContainer,r.startOffset);
+ let a=pre.toString().length,t=r.toString(),b=a+t.length;const lead=t.length-t.trimStart().length;a+=lead;b-=t.length-t.trimEnd().length;t=t.trim();if(!t||a>=b)return;
+ picks[p.dataset.line+'@own'+a+'-'+b]={t:t,line:p.dataset.line,g:'',o:[a,b]};save();s.removeAllRanges();refreshMine();paint()};
 document.getElementById('copy').onclick=()=>{const rows=Object.values(picks).sort((a,b)=>a.line-b.line).map(p=>p.t+'\\t(line '+p.line+')\\t'+p.g);
  navigator.clipboard.writeText(rows.join('\\n')).then(()=>alert('Copied '+rows.length+' places'),()=>prompt('Copy this:',rows.join('\\n')))};
-document.getElementById('clear').onclick=()=>{if(confirm('Take back everything?')){picks={};save();paint()}};
+document.getElementById('clear').onclick=()=>{if(confirm('Take back everything?')){picks={};save();refreshMine();paint()}};
 document.querySelectorAll('.fs').forEach(c=>c.onchange=()=>root.classList.toggle('hide-'+c.dataset.s,!c.checked));
 document.getElementById('topn').oninput=e=>{const N=+e.target.value||1e9;document.querySelectorAll('.c[data-rank]').forEach(el=>el.classList.toggle('cut',+el.dataset.rank>N))};
-paint();
+refreshMine();paint();
 """
 
 
@@ -77,10 +91,10 @@ def main():
                 continue
             gloss = m[7] if len(m) > 7 else ""
             who = {"both": "both found it", "reader": "the reader", "ranker": "the program only"}[m[5]]
-            tip = (gloss or "no meaning (found by the program only)") + "\n" + str(m[6]) + " · #" + str(m[4]) + " · " + who
+            tip = (gloss or "no meaning: the program found it, the reader did not") + "\n#" + str(m[4]) + " · " + who + ("" if m[5] == "ranker" else " · " + str(m[6]))
             cls = "c s-" + m[5] + (" known" if any(w.rstrip("sd") in kstem for w in re.findall(r"[a-z']{4,}", m[3])) else "")
             out.append(html.escape(line[last:s]))
-            out.append(f'<span class="{cls}" data-line="{n}" data-pos="{s}" data-rank="{m[4]}" data-src="{m[5]}" data-reason="{html.escape(str(m[6]))}" data-gloss="{html.escape(gloss)}" data-tip="{html.escape(tip)}" title="{html.escape(tip)}">{html.escape(line[s:e])}</span>')
+            out.append(f'<span class="{cls}" data-line="{n}" data-pos="{s}" data-rank="{m[4]}" data-src="{m[5]}" data-reason="{html.escape(str(m[6]))}" data-gloss="{html.escape(gloss)}" data-tip="{html.escape(tip)}">{html.escape(line[s:e])}</span>')
             nmark += 1
             last = e
         out.append(html.escape(line[last:]))
