@@ -177,6 +177,28 @@ fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> U
     }
 }
 
+/**
+ * One piece of a page that is a lazy list: the same readable width and, in a course with a sheet, the same sheet colour as
+ * [Page], so a long page can be made of items without the limit on the height of one element.
+ */
+@Composable
+fun PageItem(modifier: Modifier = Modifier, spacing: Dp = 18.dp, content: @Composable ColumnScope.() -> Unit) {
+    val sheet = LocalCourseSheet.current
+    Box(Modifier.fillMaxWidth().then(if (sheet != null) Modifier.padding(horizontal = 16.dp) else Modifier), contentAlignment = Alignment.TopCenter) {
+        CompositionLocalProvider(LocalContentColor provides (sheet?.ink ?: LocalContentColor.current)) {
+            Column(
+                Modifier.widthIn(max = 860.dp).fillMaxWidth()
+                    .then(if (sheet != null) Modifier.background(sheet.background) else Modifier)
+                    .then(modifier)
+                    .padding(horizontal = 32.dp)
+                    .padding(bottom = spacing),
+                verticalArrangement = Arrangement.spacedBy(spacing),
+                content = content,
+            )
+        }
+    }
+}
+
 /** The bar on top: where you are ("Courses / Grammar / Unit 3", earlier parts clickable), actions on the right. */
 @Composable
 fun TopBar(crumbs: List<Pair<String, (() -> Unit)?>>, actions: @Composable RowScope.() -> Unit = {}) {

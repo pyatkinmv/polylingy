@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.polylingy.app.Navigator
 import com.polylingy.app.ui.AppTab
 import com.polylingy.app.ui.AppTabs
+import com.polylingy.app.ui.ScrollBox
 import com.polylingy.app.ui.Look
 import com.polylingy.core.study.DayActivity
 import com.polylingy.core.study.Statistics
@@ -94,7 +95,8 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, go: Navigator) {
     val stats = state.stats
     Column(Modifier.fillMaxSize()) {
         AppTabs(AppTab.STATISTICS, stats.streak, onCourses = go::courses, onStatistics = {})
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+        val scroll = rememberScrollState()
+        ScrollBox(scroll) { Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 1120.dp).fillMaxWidth().padding(horizontal = 32.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Statistics", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
@@ -108,7 +110,7 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, go: Navigator) {
                 }
                 ActivityCard(stats)
             }
-        }
+        } }
     }
 }
 

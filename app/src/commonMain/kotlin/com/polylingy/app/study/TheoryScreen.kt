@@ -24,6 +24,7 @@ import com.polylingy.app.Navigator
 import com.polylingy.app.ui.Kicker
 import com.polylingy.app.ui.Look
 import com.polylingy.app.ui.Page
+import com.polylingy.app.ui.ScrollPage
 import com.polylingy.app.ui.TopBar
 import com.polylingy.content.compose.ContentColors
 import com.polylingy.content.compose.ContentTheme
@@ -66,7 +67,7 @@ fun TheoryScreen(
                 Text("← Back to the exercise")
             }
         }
-        Page(Modifier.verticalScroll(rememberScrollState())) {
+        ScrollPage {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Kicker("Theory")
                 Text(unit.title, style = MaterialTheme.typography.headlineMedium)

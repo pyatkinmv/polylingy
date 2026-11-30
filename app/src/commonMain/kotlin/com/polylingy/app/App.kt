@@ -97,7 +97,7 @@ internal data class EditorRoute(val courseId: String, val unit: Boolean, val uni
 
 /** A unit's theory and all its exercises on one page, for reviewing a course; nothing is recorded. */
 @Serializable
-internal data class AdminRoute(val courseId: String, val unitId: String)
+internal data class AdminRoute(val courseId: String, val unitId: String, val topicId: String? = null)
 
 /** The study settings of a course. */
 @Serializable
@@ -163,7 +163,7 @@ class Navigator internal constructor(private val nav: NavHostController) {
         },
     )
 
-    fun admin(courseId: Uuid, unitId: Uuid) = go(AdminRoute(courseId.toString(), unitId.toString()))
+    fun admin(courseId: Uuid, unitId: Uuid, topicId: Uuid? = null) = go(AdminRoute(courseId.toString(), unitId.toString(), topicId?.toString()))
 
     fun settings(courseId: Uuid) = go(SettingsRoute(courseId.toString()))
 
@@ -236,7 +236,7 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
                 val route = entry.toRoute<AdminRoute>()
                 val course = container.storage.courses.get(Uuid.parse(route.courseId))
                 if (course != null) CourseLooked(container, course.id) {
-                    AdminScreen(course, Uuid.parse(route.unitId), container.study, container.images(course.id), go)
+                    AdminScreen(course, Uuid.parse(route.unitId), route.topicId?.let(Uuid::parse), container.study, container.images(course.id), go)
                 }
             }
             composable<EditorRoute> { entry ->

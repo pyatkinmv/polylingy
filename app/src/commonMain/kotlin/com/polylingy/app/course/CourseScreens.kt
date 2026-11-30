@@ -40,6 +40,7 @@ import com.polylingy.app.ui.QuietButton
 import com.polylingy.app.ui.Kicker
 import com.polylingy.app.ui.Look
 import com.polylingy.app.ui.Page
+import com.polylingy.app.ui.ScrollPage
 import com.polylingy.app.ui.CardProgress
 import com.polylingy.app.ui.ProgressRing
 import com.polylingy.app.ui.PracticeButton
@@ -96,7 +97,7 @@ fun CourseScreen(viewModel: CourseViewModel, clock: Clock, go: Navigator) {
         TopBar(listOf("Courses" to go::courses, course.name to null)) {
             if (editable) QuietButton("Study settings") { go.settings(course.id) }
         }
-        Page(Modifier.verticalScroll(rememberScrollState())) {
+        ScrollPage {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(course.name, style = MaterialTheme.typography.headlineMedium)
                 course.description?.let { InlineText(it, style = MaterialTheme.typography.bodyLarge.copy(color = Look.Muted)) }
@@ -160,7 +161,7 @@ fun UnitScreen(viewModel: CourseViewModel, unitId: Uuid, clock: Clock, go: Navig
             if (unit.unit.theory != null) TheoryButton(Look.Green) { go.theory(course.id, unitId) }
             AdminButton(Look.Green) { go.admin(course.id, unitId) }
         }
-        Page(Modifier.verticalScroll(rememberScrollState())) {
+        ScrollPage {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Kicker("Unit ${index + 1}")
                 Text(unit.unit.title, style = MaterialTheme.typography.headlineMedium)
@@ -205,7 +206,10 @@ fun TopicScreen(viewModel: CourseViewModel, topicId: Uuid, clock: Clock, go: Nav
             if (unit != null) add("Unit ${unitIndex + 1}" to { go.backToUnit(course.id, unit.id) })
             add(topic.topic.title to null)
         }
-        TopBar(crumbs) { if (unit?.theory != null) TheoryButton(Look.Green) { go.theory(course.id, unit.id) } }
+        TopBar(crumbs) {
+            if (unit?.theory != null) TheoryButton(Look.Green) { go.theory(course.id, unit.id) }
+            if (unit != null) AdminButton(Look.Green) { go.admin(course.id, unit.id, topicId) }
+        }
         Page {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Kicker("Topic")
