@@ -54,6 +54,7 @@ fun appTest(
     storage: () -> LocalStorage = DesktopStorage::inMemory,
     width: Int = 832,
     height: Int = 720,
+    buildNote: String? = null,
     block: AppHarness.() -> Unit,
 ) =
     runDesktopComposeUiTest(width = width, height = height) {
@@ -62,7 +63,7 @@ fun appTest(
         storage().use { storage ->
             val container = testContainer(clock, files, storage)
             seed(container)
-            setContent { App(container, com.polylingy.app.DesktopText) }
+            setContent { App(container, com.polylingy.app.DesktopText, buildNote = buildNote) }
             AppHarness(this, container, clock, files).block()
         }
     }

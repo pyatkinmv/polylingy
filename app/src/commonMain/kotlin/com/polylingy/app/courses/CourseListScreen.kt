@@ -41,6 +41,7 @@ import com.polylingy.app.ui.ConfirmDialog
 import com.polylingy.app.ui.CourseDetailsDialog
 import com.polylingy.app.ui.CourseMark
 import com.polylingy.app.ui.Look
+import com.polylingy.app.ui.LocalBuildNote
 import com.polylingy.app.ui.MenuItem
 import com.polylingy.app.ui.MoreMenu
 import com.polylingy.app.ui.MessageDialog
@@ -113,7 +114,7 @@ fun CourseListScreen(viewModel: CourseListViewModel, files: CourseFiles, today: 
                 }
             }
         }
-        Text(APP_VERSION_LABEL, Modifier.align(Alignment.BottomStart).padding(horizontal = 32.dp, vertical = 12.dp), color = Look.Faint, fontSize = 11.sp)
+        Text(LocalBuildNote.current?.let { "$APP_VERSION_LABEL ($it)" } ?: APP_VERSION_LABEL, Modifier.align(Alignment.BottomStart).padding(horizontal = 32.dp, vertical = 12.dp), color = Look.Faint, fontSize = 11.sp)
     }
 
     when (val d = dialog) {

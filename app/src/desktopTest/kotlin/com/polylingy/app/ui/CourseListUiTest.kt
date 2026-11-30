@@ -223,4 +223,15 @@ class CourseListUiTest {
         }
         dir.toFile().deleteRecursively()
     }
+
+    // A run from the sources says so in brackets after the version; the installed app shows the version alone.
+    @Test fun aRunFromTheSourcesIsToldApartFromTheInstalledApp() {
+        appTest(seed = { it.seedSample() }, buildNote = "from sources") {
+            text("$APP_VERSION_LABEL (from sources)").assertIsDisplayed()
+            screenshot("course-list-from-sources")
+        }
+        appTest(seed = { it.seedSample() }) {
+            text(APP_VERSION_LABEL).assertIsDisplayed()
+        }
+    }
 }
