@@ -94,4 +94,16 @@ class AdminTopicScrollEnterUiTest {
         pressEnter()
         assertEquals(0, test.onAllNodesWithText("Next →").fetchSemanticsNodes().size, "the second Enter went on")
     }
+
+    @Test fun theStudyScreenHasAnAdminButtonForTheTopicBeingStudied() = appTest({ it.seedCourse(choice) }, height = 900) {
+        val recorded = container.storage.journal.all().size
+        click("Quick")
+        click("Continue →")
+        click("Admin")
+        test.onNodeWithText("The theory and every exercise of the topic on one page.", substring = true).assertIsDisplayed()
+        text("Exercise 1 · choice").assertIsDisplayed()
+        text("Exercise 2 · choice").assertIsDisplayed()
+        screenshot("admin-from-study")
+        assertEquals(recorded, container.storage.journal.all().size, "nothing is recorded on the admin page")
+    }
 }
