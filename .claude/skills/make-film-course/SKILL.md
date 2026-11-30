@@ -15,7 +15,7 @@ The format of the course file is the one of `make-course` (`docs/content-format.
 - **Menu before material.** From a transcript I never generate topics at once: I first offer a menu of candidates, the user ticks, then I build. For every candidate: the
   place in the film (beginning / middle / end), why it is hard, what the exercise trains, usefulness, spoiler risk (none / low / medium; never describe the spoiler itself).
   Words that are not in the transcript (neighbours added for a contrast) go in [square brackets] in the menu. **The selection of words from a transcript is still not
-  deterministic** (it picked about 15 % of what the user would pick): the open task is a full candidate list made by code (rare words, idioms, phrasal verbs, slang, legal and
+  deterministic** (the by-eye choice found about a third of the words the user would take, 25 of about 81, and every one it chose was accepted: good precision, low recall; the set to calibrate on is `calibration/you-can-see-everything-selection.md`): the open task is a full candidate list made by code (rare words, idioms, phrasal verbs, slang, legal and
   business words, references) and calibrated on the user's own list. Do not pretend this is solved.
 - **Spoilers: none.** Never name them in a reply (the user reads and gets spoiled). A film line is taken only if its own words reveal no event of the plot; a line that
   names a plot fact is skipped, silently. The course is for the user only (quotes are fine).
@@ -31,6 +31,7 @@ The format of the course file is the one of `make-course` (`docs/content-format.
   ([table it], [shelve it]) from outside the transcript, marked as generated in the menu.
 - **Every topic has at least one word from the transcript.** The other words of the topic are equally important and get the same treatment.
 - Words that differ only by habit are not a topic. A card that mixes unrelated things is rebuilt (the user found "a port in the storm / any port in a storm / safe haven / refuge" artificial).
+- **How topics are made from the picked words** (close enough to be confused, same part of speech, at most 50 percent generated words over all topics, median 3 words, 25 to 40 topics) is written with the reasons in the second iteration of `calibration/you-can-see-everything-selection.md`: read it before proposing topics.
 - No grammar topics, no reductions (gonna, wanna), no filler words, no wordplay. Colloquial forms like *ain't* are fine.
 - Cultural references are not exercises: they go into the examples and the explanations.
 
@@ -44,13 +45,19 @@ It is shown after **every** answered exercise, under the exercise's own explanat
 - **4–6 blocks in total.** All the others are chosen for what the words of this topic need, from the whole `block-menu.md` (47 items) or invented. **Never copy one skeleton to
   all topics**: visual + Key Difference + phrases + film for every topic was rejected. Write down, for each topic, why these blocks (e.g. words in one chain → a scheme of the
   process; a preposition pattern differs → a small table; a rude word → a warning; a word with two senses → a table "the thing itself / figurative"; a prefix explains the family → "re- means again").
+- **Plan first, and the check enforces it.** Before generating a topic, show the user a short table in the chat: topic → its blocks → why each one (what the words of the topic need). Then put the same
+  `why` into `build-notes/film/topic_plan.json` (`{"<title>": {"why": "...", "visual_reason": "...", "warning_reason": "...", "no_film_reason": "..."}}`); old topics carry `"legacy": true`.
+  `scripts/check_course.py` runs inside `gen.py` and **writes no zip when it fails**: 4–6 blocks, Key Difference, In the film, a visual, Phrases covering every word (3–5 lines), a warning only with a reason, no two tables
+  in a row, the same skeleton in at most 3 topics and never in two in a row, a `why` for every new topic. Do not copy the blocks of the last topic: start from what the words need.
+- **One visual is enough.** Do not draw a second scheme or add a block only to look different or to reach 4 blocks: a picture topic (clothes, objects) is carried by its generated pictures with a short caption under each, and a drawn scheme is added only when it shows something the pictures cannot. The block count and the skeleton rule serve variety; they never justify filler.
 - **A visual element is almost obligatory** (a scheme drawn by code, a word or phrase taken apart, or generated pictures). If none fits, write the reason in the notes.
   Pictures that already exist stay; generate with Gemini sparingly (the user asked: only what is needed), schemes by code are preferred.
-- **Phrases**: when there are phrases they cover **all** words of the topic, as a **short list** (never a table), 3–5 lines, one line each, an example only when the meaning is not obvious.
+- **Phrases**: when there are phrases they cover **all** words of the topic (the words are equally important; the user's rule), as a **short list** (never a table), 3–5 lines, one line each, an example only when the meaning is not obvious.
+  If some word has no common phrases (set expressions that people really use with it), **do not invent them: drop the block** and put something the words really need instead. `check_course.py` only checks coverage when the block exists; whether a phrase is common is a matter of the language and is judged by the author.
 - **Tables** only where something is compared or has two senses (the "one word, two meanings" table was praised); not several in a row, not everywhere. Word forms go in brackets in Key Difference, not in a table.
 - **A real mistake** (amber `warning`) only if it is a real one; a "Common mistake" made up to fill a template is forbidden. Same for etymology: only when certain (*scot-free*: *scot* = a tax).
 - **No Russian in the course at all** (no notes, no tables of equivalents). Everything in English.
-- **Height cap: 1400 px** for the theory of a topic at the window width 832 (the real heights of the current course are 755–1291). Measure it on a screenshot (Tools), do not guess.
+- **Height cap: 1400 px** for the theory of a topic at the window width 832 **and a floor of 750 px** (the real heights of the current course are 755–1291; a shorter one is a topic that was not thought through). `check_course.py --full` measures every topic with the real app and fails outside 750–1400; run it before every install. Do not guess.
   Images `large` only for schemes; a square picture is `medium`. Size is not a goal: more information is welcome, but with common sense.
 - Colours: only the four kinds of plates the app has (green rule/note/tip, blue fact, amber warning, terracotta culture); blue is used **only** for "Why this answer". Marks `=={n}` give each word its tone.
 - Transcription: **American IPA from CMUdict** (`scripts/ipa.py`), never from memory; where the big dictionaries disagree with CMUdict they win (`OVERRIDES`, e.g. *evasive* /ɪˈveɪsɪv/). Missing words (*batshit*, *ain't*) are written by hand.
@@ -62,6 +69,7 @@ It is shown after **every** answered exercise, under the exercise's own explanat
 - 10–15 exercises per topic, **at least 10 plain "choose"** exercises, the rest `match`, `sort`, `order` and **one talk with several gaps** (a short dialogue in plain text, the user liked it).
   The first exercise is a plain sentence that carries a line of the film (not a clipping). Not more than two plain choices in a row, more plain ones towards the end (`arrange()`); the course uses
   `picker.exercise: in-order`. A newspaper clipping (`look: newspaper`) at most once per topic, not first and not last; emails and chats are too narrow.
+- **Forms.** Key Difference teaches the neutral form of a word (*obscure*, not the film's *obscuring*; *lead someone on*, not *led these men on*). The **first exercise** carries the film's line in the film's own form (if no spoiler); the other exercises use any natural forms of the word: neutral forms are not forced into all of them.
 - **Options only from the words of the topic.** The critical rule: an option from outside the topic (*tax haven*, *sluggish*, *amn't*) makes the exercise guessable. `stems_only()` fails the build on one.
   If a sentence does not tell the topic's words apart, delete or rewrite the sentence; if only two of the words fit, offer two. Every exercise has one right answer; read it with each option.
 - **The explanation of an exercise** is a blue `fact` block "Why this answer", 2–4 sentences about **this** exercise: which words of the sentence point to the answer, why the nearest option does not fit here.
@@ -78,6 +86,7 @@ It is shown after **every** answered exercise, under the exercise's own explanat
 | Helpers | `film_lib.py` (`kd`, `tip`, `table`, `film`, `short`, `lines`, `tq`, `e_choice`, `e_match`, `e_sort`, `e_order`, `stems_only`, `arrange`, `apply_ids`) |
 | Schemes by code | `scripts/diagrams/*.py`: PIL, transparent background, neutral grey free text, meaning colours in chips; check the PNG after drawing |
 | Pictures | `pictures.py` (Gemini through the key in `.env`; no people; plain background, no text) and `strip()` in the generator makes several pictures one image so a row never turns into a column |
+| **Check the theory (hard)** | `python -X utf8 scripts/check_course.py film.json topic_plan.json [--full]`; gen.py runs it without `--full`; `--full` (a few minutes) measures the heights and **must pass before every update of the installed course** |
 | Check the file | `./gradlew :client:checkCourse -Pcourse=build-notes/film/film.zip` |
 | Ids of the course in the app | `extract_ids.py` reads the course out of the installed database (read only) into `ids_base.json`; `apply_ids()` gives the new file the same ids |
 | **Update by id (keeps the progress)** | close the installed app, then (the data folder of the installed app has a space, so quote it): `JAVA_TOOL_OPTIONS="\"-Dpolylingy.dataDir=C:\Users\<user>\AppData\Local\Polylingy data\"" ./gradlew :client:importCourse -Pupdate=<course id> -Pcourse=build-notes/film/film.zip`; the file must carry the same course id and a **higher `version`** (raise it by 1 every time) |

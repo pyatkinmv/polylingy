@@ -1,0 +1,1519 @@
+{
+ "film": "You Can See Everything (2026)",
+ "groups": {
+  "1": "take into a course",
+  "2": "maybe: offer topics with companion words",
+  "3": "not needed"
+ },
+ "iteration_1_words": {
+  "picked_by_the_user": [
+   {
+    "n": 1,
+    "phrase": "On the low end",
+    "teach": [
+     "on the low end"
+    ],
+    "group": 3,
+    "note": "more or less clear",
+    "film_line": "On the low end is…",
+    "at_percent": 0
+   },
+   {
+    "n": 2,
+    "phrase": "sightings / behind bars",
+    "teach": [
+     "sighting",
+     "behind bars"
+    ],
+    "group": 3,
+    "note": "more or less clear",
+    "film_line": "There have been several Elizabeth Holmes sightings right here in Del Mar, as she continues to postpone her time behind bars.",
+    "at_percent": 1
+   },
+   {
+    "n": 3,
+    "phrase": "testify",
+    "teach": [
+     "testify"
+    ],
+    "group": 3,
+    "note": "a good word but the user knows it",
+    "film_line": "I did testify in my criminal trial and I was acquitted of the counts associated with the charges on patients and patient testing.",
+    "at_percent": 1
+   },
+   {
+    "n": 4,
+    "phrase": "led these men on",
+    "teach": [
+     "lead someone on"
+    ],
+    "group": 1,
+    "note": "a set phrase, useful",
+    "film_line": "WOMAN 1: She just led these men on.",
+    "at_percent": 1
+   },
+   {
+    "n": 5,
+    "phrase": "on bail",
+    "teach": [
+     "bail",
+     "out on bail"
+    ],
+    "group": 1,
+    "note": "was not understood",
+    "film_line": "A federal court rejected her request to stay out on bail while appealing her conviction on fraud and conspiracy charges.",
+    "at_percent": 2
+   },
+   {
+    "n": 6,
+    "phrase": "perpetrate",
+    "teach": [
+     "perpetrate",
+     "perpetrator"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "They really run this company as a couple and they perpetrate this fraud as a couple.",
+    "at_percent": 2
+   },
+   {
+    "n": 7,
+    "phrase": "turtlenecks",
+    "teach": [
+     "turtleneck"
+    ],
+    "group": 1,
+    "note": "a simple word the user did not know",
+    "film_line": "“The black turtlenecks, the Kabuki red lipstick,” “the green juices, the dancing to Lil Wayne,” “somewhere along the way, Ms. Holmes says, “the person, whoever that is, got lost.”",
+    "at_percent": 2
+   },
+   {
+    "n": 8,
+    "phrase": "litigate",
+    "teach": [
+     "litigate",
+     "litigation"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "I mean, the purpose, at least to me, the purpose of this was not to, um… to litigate the science, although I really hope people look at the testimony in the case and all the documents that support that.",
+    "at_percent": 4
+   },
+   {
+    "n": 9,
+    "phrase": "Pick your piece",
+    "teach": [
+     "pick your piece"
+    ],
+    "group": 3,
+    "note": "not needed",
+    "film_line": "Pick your piece wisely.",
+    "at_percent": 5
+   },
+   {
+    "n": 10,
+    "phrase": "bonfire",
+    "teach": [
+     "bonfire"
+    ],
+    "group": 2,
+    "note": "maybe; needs words that go with it in one topic",
+    "film_line": "What day were you thinking the bonfire?",
+    "at_percent": 6
+   },
+   {
+    "n": 11,
+    "phrase": "obscuring",
+    "teach": [
+     "obscure"
+    ],
+    "group": 1,
+    "note": "teach the neutral form (the verb obscure), not the form in the film",
+    "film_line": "One conversation that we had yesterday with somebody… with the guy who brought us to the studio yesterday is… that he said that he would be very willing to speak with you on camera but obscuring his identity to talk abou",
+    "at_percent": 6
+   },
+   {
+    "n": 12,
+    "phrase": "vigorously",
+    "teach": [
+     "vigorous",
+     "vigorously"
+    ],
+    "group": 2,
+    "note": "depends on the words it is compared with (already in the course: stir / whisk / beat)",
+    "film_line": "What I was doing wrong is he doesn't think that I'm mixing them vigorously enough.",
+    "at_percent": 6
+   },
+   {
+    "n": 13,
+    "phrase": "toured",
+    "teach": [
+     "tour"
+    ],
+    "group": 2,
+    "note": "can be included, needs good examples together with other words",
+    "film_line": "I did, yeah. I mean, I was working in Silicon Valley, and I had just toured her building the week before.",
+    "at_percent": 7
+   },
+   {
+    "n": 14,
+    "phrase": "ceased to exist",
+    "teach": [
+     "cease",
+     "cease to exist"
+    ],
+    "group": 1,
+    "note": "the user knows the meaning, but it is nice (to confirm)",
+    "film_line": "And her and I started talking and very quickly, kind of like, everything else ceased to exist.",
+    "at_percent": 8
+   },
+   {
+    "n": 15,
+    "phrase": "untenable",
+    "teach": [
+     "untenable"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "Just what makes us, our ability to do business like, untenable.",
+    "at_percent": 15
+   },
+   {
+    "n": 16,
+    "phrase": "adhesion",
+    "teach": [
+     "adhesion"
+    ],
+    "group": 3,
+    "note": "a scientific, specific term",
+    "film_line": "“This adhesion is essential for cell survival.”",
+    "at_percent": 20
+   },
+   {
+    "n": 17,
+    "phrase": "filing",
+    "teach": [
+     "file a patent",
+     "file"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "We're still filing a lot of patents around it.",
+    "at_percent": 21
+   },
+   {
+    "n": 18,
+    "phrase": "can vs capable of",
+    "teach": [
+     "can",
+     "be capable of",
+     "be able to"
+    ],
+    "group": 2,
+    "note": "the user thinks it is important and subtle; needs a third word",
+    "film_line": "The fact that we have a single device that can perform any test is a big deal.",
+    "at_percent": 21
+   },
+   {
+    "n": 19,
+    "phrase": "improbable",
+    "teach": [
+     "improbable"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "And I know it seems totally improbable.",
+    "at_percent": 25
+   },
+   {
+    "n": 20,
+    "phrase": "invasive strip search",
+    "teach": [
+     "strip search",
+     "invasive"
+    ],
+    "group": 2,
+    "note": "mostly 'strip search'",
+    "film_line": "What is an invasive strip search?",
+    "at_percent": 26
+   },
+   {
+    "n": 21,
+    "phrase": "Am I off on this",
+    "teach": [
+     "be off (mistaken)"
+    ],
+    "group": 1,
+    "note": "sounds fun",
+    "film_line": "Is my– Am I off on this, or is this, like–",
+    "at_percent": 31
+   },
+   {
+    "n": 22,
+    "phrase": "apt analogy",
+    "teach": [
+     "apt"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "And I think it's a really apt analogy.",
+    "at_percent": 31
+   },
+   {
+    "n": 23,
+    "phrase": "seek out",
+    "teach": [
+     "seek out"
+    ],
+    "group": 3,
+    "note": "not needed",
+    "film_line": "I mean, I think that's a pretty clear example of him trying to seek out young kids.",
+    "at_percent": 34
+   },
+   {
+    "n": 24,
+    "phrase": "fuse box",
+    "teach": [
+     "fuse box"
+    ],
+    "group": 2,
+    "note": "",
+    "film_line": "Okay, I'll check the fuse box.",
+    "at_percent": 36
+   },
+   {
+    "n": 25,
+    "phrase": "giddy",
+    "teach": [
+     "giddy"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "Don't use your giddy voice.",
+    "at_percent": 36
+   },
+   {
+    "n": 26,
+    "phrase": "fussy",
+    "teach": [
+     "fussy"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "ELIZABETH: I think she gets fussy when I hold her because she wants to feed again every time I hold her.",
+    "at_percent": 38
+   },
+   {
+    "n": 27,
+    "phrase": "untamed",
+    "teach": [
+     "untamed"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "It's like, so vast and beautiful and untamed.",
+    "at_percent": 38
+   },
+   {
+    "n": 28,
+    "phrase": "off-the-shelf",
+    "teach": [
+     "off-the-shelf"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "We think there's enough off-the-shelf components like, in existing research institute labs, that we could go there and run some samples.",
+    "at_percent": 39
+   },
+   {
+    "n": 29,
+    "phrase": "virologist",
+    "teach": [
+     "virologist"
+    ],
+    "group": 3,
+    "note": "not needed",
+    "film_line": "Yeah. Just, like, look at it and see, like, how, you know, an expert virologist, like, what can they tell?",
+    "at_percent": 39
+   },
+   {
+    "n": 30,
+    "phrase": "hit a dollar",
+    "teach": [
+     "hit (a figure)"
+    ],
+    "group": 2,
+    "note": "",
+    "film_line": "If you can hit a dollar a test…",
+    "at_percent": 40
+   },
+   {
+    "n": 31,
+    "phrase": "tangible",
+    "teach": [
+     "tangible"
+    ],
+    "group": 2,
+    "note": "",
+    "film_line": "I mean, at a high level, like, the tangible goal is, how do we go from idea to working prototype in under 365 days?",
+    "at_percent": 40
+   },
+   {
+    "n": 32,
+    "phrase": "bottom-up",
+    "teach": [
+     "bottom-up"
+    ],
+    "group": 2,
+    "note": "",
+    "film_line": "I mean, I think doing bottom-up on the milestones that we've built, and then also having goals with this on the research side–",
+    "at_percent": 40
+   },
+   {
+    "n": 33,
+    "phrase": "chest up",
+    "teach": [
+     "chest up"
+    ],
+    "group": 3,
+    "note": "not needed",
+    "film_line": "So, kind of, chest up.",
+    "at_percent": 41
+   },
+   {
+    "n": 34,
+    "phrase": "overlay",
+    "teach": [
+     "overlay"
+    ],
+    "group": 2,
+    "note": "",
+    "film_line": "So it's gonna capture a three-dimensional image of her face, and then it's also going to overlay the photos on top of that to capture the color.",
+    "at_percent": 41
+   },
+   {
+    "n": 35,
+    "phrase": "stitching",
+    "teach": [
+     "stitch together"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "And that's for stitching all these expressions together inside of a software.",
+    "at_percent": 41
+   },
+   {
+    "n": 36,
+    "phrase": "getting ahold",
+    "teach": [
+     "get ahold of"
+    ],
+    "group": 1,
+    "note": "obligatory: occurs several times in the film and the user did not know what it means",
+    "film_line": "I tried getting ahold of that New York Times reporter to see if she had that quote.",
+    "at_percent": 49
+   },
+   {
+    "n": 37,
+    "phrase": "handful of",
+    "teach": [
+     "a handful of"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "BILLY: There have been developments over the course of the last handful of years, that the approach that we are taking, and the way in which we are solving the problem is uniquely possible today.",
+    "at_percent": 49
+   },
+   {
+    "n": 38,
+    "phrase": "shrunk down",
+    "teach": [
+     "shrink down"
+    ],
+    "group": 2,
+    "note": "",
+    "film_line": "All of these will be shrunk down into something about half the size of a Kleenex box.",
+    "at_percent": 50
+   },
+   {
+    "n": 39,
+    "phrase": "endeavor",
+    "teach": [
+     "endeavor"
+    ],
+    "group": 2,
+    "note": "",
+    "film_line": "I look at the Theranos endeavor as a wealth of information.",
+    "at_percent": 51
+   },
+   {
+    "n": 40,
+    "phrase": "profound",
+    "teach": [
+     "profound"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "I really meant it when we were talking about discovering all the most profound insights from our study and discoveries in nature on Doctor Yes.",
+    "at_percent": 53
+   },
+   {
+    "n": 41,
+    "phrase": "He also happens to",
+    "teach": [
+     "happen to (a construction)"
+    ],
+    "group": 2,
+    "note": "a construction, not a word",
+    "film_line": "He also happens to run one of the largest diagnostics labs in the country.",
+    "at_percent": 55
+   },
+   {
+    "n": 42,
+    "phrase": "A Hulu show",
+    "teach": [
+     "Hulu show"
+    ],
+    "group": 2,
+    "note": "probably 2",
+    "film_line": "A Hulu show.",
+    "at_percent": 58
+   },
+   {
+    "n": 43,
+    "phrase": "veered off path",
+    "teach": [
+     "veer off"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "With ridiculous amounts of research and most of the things we were allowed to– every time we veered off path a little bit, it was 'cause it was allowed, because it's, you know, TV.",
+    "at_percent": 60
+   },
+   {
+    "n": 44,
+    "phrase": "haunted",
+    "teach": [
+     "haunted"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "I feel, like, a– Feel, like, a little haunted.",
+    "at_percent": 62
+   },
+   {
+    "n": 45,
+    "phrase": "roll over",
+    "teach": [
+     "roll over"
+    ],
+    "group": 3,
+    "note": "not needed",
+    "film_line": "“I roll over and look at you.",
+    "at_percent": 66
+   },
+   {
+    "n": 46,
+    "phrase": "out the window",
+    "teach": [
+     "out the window"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "NATHAN: Well, I was really frustrated 'cause I felt like the integrity of the project might be out the window.",
+    "at_percent": 68
+   },
+   {
+    "n": 47,
+    "phrase": "ruse",
+    "teach": [
+     "ruse"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "NATHAN: And ultimately, it was just all a ruse or a scheme to keep her hands clean while her partner does the dirty work and this is an insight into how she operates.",
+    "at_percent": 70
+   },
+   {
+    "n": 48,
+    "phrase": "out-of-the-loop",
+    "teach": [
+     "out of the loop"
+    ],
+    "group": 2,
+    "note": "",
+    "film_line": "Can she really be this out-of-the-loop, like, when deals are being made in her name?",
+    "at_percent": 70
+   },
+   {
+    "n": 49,
+    "phrase": "get lured",
+    "teach": [
+     "lure"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "Don't get lured. Don't get–",
+    "at_percent": 71
+   },
+   {
+    "n": 50,
+    "phrase": "tag along",
+    "teach": [
+     "tag along"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "All I've told him is that we've gotten to know each other casually, that you're in Texas, and that I asked if you'd, like, tag along.",
+    "at_percent": 72
+   },
+   {
+    "n": 51,
+    "phrase": "conjugal",
+    "teach": [
+     "conjugal"
+    ],
+    "group": 2,
+    "note": "",
+    "film_line": "Do you have conjugal visits every once in a while?",
+    "at_percent": 76
+   },
+   {
+    "n": 52,
+    "phrase": "let things slide",
+    "teach": [
+     "let something slide"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "The problem is, is if I had to, like, clear everything by her, I think for too long, she'd just let things slide and I don't fuckin' take it.",
+    "at_percent": 79
+   },
+   {
+    "n": 53,
+    "phrase": "take on the subject",
+    "teach": [
+     "take advice on a subject"
+    ],
+    "group": 2,
+    "note": "",
+    "film_line": "Amanda, with all due respect, your advice is one of the last ones I would take on the subject.",
+    "at_percent": 79
+   },
+   {
+    "n": 54,
+    "phrase": "dragged",
+    "teach": [
+     "get dragged"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "Yeah, Amanda was getting dragged on social media because she said something shitty about Charlie Kirk.",
+    "at_percent": 80
+   },
+   {
+    "n": 55,
+    "phrase": "performative",
+    "teach": [
+     "performative"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "I don't like the fact that he was performative when he was with those people, You're a fucking actress.",
+    "at_percent": 80
+   },
+   {
+    "n": 56,
+    "phrase": "deplorable",
+    "teach": [
+     "deplorable"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "I think the writers and the producers of the shows are deplorable people.",
+    "at_percent": 80
+   },
+   {
+    "n": 57,
+    "phrase": "compassion",
+    "teach": [
+     "compassion"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "You can still be angry but you can cause more of an impact if you have compassion–",
+    "at_percent": 81
+   },
+   {
+    "n": 58,
+    "phrase": "profit off",
+    "teach": [
+     "profit off (of)"
+    ],
+    "group": 2,
+    "note": "",
+    "film_line": "It's not customary for people to make a profit off of documentaries that they're appearing in.",
+    "at_percent": 67
+   },
+   {
+    "n": 59,
+    "phrase": "get ahold (of you)",
+    "teach": [
+     "get ahold of"
+    ],
+    "group": 1,
+    "note": "the same as 36",
+    "film_line": "Hey. I was trying to get ahold of you while I had her on the video to confirm the call but she just left the video.",
+    "at_percent": 86
+   },
+   {
+    "n": 60,
+    "phrase": "ambushing",
+    "teach": [
+     "ambush"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "Yeah. Um… You know, I wasn't super happy about a number of things from the office, and I felt like you were ambushing me on some of the subjects without giving me any context beforehand for us to be able to talk through ",
+    "at_percent": 86
+   },
+   {
+    "n": 61,
+    "phrase": "warden",
+    "teach": [
+     "warden"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "The warden is in a place, right now, that if she gets light of you recording her while she's in prison, she will be shipped to a different facility.",
+    "at_percent": 87
+   },
+   {
+    "n": 62,
+    "phrase": "So she brings me up",
+    "teach": [
+     "bring up"
+    ],
+    "group": 1,
+    "note": "bring up has several meanings: teach them",
+    "film_line": "So she brings me up.",
+    "at_percent": 93
+   },
+   {
+    "n": 63,
+    "phrase": "pertain",
+    "teach": [
+     "pertain to"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "And more, it doesn't pertain to me. You know?",
+    "at_percent": 96
+   },
+   {
+    "n": 64,
+    "phrase": "restitution",
+    "teach": [
+     "restitution"
+    ],
+    "group": 2,
+    "note": "",
+    "film_line": "I owe hundreds of millions of dollars of restitution.",
+    "at_percent": 97
+   },
+   {
+    "n": 65,
+    "phrase": "unbridled",
+    "teach": [
+     "unbridled"
+    ],
+    "group": 1,
+    "note": "",
+    "film_line": "I sensed just complete, unbridled, genuine love for this man.",
+    "at_percent": 98
+   }
+  ],
+  "already_in_the_course_group_1": [
+   {
+    "word": "indicted",
+    "topic": "convict / acquit / indict / sentence",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "FEMALE REPORTER 1: Sunny Balwani was indicted, along with his ex-girlfriend, Elizabeth Holmes.",
+    "at_percent": 2
+   },
+   {
+    "word": "convicted",
+    "topic": "convict / acquit / indict / sentence",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "She was convicted on four counts of fraud for defrauding investors.",
+    "at_percent": 2
+   },
+   {
+    "word": "acquitted",
+    "topic": "convict / acquit / indict / sentence",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "I did testify in my criminal trial and I was acquitted of the counts associated with the charges on patients and patient testing.",
+    "at_percent": 1
+   },
+   {
+    "word": "prison sentence",
+    "topic": "convict / acquit / indict / sentence",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "MALE REPORTER 1: Theranos founder Elizabeth Holmes is set to begin her prison sentence on May 30th.",
+    "at_percent": 2
+   },
+   {
+    "word": "conviction",
+    "topic": "convict / acquit / indict / sentence",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "A federal court rejected her request to stay out on bail while appealing her conviction on fraud and conspiracy charges.",
+    "at_percent": 2
+   },
+   {
+    "word": "defrauding",
+    "topic": "defraud / deceive / dupe / con",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "She was convicted on four counts of fraud for defrauding investors.",
+    "at_percent": 2
+   },
+   {
+    "word": "deceived",
+    "topic": "defraud / deceive / dupe / con",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "I do wanna say to you for just full transparency, I have read a lot about Theranos and you and, you know, I do believe there is a lot of evidence that points to the fact that you defrauded investors and also deceived, yo",
+    "at_percent": 4
+   },
+   {
+    "word": "sincere",
+    "topic": "genuine / sincere / earnest",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "It felt super sincere.",
+    "at_percent": 64
+   },
+   {
+    "word": "genuine",
+    "topic": "genuine / sincere / earnest",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "I sensed just complete, unbridled, genuine love for this man.",
+    "at_percent": 98
+   },
+   {
+    "word": "cryptic",
+    "topic": "guarded / cryptic / evasive / vague",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "Why're you being so weird and cryptic with your words?",
+    "at_percent": 26
+   },
+   {
+    "word": "put a pin in that",
+    "topic": "put a pin in it / shelve / drop",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "I think we're gonna need to put a pin in that.",
+    "at_percent": 5
+   },
+   {
+    "word": "dropped (a connection)",
+    "topic": "put a pin in it / shelve / drop",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "Something's interfering 'cause like, even when I tried to do that hearing the other day, it dropped like, 10 times.",
+    "at_percent": 16
+   },
+   {
+    "word": "get off scot-free",
+    "topic": "get off scot-free / ...",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "If you just said that, you know, Theranos was a comedy bit, maybe you could get off scot-free.",
+    "at_percent": 38
+   },
+   {
+    "word": "a port in the storm",
+    "topic": "a port in the storm / ...",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "We are at our, uh… at the little rental that we have down here, which has been a really nice, like, port in the storm.",
+    "at_percent": 0
+   },
+   {
+    "word": "put the band back together",
+    "topic": "put the band back together / ...",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "The idea is to… to put the band back together and do it all again.",
+    "at_percent": 6
+   },
+   {
+    "word": "kook",
+    "topic": "kook / crank / batshit",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "The guy's– He's like, sort of seems like a kook.",
+    "at_percent": 57
+   },
+   {
+    "word": "batshit",
+    "topic": "kook / crank / batshit",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "He is batshit crazy.",
+    "at_percent": 81
+   },
+   {
+    "word": "frothy",
+    "topic": "frothy / overheated / bubbly",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "But none of that is picked up on because it's all very frothy right now.",
+    "at_percent": 46
+   },
+   {
+    "word": "verbatim",
+    "topic": "verbatim / paraphrase / summarize",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "And I wrote, this is basically verbatim, what I told her.",
+    "at_percent": 64
+   },
+   {
+    "word": "paraphrased",
+    "topic": "verbatim / paraphrase / summarize",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "NATHAN: She sort of paraphrased what I had said.",
+    "at_percent": 65
+   },
+   {
+    "word": "quoted",
+    "topic": "verbatim / paraphrase / summarize",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "Like, 90% of the stuff that's quoted in here, we recorded.",
+    "at_percent": 2
+   },
+   {
+    "word": "ain't",
+    "topic": "ain't / isn't / aren't / haven't",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "COSTELLO: You ain't said nothin' to me yet.",
+    "at_percent": 28
+   },
+   {
+    "word": "stirred",
+    "topic": "stir / whisk / beat",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "Really wanna make sure that they're well stirred.",
+    "at_percent": 7
+   },
+   {
+    "word": "vigorously",
+    "topic": "stir / whisk / beat",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "What I was doing wrong is he doesn't think that I'm mixing them vigorously enough.",
+    "at_percent": 6
+   },
+   {
+    "word": "lightly",
+    "topic": "stir / whisk / beat",
+    "group": 1,
+    "note": "taken by the author before and accepted by the user ('excellent'); the user left them out of his own list on purpose",
+    "film_line": "She does it like this. She, like, does it very lightly.",
+    "at_percent": 7
+   }
+  ]
+ },
+ "iteration_2_topics": {
+  "principles": [
+   "The words of a topic must be close enough to be confused: the same part of speech and the same grammatical frame, close or neighbouring meaning. Then the exercise makes the learner choose by meaning. Words that differ in form (a verb with two nouns: *lead on / lure / ruse*) or in field (*warden / conjugal visit / strip search*) are answered from the form and the context, with no thinking: that was rejected.",
+   "A topic is a contrast, not a theme. A list of words 'about prison' or 'formal words' is not a topic.",
+   "Generated words are written in [square brackets]. **Altogether they must not be more than 50 % of all words of the iteration** (counted over all topics together, not in each topic). Generated words are not simpler than the film's words (*probation*, *a couple of* were rejected as too simple) and are not there to teach English in general: the aim is to take the film apart, not to learn all English.",
+   "Size of a topic: three words are enough, the median is 3, sometimes 2 or 4; never pad a topic to four. The number of topics is judged by proportions, not by bare numbers: **topics per film word** and **film words per topic**. Here 54 film words were available (36 of group 1 and 18 of group 2 not yet in the course). 49 topics is 91 % of them: about one film word per topic, the rest of every topic generated (too many). 19 topics is 35 %: 2.8 film words crammed into a topic (too dense, and 4 words were forced into a topic). The accepted set: 25 topics is 46 % of the film words, 1.8 film words per topic, 81 % of the film words placed. So aim at 45 to 75 topics per 100 film words (1.3 to 2.2 film words per topic).",
+   "A topic with a word of group 1 and a word of group 2 counts as group 1; topics made only of group 2 words are optional.",
+   "A film word with no partner among the film's words may get its own topic with generated neighbours (it counts against the 50 %), or it is left out; a word with several meanings (*bring up*, *get ahold of*) is taught in all its meanings.",
+   "The words of the film are taught in their neutral form in the explanation (*obscure*, not *obscuring*); the first exercise carries the film's line in the film's form.",
+   "The menu is shown in the chat and agreed there; no new file is written for every round."
+  ],
+  "topics": [
+   {
+    "n": 1,
+    "words": [
+     {
+      "text": "lead on",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "lure",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "string along",
+      "kind": "generated"
+     }
+    ],
+    "trains": "tricking: to draw someone on with false hope or temptation",
+    "group": 1
+   },
+   {
+    "n": 2,
+    "words": [
+     {
+      "text": "ruse",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "ambush",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "ploy",
+      "kind": "generated"
+     }
+    ],
+    "trains": "nouns: tricks and surprise attacks",
+    "group": 1
+   },
+   {
+    "n": 3,
+    "words": [
+     {
+      "text": "dragged",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "let things slide",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "condone",
+      "kind": "generated"
+     }
+    ],
+    "trains": "reactions to a wrong: to attack it in public, to let it pass",
+    "group": 1
+   },
+   {
+    "n": 4,
+    "words": [
+     {
+      "text": "perpetrate",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "litigate",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "prosecute",
+      "kind": "generated"
+     }
+    ],
+    "trains": "verbs of crime and court",
+    "group": 1
+   },
+   {
+    "n": 5,
+    "words": [
+     {
+      "text": "bail",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "restitution",
+      "kind": "film",
+      "group": 2
+     },
+     {
+      "text": "damages",
+      "kind": "generated"
+     },
+     {
+      "text": "parole",
+      "kind": "generated"
+     }
+    ],
+    "trains": "nouns: money and measures in a case",
+    "group": 1
+   },
+   {
+    "n": 6,
+    "words": [
+     {
+      "text": "obscure",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "overlay",
+      "kind": "film",
+      "group": 2
+     },
+     {
+      "text": "conceal",
+      "kind": "generated"
+     }
+    ],
+    "trains": "verbs: to hide, to cover",
+    "group": 1
+   },
+   {
+    "n": 7,
+    "words": [
+     {
+      "text": "stitch together",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "shrink down",
+      "kind": "film",
+      "group": 2
+     },
+     {
+      "text": "splice",
+      "kind": "generated"
+     }
+    ],
+    "trains": "verbs: to assemble, to reduce",
+    "group": 1
+   },
+   {
+    "n": 8,
+    "words": [
+     {
+      "text": "unbridled",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "untamed",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "unrestrained",
+      "kind": "generated"
+     }
+    ],
+    "trains": "adjectives: wild, not held back",
+    "group": 1
+   },
+   {
+    "n": 9,
+    "words": [
+     {
+      "text": "untenable",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "improbable",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "deplorable",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "indefensible",
+      "kind": "generated"
+     }
+    ],
+    "trains": "adjectives: negative judgements of an idea or a situation",
+    "group": 1
+   },
+   {
+    "n": 10,
+    "words": [
+     {
+      "text": "apt",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "profound",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "performative",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "insightful",
+      "kind": "generated"
+     }
+    ],
+    "trains": "adjectives: qualities of a remark or a gesture",
+    "group": 1
+   },
+   {
+    "n": 11,
+    "words": [
+     {
+      "text": "giddy",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "fussy",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "haunted",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "listless",
+      "kind": "generated"
+     }
+    ],
+    "trains": "adjectives: states of a person",
+    "group": 1
+   },
+   {
+    "n": 12,
+    "words": [
+     {
+      "text": "cease to exist",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "out the window",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "vanish",
+      "kind": "generated"
+     }
+    ],
+    "trains": "to disappear, to be lost",
+    "group": 1
+   },
+   {
+    "n": 13,
+    "words": [
+     {
+      "text": "tag along",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "veer off",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "trail behind",
+      "kind": "generated"
+     },
+     {
+      "text": "break away",
+      "kind": "generated"
+     }
+    ],
+    "trains": "to move with others, to move off to a side",
+    "group": 1
+   },
+   {
+    "n": 14,
+    "words": [
+     {
+      "text": "bring up",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "get ahold of",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "broach",
+      "kind": "generated"
+     }
+    ],
+    "trains": "to raise a subject, to reach someone (both have several meanings)",
+    "group": 1
+   },
+   {
+    "n": 15,
+    "words": [
+     {
+      "text": "can",
+      "kind": "film",
+      "group": 2
+     },
+     {
+      "text": "happen to",
+      "kind": "film",
+      "group": 2
+     },
+     {
+      "text": "be capable of",
+      "kind": "generated"
+     },
+     {
+      "text": "be bound to",
+      "kind": "generated"
+     }
+    ],
+    "trains": "ability, chance, potential (constructions; includes can vs capable of)",
+    "group": 2
+   },
+   {
+    "n": 16,
+    "words": [
+     {
+      "text": "strip search",
+      "kind": "film",
+      "group": 2
+     },
+     {
+      "text": "conjugal visit",
+      "kind": "film",
+      "group": 2
+     },
+     {
+      "text": "lockdown",
+      "kind": "generated"
+     }
+    ],
+    "trains": "prison procedures",
+    "group": 2
+   },
+   {
+    "n": 17,
+    "words": [
+     {
+      "text": "warden",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "bailiff",
+      "kind": "generated"
+     },
+     {
+      "text": "inmate",
+      "kind": "generated"
+     }
+    ],
+    "trains": "people of the court and the prison",
+    "group": 1
+   },
+   {
+    "n": 18,
+    "words": [
+     {
+      "text": "compassion",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "sympathy",
+      "kind": "generated"
+     },
+     {
+      "text": "empathy",
+      "kind": "generated"
+     }
+    ],
+    "trains": "feeling for another person",
+    "group": 1
+   },
+   {
+    "n": 19,
+    "words": [
+     {
+      "text": "turtleneck",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "crew neck",
+      "kind": "generated"
+     },
+     {
+      "text": "hoodie",
+      "kind": "generated"
+     }
+    ],
+    "trains": "clothes (a picture topic)",
+    "group": 1
+   },
+   {
+    "n": 20,
+    "words": [
+     {
+      "text": "pertain to",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "relate to",
+      "kind": "generated"
+     },
+     {
+      "text": "apply to",
+      "kind": "generated"
+     }
+    ],
+    "trains": "to have to do with",
+    "group": 1
+   },
+   {
+    "n": 21,
+    "words": [
+     {
+      "text": "be off (on this)",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "be off base",
+      "kind": "generated"
+     },
+     {
+      "text": "miss the mark",
+      "kind": "generated"
+     }
+    ],
+    "trains": "to be mistaken",
+    "group": 1
+   },
+   {
+    "n": 22,
+    "words": [
+     {
+      "text": "handful of",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "a bunch of",
+      "kind": "generated"
+     },
+     {
+      "text": "a few",
+      "kind": "generated"
+     }
+    ],
+    "trains": "small amounts",
+    "group": 1
+   },
+   {
+    "n": 23,
+    "words": [
+     {
+      "text": "file (a patent)",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "lodge",
+      "kind": "generated"
+     },
+     {
+      "text": "submit",
+      "kind": "generated"
+     }
+    ],
+    "trains": "to put a document in",
+    "group": 1
+   },
+   {
+    "n": 24,
+    "words": [
+     {
+      "text": "off-the-shelf",
+      "kind": "film",
+      "group": 1
+     },
+     {
+      "text": "custom",
+      "kind": "generated"
+     },
+     {
+      "text": "bespoke",
+      "kind": "generated"
+     }
+    ],
+    "trains": "ready-made and made to order",
+    "group": 1
+   },
+   {
+    "n": 25,
+    "words": [
+     {
+      "text": "profit off",
+      "kind": "film",
+      "group": 2
+     },
+     {
+      "text": "cash in on",
+      "kind": "generated"
+     },
+     {
+      "text": "capitalize on",
+      "kind": "generated"
+     }
+    ],
+    "trains": "to make money from something",
+    "group": 2
+   }
+  ],
+  "left_out_group_2": [
+   "endeavor(2)",
+   "bottom-up(2)",
+   "hit a number(2)",
+   "tangible(2)",
+   "fuse box(2)",
+   "bonfire(2)",
+   "tour(2)",
+   "a streaming show(2)",
+   "out of the loop(2)",
+   "take advice on a subject(2)"
+  ],
+  "stats": {
+   "film_words_available": 54,
+   "topics_per_100_film_words": 46,
+   "film_words_per_topic": 1.8,
+   "film_words_placed_share": 0.81,
+   "topics": 25,
+   "film_words": 44,
+   "generated_words": 37,
+   "generated_share": 0.46,
+   "median_words_per_topic": 3
+  }
+ }
+}
