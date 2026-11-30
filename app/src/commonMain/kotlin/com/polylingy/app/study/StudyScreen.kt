@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.polylingy.app.Navigator
+import com.polylingy.app.course.AdminButton
 import com.polylingy.app.course.TheoryButton
 import com.polylingy.app.ui.Look
 import com.polylingy.app.ui.Page
@@ -75,6 +76,8 @@ fun StudyScreen(viewModel: StudyViewModel, images: ImageLoader, today: LocalDate
                 fontWeight = FontWeight.SemiBold,
             )
             if (course != null && unit?.theory != null) TheoryButton(Look.Green) { go.theory(course.id, unit.id, back = true) }
+            // The page of the topic being studied: its theory and every exercise, checked without recording anything.
+            if (course != null && unit != null && exercise != null) AdminButton(Look.Green) { go.admin(course.id, unit.id, exercise.next.topic.id) }
         }
         when (val s = state) {
             is StudyState.Exercise -> ExerciseBody(s, course!!, links!!, images, today, viewModel::change, viewModel::check, viewModel::next, go)
