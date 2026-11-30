@@ -5,6 +5,10 @@ description: Check a finished or changed Polylingy course with fresh, isolated r
 
 # Isolated review of a course
 
+> **Scope: only for the Buryat course** (its units, readings, pictures, books and the files under `build-notes/buryat`). It is not a general tool: it holds
+> rules, paths and checks that make sense only there. Do not use it on another course (for example an English course made from a film); read it, at most, as a
+> reference for ideas and copy what is useful into that course's own skill.
+
 `checkCourse` and `lint.py` prove that a course file is valid. This proves it is **understandable, solvable and correct in the language** — judged by
 readers who know nothing of the author's reasoning, which is exactly what the author cannot do alone.
 

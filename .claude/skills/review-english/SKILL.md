@@ -5,6 +5,11 @@ description: Check a Polylingy English course (grammar and usage drills made fro
 
 # Review of an English course
 
+> **Scope: only for the course `English Usage Exercises`** (drills made from Anki cards, `choice` and `gaps`, files under `build-notes/anki`). It is not a general
+> tool for English courses: its checklist of repeated blocks, its paths and its shard format fit that course only. Do not use it as it stands on another English
+> course (for example `Movies English`, made from a film: it has its own skill, `make-film-course`); read it, at most, as a reference, or copy the parts that fit
+> into that course's own review.
+
 `checkCourse` proves that the file is valid. This proves that **the English is right and that every exercise has one answer**. It is a different job from
 `review-course` (made for the Buryat course: pictures, scripts, readings, books); do not use that one here.
 
