@@ -45,6 +45,21 @@ Groups 1/2/3 of the calibration are **priorities** of words the user already fou
 4. `scripts/pick_page.py transcript.txt marks.json choose.html`: one offline page; green = both, blue = reader only, orange = program only; one click takes a place, the meaning shows under the word on hover; "Add selection" for a place that is not marked; "Copy picks". Give the file to the user to open in a normal browser (a preview pane may not run scripts).
 5. Check against the known words of the first film: `scripts/check_picks.py merged3.tsv` (`cut -f1-3 merged.tsv`).
 
+**The commands in order** (run from `build-notes/film/`; `S` is `../../.claude/skills/make-film-course/scripts`; the reader runs are agents, not commands):
+
+```bash
+S=../../.claude/skills/make-film-course/scripts
+python $S/split_parts.py transcript.txt chunks --parts 5          # chunks/part1.txt … part5.txt, lines numbered in the whole film
+# agent run A (Sonnet, isolated): select.md + chunks/part1.txt  -> reader_p1.tsv   (60-70 items)
+# agent run B (Sonnet, isolated): select.md + chunks/part2..5.txt, one after another, each table written before the next part -> reader_p2.tsv … reader_p5.tsv
+python $S/merge.py transcript.txt reader_p1.tsv,reader_p2.tsv,reader_p3.tsv,reader_p4.tsv,reader_p5.tsv marks.json --merged merged.tsv   # up to 400 in all
+python $S/pick_page.py transcript.txt marks.json choose.html      # add --known <selection.json> only on the first film
+# first film only, a check against the known words:
+cut -f1-3 merged.tsv > merged3.tsv && python $S/check_picks.py merged3.tsv 100 200 300 400
+```
+
+Prompt for a reader run (fill the part files and the output names): "You are an English teacher choosing what to teach from a film transcript. Read `.claude/skills/make-film-course/select.md` fully, then your part file(s) (every line: its number in the whole film, a tab, the text). Quota per part: 60–70 items, never more than 70. Use the line numbers as written. Read no other file of the repository. Write the table (rank, item, line, type, meaning in Russian; tab-separated, no header) to `<output>`; reply with the row counts only." Send the finished `choose.html` to the user as a file; they open it in Chrome or Edge.
+
 Results on the first film (90 known words: 65 of groups 1–3 and 25 already in the course): the reader in five parts, 335 items, found 71 (group 1: 36 of 37); with the program up to 400 items, 73 (300 items: 70). One pass over the whole film (263 items) found 55 alone and 64 merged; the program alone in its best list found about 13 of 40 hidden words. More program items add little (350 to 600 in all: 62 to 66). The words missed are mostly group 3 and plain words of the "already in the course" kind.
 
 Lessons for the prompt (each one cost a run): state **what the items are for** (each becomes a topic: theory and exercises); a single word stays a single word and a sentence is never an item (without this the reader writes pieces of speech and labels them idioms); never put words of the calibration list into the prompt as examples (they come back as "found"); the beginning and the end of a prompt weigh most, so the priority is said in both; do not shrink 13 principles to 4 when the user asks to condense, 6 to 8 is meant.
