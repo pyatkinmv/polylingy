@@ -14,9 +14,8 @@ The format of the course file is the one of `make-course` (`docs/content-format.
 
 - **Menu before material.** From a transcript I never generate topics at once: I first offer a menu of candidates, the user ticks, then I build. For every candidate: the
   place in the film (beginning / middle / end), why it is hard, what the exercise trains, usefulness, spoiler risk (none / low / medium; never describe the spoiler itself).
-  Words that are not in the transcript (neighbours added for a contrast) go in [square brackets] in the menu. **The selection of words from a transcript is still not
-  deterministic** (the by-eye choice found about a third of the words the user would take, 25 of about 81, and every one it chose was accepted: good precision, low recall; the set to calibrate on is `calibration/you-can-see-everything-selection.md`): the open task is a full candidate list made by code (rare words, idioms, phrasal verbs, slang, legal and
-  business words, references) and calibrated on the user's own list. Do not pretend this is solved.
+  Words that are not in the transcript (neighbours added for a contrast) go in [square brackets] in the menu. **The candidate list is made by the method of 1a** (a reader model per part of the film plus a program,
+  merged into one page where the user clicks what to take); the calibration set is `calibration/you-can-see-everything-selection.md`. The by-eye choice found only about a third of the words the user would take.
 - **Spoilers: none.** Never name them in a reply (the user reads and gets spoiled). A film line is taken only if its own words reveal no event of the plot; a line that
   names a plot fact is skipped, silently. The course is for the user only (quotes are fine).
 - **Calibrate, do not over-react.** One remark is not a new law. After each remark ask what it was really about and change only that; do not swing from "too short" to
@@ -34,6 +33,21 @@ The format of the course file is the one of `make-course` (`docs/content-format.
 - **How topics are made from the picked words** (close enough to be confused, same part of speech, at most 50 percent generated words over all topics, median 3 words, 25 to 40 topics) is written with the reasons in the second iteration of `calibration/you-can-see-everything-selection.md`: read it before proposing topics.
 - No grammar topics, no reductions (gonna, wanna), no filler words, no wordplay. Colloquial forms like *ain't* are fine.
 - Cultural references are not exercises: they go into the examples and the explanations.
+
+## 1a. Candidate list from a transcript (select.md, merge.py, pick_page.py)
+
+Goal: up to 400 candidates, each with its meaning in the line, on one page of the transcript where the user clicks what to take into the menu. One pass, no second model pass.
+Groups 1/2/3 of the calibration are **priorities** of words the user already found useful, never good and bad; the candidate page has no groups, only "take / not".
+
+1. `scripts/split_parts.py transcript.txt chunks --parts 5`: five equal numbered parts (the model reads the middle of a long text worst; in a test the reader found 52 percent of the known words in the middle third of a film against 75 in the first and last thirds).
+2. **One reader agent (Sonnet, isolated) takes parts 2 to 5 one after another, writing each table before the next part; part 1 may be a separate run.** Prompt: `select.md` and the part files only, no other file of the repository; 60–70 items per part, strict maximum; the output is a tab table `rank, item, line, type, meaning in Russian`. Five agents, one per part, cost about 3 times more (79k tokens each: the start of an agent is the main cost; the whole film in one pass was about 124k, parts in sequence about 196k).
+3. `scripts/merge.py transcript.txt part1.tsv,part2.tsv,… marks.json --merged merged.tsv`: the program (spaCy items and a random forest learned from the calibration words, `suggest.py`) ranks every item; an item found by both goes first, then the reader's, then the program's best single words, in an equal share for each part, up to 400 in all. The program's items have no meaning.
+4. `scripts/pick_page.py transcript.txt marks.json choose.html`: one offline page; green = both, blue = reader only, orange = program only; one click takes a place, the meaning shows under the word on hover; "Add selection" for a place that is not marked; "Copy picks". Give the file to the user to open in a normal browser (a preview pane may not run scripts).
+5. Check against the known words of the first film: `scripts/check_picks.py merged3.tsv` (`cut -f1-3 merged.tsv`).
+
+Results on the first film (90 known words: 65 of groups 1–3 and 25 already in the course): the reader in five parts, 335 items, found 71 (group 1: 36 of 37); with the program up to 400 items, 73 (300 items: 70). One pass over the whole film (263 items) found 55 alone and 64 merged; the program alone in its best list found about 13 of 40 hidden words. More program items add little (350 to 600 in all: 62 to 66). The words missed are mostly group 3 and plain words of the "already in the course" kind.
+
+Lessons for the prompt (each one cost a run): state **what the items are for** (each becomes a topic: theory and exercises); a single word stays a single word and a sentence is never an item (without this the reader writes pieces of speech and labels them idioms); never put words of the calibration list into the prompt as examples (they come back as "found"); the beginning and the end of a prompt weigh most, so the priority is said in both; do not shrink 13 principles to 4 when the user asks to condense, 6 to 8 is meant.
 
 ## 2. The theory of a topic (the explanation of the topic)
 
@@ -87,6 +101,7 @@ It is shown after **every** answered exercise, under the exercise's own explanat
 
 | Step | Tool |
 |---|---|
+| Candidates of a film | `select.md` (prompt of the reader), `scripts/split_parts.py`, `merge.py` + `suggest.py` (the program), `pick_page.py` (the page), `check_picks.py` (the check); see 1a |
 | Transcript to a file | `build-notes/film/transcript.txt` (here it was recovered from the session log); `find_words.py <regex> …` lists the lines with a word, with the place in percent |
 | IPA | `ipa.py` (`ipa(word, variant)`, `phrase(words, stressed)`); `pip install cmudict` |
 | Helpers | `film_lib.py` (`kd`, `tip`, `table`, `film`, `short`, `lines`, `tq`, `e_choice`, `e_match`, `e_sort`, `e_order`, `stems_only`, `arrange`, `apply_ids`) |
@@ -119,7 +134,7 @@ The app needs **no change**: a `track` block put in the blue "Why this answer" b
 
 ## 5. Open tasks (the user has more ideas)
 
-- The deterministic selection of words from a transcript (see 0).
+- The candidate list of 1a is calibrated on one film only; check it on the second film and keep what works.
 - A language review of all exercises by independent reviewers (not done: only the one-answer test by the author).
 - App ideas: show the topic's theory after the first answer only (it repeats after every exercise); more colours of plates; the layout of long options in `choice`.
 - Port the rules to the next film: transcript to file → menu → topics → check → screenshots → import.
