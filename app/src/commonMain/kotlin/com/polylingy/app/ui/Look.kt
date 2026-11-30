@@ -155,6 +155,9 @@ fun AppTheme(text: TextStyle = TextStyle.Default, content: @Composable () -> Uni
  */
 val LocalCourseSheet = staticCompositionLocalOf<ContentColors?> { null }
 
+/** What tells a build run from the sources apart from the installed app ("from sources"), shown in brackets after the version; null in the installed app. */
+val LocalBuildNote = staticCompositionLocalOf<String?> { null }
+
 /**
  * A page column of readable width, centred. Inside a course ([LocalCourseSheet]) it is a sheet in the course's palette, lying on the
  * app's own background, so the content of a course is set apart from the app around it.

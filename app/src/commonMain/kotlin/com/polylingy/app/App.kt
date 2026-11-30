@@ -30,6 +30,7 @@ import com.polylingy.app.study.StudyViewModel
 import com.polylingy.app.study.AdminScreen
 import com.polylingy.app.study.TheoryScreen
 import com.polylingy.app.ui.AppTheme
+import com.polylingy.app.ui.LocalBuildNote
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -178,8 +179,9 @@ class Navigator internal constructor(private val nav: NavHostController) {
 }
 
 @Composable
-fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs: (() -> Unit)? = null) {
+fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs: (() -> Unit)? = null, buildNote: String? = null) {
     AppTheme(text) {
+      CompositionLocalProvider(LocalBuildNote provides buildNote) {
         val error by ErrorReport.latest.collectAsState()
         error?.let { ErrorDialog(it.message, it.count, onOpenLogs, onDismiss = ErrorReport::dismiss) }
         val nav = rememberNavController()
@@ -288,6 +290,7 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
         }
         PlayerDock(container.nowPlaying, container.dockTitle)
         }
+      }
     }
 }
 

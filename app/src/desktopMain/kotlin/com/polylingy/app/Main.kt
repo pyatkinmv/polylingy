@@ -79,7 +79,7 @@ fun main() {
                 storage.close()
                 exitApplication()
             },
-            title = "Polylingy",
+            title = if (DesktopStorage.isInstalled()) "Polylingy" else "Polylingy (from sources)",
             icon = AppIcon,
             state = windowState,
         ) {
@@ -117,7 +117,7 @@ fun main() {
                     else it.library.seedSample(sampleCourse())
                 }
             }
-            App(container, DesktopText, onOpenLogs = { openFolder(dataDir.resolve("logs")) })
+            App(container, DesktopText, onOpenLogs = { openFolder(dataDir.resolve("logs")) }, buildNote = if (DesktopStorage.isInstalled()) null else "from sources")
         }
     }
 }
