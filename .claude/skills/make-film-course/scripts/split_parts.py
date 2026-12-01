@@ -1,4 +1,3 @@
-# Film courses only (Movies English and courses made with .claude/skills/make-film-course). Not for the Buryat course or any other: it is kept apart on purpose.
 """split_parts.py <transcript.txt> <out dir> [--parts 5]: cuts a transcript into equal numbered parts for the readers of select.md.
 
 Empty lines are dropped; every line of a part is written as `<its number in the whole film><TAB><text>`, so the numbers the readers give are the numbers merge.py

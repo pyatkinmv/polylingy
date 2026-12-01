@@ -2,8 +2,7 @@
 
     from film_lib import *
 
-Everything here is plain dicts of the course format (docs/content-format.md); nothing is invented. The generator of the course
-`Movies English` (build-notes/film/gen.py, not in git) was built on these functions."""
+Everything here is plain dicts of the course format (07-course-format.md of the kit); nothing is invented. The generator of a film's unit (templates/gen_unit.py) is built on these functions."""
 import json
 import os
 import re

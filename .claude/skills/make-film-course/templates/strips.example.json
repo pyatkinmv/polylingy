@@ -1,0 +1,14 @@
+{
+ "strip_example": [
+  [
+   "pic_a",
+   "word a",
+   "what it means"
+  ],
+  [
+   "pic_b",
+   "word b",
+   "what it means"
+  ]
+ ]
+}

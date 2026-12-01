@@ -1,11 +1,14 @@
 """compare.py: shots/before/NN.png and shots/after/NN.png side by side (before on the left) -> shots/compare/NN.png"""
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fonts import FB, FP  # noqa: E402
 import os
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 b, a, o = (os.path.join(HERE, "shots", x) for x in ("before", "after", "compare"))
 os.makedirs(o, exist_ok=True)
-font = ImageFont.truetype(os.path.join(r"C:\Windows\Fonts", "segoeuib.ttf"), 30)
+font = ImageFont.truetype(FB, 30)
 for n in sorted(os.listdir(b)):
     if not os.path.exists(os.path.join(a, n)):
         continue

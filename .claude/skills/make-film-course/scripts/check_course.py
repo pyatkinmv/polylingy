@@ -107,7 +107,7 @@ def heights(course_path, root):
     from PIL import Image
     here = os.path.dirname(os.path.abspath(course_path))
     course = json.load(open(course_path, encoding="utf8"))
-    src = os.path.join(here, "film.zip")
+    src = os.path.join(here, "unit.zip")
     topics = course["units"][0]["topics"]
     out = {}
     shots = os.path.join(root, "app", "build", "screenshots")
@@ -154,7 +154,7 @@ def main():
     ex_errors, ex_notes = check_exercises.run(
         course, plan,
         transcript_path=os.path.join(here, "transcript.txt"),
-        calibration_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "calibration", "you-can-see-everything-selection.json"),
+        calibration_path=os.environ.get("FILM_CALIBRATION"),  # optional: a calibration .json whose planned topics are listed when missing
     )
     errors += ex_errors
     if ex_notes:

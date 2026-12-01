@@ -1,0 +1,61 @@
+# Film course kit: index
+
+A kit for making a vocabulary course from the transcript of a film. **One unit = one film**; a **topic** = 3–4 close words or phrases of the film whose difference the learner
+must work out; every topic has a page of theory and 10–15 click-only exercises. Courses are files for the Polylingy app (one `course.json`, alone or in a zip with `images/` and
+`audio/`); each new film is added to an existing course as a new unit, and the learner's progress is kept.
+
+This folder is self-contained: copy it to another machine or project and start from here. Read in the order of the table; the first two files are enough to begin.
+
+## What you need first
+
+| Need | For | Notes |
+|---|---|---|
+| The Polylingy repository (it holds the app) | importing a course, checking a course file, screenshots of the real pages | Gradle tasks `:client:importCourse`, `:client:checkCourse`, test `FilmShotsUiTest`; see `08-environment.md`. Everything else in the kit runs without it |
+| Python 3.10+ with `pillow`, `cmudict`, `spacy` (+ model `en_core_web_md`), `nltk` (WordNet data), `wordfreq`, `scikit-learn`, `numpy` | scripts | `pip install -r scripts/requirements.txt` |
+| A transcript of the film as a text file | the whole path | one line of speech per line; the user supplies it |
+| Gemini API key (`GEMINI_API_TOKEN` in a `.env` file) | pictures | optional; paid |
+| ElevenLabs API key and two voice ids in `.env` | sound | optional; paid |
+| Agents that can run isolated sub-sessions with no history | candidate reading and review | the work is described for Claude Code subagents |
+
+## Map of the files
+
+| File | What is in it | Read when |
+|---|---|---|
+| `SKILL.md` | the entry for the tool that loads skills: a pointer to this index | never by hand |
+| **`01-workflow.md`** | the whole algorithm: phases 0–11, what each takes and gives, the commands, the rules of work with the user | **start here** |
+| `02-selection.md` | how candidates are found in a transcript (the reader prompt, the program, the page), how topics are built from the picks | phases 2–4 |
+| `reader-prompt.md` | the prompt of the reader agent, word for word | phase 2 |
+| `03-topics-theory.md` | the standard of a topic: close words, the blocks of its theory (with the menu of blocks), height, IPA, colours | phases 4–6 |
+| `04-exercises.md` | the standard of exercises: types, options, close pairs, explanations, counts | phase 6 |
+| `05-media.md` | pictures (Gemini), schemes (by code), sound (ElevenLabs): when, how, checks | phases 5–6 |
+| `06-review.md` | review by isolated readers: two rounds, the prompt, the usual defects, triage | phases 8–9 |
+| `07-course-format.md` | the part of the course file format that film courses use: blocks, exercises, markup, ids | when writing or reading JSON |
+| `08-environment.md` | install, backup, update by id, relaunch, Windows / macOS / Linux, keys | phases 0 and 10 |
+| `history.md` | why the rules are what they are (numbers, rejected variants); not needed to work | when a rule is questioned |
+| `calibration/` | two worked films: the words the user picked, the topics built from them, decisions | phases 2–4 (calibrate against it) |
+| `example/` | two finished courses (`course.json`: first film, 13 topics; `silence-of-the-lambs.json`: second film, 37 topics) without picture and sound files | reference for every block and exercise |
+| `scripts/` | tools, flat, by phase (table below) | the phase that names them |
+| `templates/` | files to copy into a new film's folder: generator, menu of topics, prompts and strips examples | phases 4–6 |
+
+## Reference films (use them as examples)
+
+- *You Can See Everything (2026)*: first film. `example/course.json`, `calibration/you-can-see-everything-selection.md` (+ `.json`, used by the program that ranks candidates).
+- *The Silence of the Lambs (1991)*: second film. `example/silence-of-the-lambs.json`, `calibration/silence-of-the-lambs-selection.md`, `calibration/silence-of-the-lambs-picks.tsv`.
+  Open a topic of the example when you need to see how a table, a scheme, a talk, a newspaper clipping or a "Why this answer" block is written in JSON.
+
+## Scripts by phase
+
+| Phase | Script | Does |
+|---|---|---|
+| 2 candidates | `split_parts.py`, `merge.py` (+ `suggest.py`), `pick_page.py`, `check_picks.py`, `find_words.py` | cut the transcript, merge reader and program, the page where the user clicks, a check against known words, grep with position |
+| 4 topics | `templates/topics_menu.py`, `templates/topics_final.py` | list of topics with the rules checked |
+| 5 media | `pictures.py`, `strips.py`, `diagrams/*.py`, `fonts.py`, `tts_eleven.py` | Gemini pictures, rows of pictures with captions, schemes by PIL, font lookup, sound |
+| 6 generator | `film_lib.py`, `ipa.py`, `templates/gen_unit.py` | helpers (`kd`, `tip`, `table`, `film`, `lines`, `tq`, `e_choice`, `e_match`, `e_sort`, `e_order`, `stems_only`, `arrange`), American IPA, the generator skeleton |
+| 7 checks | `check_course.py`, `check_exercises.py` | form, rules, quotes, plan, heights (`--full`) |
+| 7 look | `shots.py`, `crop.py`, `compare.py`, `measure.py`, `subset3.py` | screenshots through the real app, cutting, before/after |
+| 8 review | `dump_review.py`, `dump_course.py`, `student_view.py` | text for reviewers |
+| 9 fixes | `fixlib.py` | exact replacement in the generator |
+| 10 install | `add_unit.py`, `extract_ids.py` | add the unit to the course so far, read ids of an installed course |
+
+Working files of one film live in a folder of its own (for example `film-<name>/`) outside the kit: transcript, readers' tables, generator, pictures, audio, the zip.
+Scripts take paths from the current folder; run them from that folder.

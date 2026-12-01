@@ -1,4 +1,3 @@
-# Film courses only (Movies English and courses made with .claude/skills/make-film-course). Not for the Buryat course or any other: it is kept apart on purpose.
 """merge.py <transcript.txt> <reader.tsv[,part2.tsv,...]> <marks.json> [--reader-max 350] [--max 400] [--parts 5] [--merged merged.tsv]: one list from two sources.
 
 Source 1, the reader (select.md, one model pass): rank, phrase as in the film, line, type, meaning in this line. Source 2, the ranker (suggest.py, a random
