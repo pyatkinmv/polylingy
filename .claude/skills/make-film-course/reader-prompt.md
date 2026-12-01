@@ -1,5 +1,9 @@
-# Film courses only (Movies English and courses made with .claude/skills/make-film-course). Not for the Buryat course or any other: it is kept apart on purpose.
+# Prompt of the reader agent
 
+Give this file and the part file(s) to an isolated reader agent (no other file of the kit or the repository). The quota per part and the output file come in the task message:
+"Read reader-prompt.md fully, then your part file(s) (every line: its number in the whole film, a tab, the text). Quota per part: 60–70 items, never more than 70. Use the line numbers as written. Read no other file. Write the table (rank, item, line, type, meaning in Russian; tab-separated, no header) to `<output>`; reply with the row counts only."
+
+---
 # Choosing what to teach from a film transcript
 
 **What this is for.** An author is building an English course from a film. Every item you choose becomes **one topic** of the course: a short page of theory (what it means, how it is used, examples from the film) and 10–15 exercises. So an item must be something that can be taught and tested on its own: **a word, or an expression that has a meaning of its own**. A piece of ordinary speech is not an item, however it sounds in the scene.

@@ -1,0 +1,11 @@
+pillow
+numpy
+scikit-learn
+spacy
+nltk
+wordfreq
+cmudict
+
+# also run once:
+#   python -m spacy download en_core_web_md
+#   python -c "import nltk; nltk.download('wordnet')"

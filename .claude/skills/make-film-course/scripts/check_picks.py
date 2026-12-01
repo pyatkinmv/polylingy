@@ -1,4 +1,3 @@
-# Film courses only (Movies English and courses made with .claude/skills/make-film-course). Not for the Buryat course or any other: it is kept apart on purpose.
 """check_picks.py <list.tsv> [N ...]: how many of the words chosen for the first film a ranked list covers in its first N items (the check of the selection method).
 
 The list is `rank<TAB>phrase<TAB>line` per row (merge.py --merged writes it; the reader's own tables work too after `cut -f1-3`). The words are those of

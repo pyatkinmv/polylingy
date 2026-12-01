@@ -1,4 +1,3 @@
-# Film courses only (Movies English and courses made with .claude/skills/make-film-course). Not for the Buryat course or any other: it is kept apart on purpose.
 """pick_page.py <transcript.txt> <marks.json> <out.html> [--known selection.json]: the transcript as one page to choose from.
 
 marks.json comes from merge.py (after the glosses step). The page is one file and works offline in any browser.

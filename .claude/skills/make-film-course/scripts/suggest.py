@@ -1,4 +1,3 @@
-# Film courses only (Movies English and courses made with .claude/skills/make-film-course). Not for the Buryat course or any other: it is kept apart on purpose.
 """suggest.py: the program's half of the candidate list (a library for merge.py; it has no command line of its own).
 
 `prepare(transcript, calibration)` parses every line with spaCy and finds the items: single words, phrasal verbs, verb + object, verb + object + particle, compounds,

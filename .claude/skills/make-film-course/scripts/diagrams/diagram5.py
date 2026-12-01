@@ -12,8 +12,9 @@ WHITE = (255, 255, 255)
 ORANGE, ORANGEBG = (217, 119, 6), (254, 243, 199)
 GREEN, GREENBG = (22, 128, 61), (220, 252, 231)
 BLUE, BLUEBG = (37, 99, 235), (219, 234, 254)
-FB = os.path.join(r"C:\Windows\Fonts", "segoeuib.ttf")
-FP = os.path.join(r"C:\Windows\Fonts", "segoeui.ttf")
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from fonts import FB, FP  # noqa: E402
 
 
 def font(size, bold=False):

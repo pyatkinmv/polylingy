@@ -12,8 +12,20 @@ import re
 import sys
 import urllib.request
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ENV = os.path.join(HERE, "..", "..", ".env")
+HERE = os.getcwd()  # run from the film's folder: the cache and the .env are looked for here and in the parents
+
+
+def _find_env():
+    d = HERE
+    for _ in range(6):
+        p = os.path.join(d, ".env")
+        if os.path.exists(p):
+            return p
+        d = os.path.dirname(d)
+    raise SystemExit(".env with ELEVENLABS_API_KEY not found")
+
+
+ENV = _find_env()
 CACHE = os.path.join(HERE, "audio_cache")
 MODEL = "eleven_v4"          # chosen by ear: v4 with the language forced to en (Multilingual v2 gave a strong Russian accent to the cloned voice)
 LANG = "en"
