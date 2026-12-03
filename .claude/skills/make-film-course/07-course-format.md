@@ -5,7 +5,7 @@ A course is one JSON document (`course.json`, alone or inside a zip together wit
 ## Shape
 
 ```json
-{ "formatVersion": 13, "name": "Movies English", "description": "…", "version": 40,
+{ "name": "Movies English", "description": "…", "version": 40,
   "units": [ { "id": "<uuid>", "title": "The Silence of the Lambs (1991)",
                "topics": [ { "id": "<uuid>", "title": "burn / set off / get under someone's skin",
                              "explanation": { "format": "blocks", "blocks": [ … ] },

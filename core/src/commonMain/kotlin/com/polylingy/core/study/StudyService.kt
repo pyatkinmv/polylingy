@@ -180,11 +180,10 @@ class StudyService(
 
     /**
      * Saves the course's settings; progress is then recounted from the whole journal by them. Problems in [rules] are an
-     * [IllegalArgumentException]. Not for a course from a newer format.
+     * [IllegalArgumentException].
      */
     fun saveSettings(courseId: Uuid, rules: RulesSpec) {
         val course = requireNotNull(courses.get(courseId)) { "No course $courseId" }
-        require(!course.studyOnly) { "\"${course.name}\" was made with a newer version of Polylingy and can't be changed" }
         val resolved = rules.resolved()
         resolved.validate(Path("rules")).firstOrNull()?.let { throw IllegalArgumentException("${it.path}: ${it.message}") }
         settings.save(courseId, resolved, clock.now().instant)
@@ -269,7 +268,7 @@ class StudyService(
      */
     private fun <M> historyOf(course: Course, topic: Topic, rules: CourseRules<M, PassFail>, roundSize: Int, lastExercise: Uuid?): List<TopicAnswer> {
         val ids = topic.exercises.mapTo(mutableSetOf()) { it.id }
-        val graded = journal.all().sortedBy { it.occurredAt.instant }
+        val graded = journal.all().sortedWith(compareBy({ it.occurredAt.instant }, { it.eventId }))
             .mapNotNull { e -> (e.event as? AnswerSubmitted)?.takeIf { it.courseId == course.id && it.topicId == topic.id && it.exerciseId in ids } }
             .mapNotNull { a -> rules.grading.grade(a)?.let { a to it } }
         val firstOfRound = graded.size - roundSize
@@ -290,7 +289,7 @@ class StudyService(
         val now = clock.now()
         journal.append(
             EventEnvelope(
-                Uuid.random(), deviceId, now,
+                Uuid.generateV7(), deviceId, now,
                 event = AnswerSubmitted(courseId, topicId, exerciseId, course.version, response, checks.map { it.result }),
             ),
         )
@@ -367,7 +366,7 @@ class StudyService(
         val exercise = requireNotNull(topic.exercises.firstOrNull { it.id == exerciseId }) { "No exercise $exerciseId in topic $topicId" }
         val checks = Checking.check(exercise, response)
         val event = PracticeAnswered(courseId, topicId, exerciseId, course.version, response, checks.map { it.result })
-        journal.append(EventEnvelope(Uuid.random(), deviceId, clock.now(), event = event))
+        journal.append(EventEnvelope(Uuid.generateV7(), deviceId, clock.now(), event = event))
         val status = statuses(course).getValue(topicId)
         val passed = course.rules().grading.grade(event.asAnswer()) == PassFail.PASS
         log.info { "Practice answer in course $courseId, topic $topicId \"${topic.title}\", exercise $exerciseId: ${checks.map { it.result }}" }

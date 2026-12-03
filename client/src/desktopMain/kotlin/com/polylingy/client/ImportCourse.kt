@@ -1,6 +1,7 @@
 package com.polylingy.client
 
 import com.polylingy.core.content.CourseFormatException
+import com.polylingy.core.content.AppVersion
 import com.polylingy.core.content.CourseService
 import com.polylingy.core.journal.ZonedInstant
 import com.polylingy.core.ports.Clock
@@ -41,7 +42,8 @@ object ImportCourse {
         }
         val storage = DesktopStorage.open(dataDir.toPath())
         try {
-            val service = CourseService(storage.courses, storage.courseSettings, clock)
+            val appVersion = AppVersion.parse(requireNotNull(System.getProperty("polylingy.appVersion")) { "Run this through Gradle (:client:importCourse): it tells the version of the app" })
+            val service = CourseService(storage.courses, storage.courseSettings, clock, appVersion)
             val library = CourseLibrary(storage.courses, service, FileImageStore(dataDir.toPath().resolve("images")), HttpImageFetcher(), CourseArchive, clock)
             for (id in delete) {
                 library.delete(Uuid.parse(id))

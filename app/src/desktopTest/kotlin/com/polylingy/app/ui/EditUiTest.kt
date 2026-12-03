@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 
 // Adding, editing and deleting units and topics; see docs/testing.md.
 class EditUiTest {
-    private val course = """{ "formatVersion": 1, "name": "Grammar in Use",
+    private val course = """{ "name": "Grammar in Use",
         "units": [
           { "title": "Present continuous", "subtitle": "I am doing",
             "theory": { "format": "blocks", "blocks": [
@@ -31,7 +31,7 @@ class EditUiTest {
           { "title": "Present simple", "subtitle": "I do",
             "topics": [ { "title": "Habits", "exercises": [ { "type": "gaps", "items": [ { "text": "She {{works}} here." } ] } ] } ] } ] }"""
 
-    private val flat = """{ "formatVersion": 1, "name": "Irregular verbs",
+    private val flat = """{ "name": "Irregular verbs",
         "topics": [ { "title": "be", "exercises": [ { "type": "gaps", "items": [ { "text": "I {{was}} there." } ] } ] } ] }"""
 
     private val seed: (AppContainer) -> Unit = { it.seedCourse(course) }
@@ -225,11 +225,5 @@ class EditUiTest {
         click("Add topic")
         text("Topic title").assertIsDisplayed()
         screenshot("edit-flat-course")
-    }
-
-    @Test fun aCourseFromANewerVersionCantBeChanged() = appTest({ it.seedCourse(course.replace("\"formatVersion\": 1", "\"formatVersion\": 14")) }) {
-        click("Grammar in Use")
-        assertTrue(test.onAllNodesWithText("＋ Add unit").fetchSemanticsNodes().isEmpty())
-        assertTrue(test.onAllNodesWithText("⋯").fetchSemanticsNodes().isEmpty())
     }
 }

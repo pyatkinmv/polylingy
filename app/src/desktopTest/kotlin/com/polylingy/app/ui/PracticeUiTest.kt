@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 // Extra practice: where it starts, what its screen looks like, how it ends, and that the plan stays as it was; see docs/testing.md.
 class PracticeUiTest {
-    private val course = """{ "formatVersion": 1, "name": "English Usage",
+    private val course = """{ "name": "English Usage",
         "rules": { "mastery": { "type": "consecutive", "learning": 1, "review": 1 }, "picker": { "type": "conveyor", "newPerDay": 2 } },
         "units": [
           { "title": "Conditionals", "topics": [

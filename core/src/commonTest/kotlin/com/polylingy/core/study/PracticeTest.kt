@@ -34,7 +34,7 @@ class PracticeTest {
 
     /** Unit 1: topic A (3 exercises), topic B (2); unit 2: topic C (2, never answered); topic D (1, never answered). */
     private val course: Course = CourseJson.read(
-        """{ "formatVersion": 1, "name": "Course",
+        """{ "name": "Course",
             "units": [
               { "title": "U1", "topics": [
                   { "title": "A", "exercises": [ ${gaps("a1")}, ${gaps("a2")}, ${gaps("a3")} ] },

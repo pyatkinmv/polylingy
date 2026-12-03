@@ -25,7 +25,7 @@ import kotlin.uuid.Uuid
 class CoursePartsTest {
     private val clock = FixedClock(at(LocalDate(2026, 11, 3)))
     private val repository = InMemoryCourseRepository()
-    private val service = CourseService(repository, InMemoryCourseSettings(), clock)
+    private val service = CourseService(repository, InMemoryCourseSettings(), clock, AppVersion(0, 8, 11))
     private val course = service.import(CourseJson.read(CourseSamples.units, clock.now().instant).course)
     private val unit = course.units.single()
     private val topic = unit.topics[0]
@@ -113,12 +113,9 @@ class CoursePartsTest {
         assertEquals(listOf("Questions"), CourseParts.droppedTopics(course, check.course!!, unit.id).map { it.title })
     }
 
-    @Test fun aGoneOrStudyOnlyCourseCantBeChanged() {
+    @Test fun aGoneCourseCantBeChanged() {
         assertNull(service.partJson(course.id, topicPart(Uuid.random())))
         assertFalse(service.checkPart(course.id, topicPart(Uuid.random()), "{}").ok)
-        val newer = service.import(CourseJson.read(CourseSamples.flat.replace("\"formatVersion\": 1", "\"formatVersion\": 14"), clock.now().instant).course)
-        assertFalse(service.checkPart(newer.id, CoursePart.Topic(null, null), CourseParts.TOPIC_TEMPLATE).ok)
-        assertFailsWith<PartException> { service.deletePart(newer.id, CoursePart.Topic(null, newer.topics[0].id)) }
     }
 
     @Test fun linesOfJsonValues() {

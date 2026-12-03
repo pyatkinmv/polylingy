@@ -8,6 +8,7 @@ import com.polylingy.content.Problem
 import com.polylingy.core.PolylingyJson
 import com.polylingy.core.content.Course
 import com.polylingy.core.content.CourseFormatException
+import com.polylingy.core.content.AppVersion
 import com.polylingy.core.content.CourseJson
 import com.polylingy.core.content.RulesSpec
 import com.polylingy.core.journal.EventEnvelope
@@ -69,7 +70,7 @@ internal class SqlCourseRepository(private val db: PolylingyDb) : CourseReposito
     /** Every course that reads; the others are logged and left out, see [broken]. */
     @Synchronized override fun all(): List<Course> = db.courseDocumentQueries.selectAll().executeAsList().mapNotNull { row ->
         try {
-            decoded[row.id] ?: decode(row.body).also { decoded[row.id] = it }
+            decoded[row.id] ?: decode(row.body, row.min_app_version).also { decoded[row.id] = it }
         } catch (e: CourseFormatException) {
             log.error { "Stored course ${row.id} can't be read: ${e.problems.joinToString("; ")}" }
             null
@@ -78,7 +79,7 @@ internal class SqlCourseRepository(private val db: PolylingyDb) : CourseReposito
 
     fun broken(): List<BrokenCourse> = db.courseDocumentQueries.selectAll().executeAsList().mapNotNull { row ->
         try {
-            decode(row.body)
+            decode(row.body, row.min_app_version)
             null
         } catch (e: CourseFormatException) {
             val name = runCatching { Json.parseToJsonElement(row.body).jsonObject["name"]?.jsonPrimitive?.content }.getOrNull()
@@ -87,11 +88,11 @@ internal class SqlCourseRepository(private val db: PolylingyDb) : CourseReposito
     }
 
     @Synchronized override fun get(id: Uuid): Course? = decoded[id.toString()]
-        ?: db.courseDocumentQueries.selectById(id.toString()).executeAsOneOrNull()?.let(::decode)?.also { decoded[id.toString()] = it }
+        ?: db.courseDocumentQueries.selectById(id.toString()).executeAsOneOrNull()?.let { decode(it.body, it.min_app_version) }?.also { decoded[id.toString()] = it }
 
     @Synchronized override fun save(course: Course) {
         val body = CourseJson.write(course)
-        db.courseDocumentQueries.upsert(course.id.toString(), course.version.toLong(), course.updatedAt.toString(), body)
+        db.courseDocumentQueries.upsert(course.id.toString(), course.version.toLong(), course.updatedAt.toString(), body, (course.minAppVersion ?: AppVersion.ZERO).toString())
         decoded.remove(course.id.toString())
     }
 
@@ -100,7 +101,8 @@ internal class SqlCourseRepository(private val db: PolylingyDb) : CourseReposito
         decoded.remove(id.toString())
     }
 
-    private fun decode(body: String) = CourseJson.readStored(body)
+    /** A stamp this version can't read counts as the oldest: every migration then applies, which is what a document of no known age needs. */
+    private fun decode(body: String, minAppVersion: String) = CourseJson.readStored(body, AppVersion.parseOrNull(minAppVersion) ?: AppVersion.ZERO)
 }
 
 internal class SqlCourseSettings(private val db: PolylingyDb) : CourseSettingsRepository {

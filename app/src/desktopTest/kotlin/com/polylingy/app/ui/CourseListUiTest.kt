@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 
 // Course list scenarios; see docs/testing.md.
 class CourseListUiTest {
-    private fun flat(name: String) = """{ "formatVersion": 1, "name": "$name", "rules": { "picker": { "type": "conveyor" } },
+    private fun flat(name: String) = """{ "name": "$name", "rules": { "picker": { "type": "conveyor" } },
         "topics": [ { "title": "Greetings", "exercises": [ { "type": "gaps", "items": [ { "text": "{{Hola}}!" } ] } ] } ] }"""
 
     @Test fun firstLaunchShowsTheSampleCourse() = appTest(seed = { it.seedSample() }) {
@@ -60,7 +60,7 @@ class CourseListUiTest {
 
     @Test fun cardsShowWhatIsLeftForTodayUnderTheDailyLimit() = appTest(seed = {
         it.seedCourse(flat("No limit"))
-        it.seedCourse("""{ "formatVersion": 1, "name": "German A1", "settings": { "newPerDay": 2 },
+        it.seedCourse("""{ "name": "German A1", "rules": { "picker": { "type": "conveyor", "newPerDay": 2 } },
             "topics": [ ${(1..5).joinToString(",") { n -> """{ "title": "T$n", "exercises": [ { "type": "gaps", "items": [ { "text": "{{a$n}}" } ] } ] }""" }} ] }""")
     }) {
         text("1 new").assertIsDisplayed()
@@ -105,7 +105,7 @@ class CourseListUiTest {
         text("Spanish Basics").assertIsDisplayed()
     }
 
-    private fun versioned(name: String, version: Int, id: String = "7d0b0e5a-1c2f-4e57-9b64-0f3a8e2d1c10") = """{ "formatVersion": 12, "id": "$id", "name": "$name", "version": $version,
+    private fun versioned(name: String, version: Int, id: String = "7d0b0e5a-1c2f-4e57-9b64-0f3a8e2d1c10") = """{ "id": "$id", "name": "$name", "version": $version,
         "topics": [ { "id": "8e1c1f6b-2d30-4f68-8c75-1a4b9f3e2d21", "title": "Greetings", "exercises": [ { "type": "gaps", "items": [ { "text": "{{Hola}}!" } ] } ] } ] }"""
 
     @Test fun aNewerFileUpdatesTheCourseAfterAskingFirst() = appTest(seed = { it.seedCourse(versioned("Spanish", 1)) }) {
@@ -147,7 +147,7 @@ class CourseListUiTest {
     }
 
     @Test fun importListsEveryProblemOfTheFile() = appTest {
-        files.open("broken.json", """{ "formatVersion": 1, "name": "",
+        files.open("broken.json", """{ "name": "",
             "topics": [ { "title": "T", "exercises": [ { "type": "gaps", "items": [ { "text": "no blank" } ] } ] } ] }""")
         click("＋ Import")
         text("Couldn't import broken.json").assertIsDisplayed()
@@ -159,29 +159,13 @@ class CourseListUiTest {
 
     @Test fun aLongListOfProblemsIsCut() = appTest {
         val items = (1..20).joinToString(",") { """{ "text": "no blank $it" }""" }
-        files.open("many.json", """{ "formatVersion": 1, "name": "M", "topics": [ { "title": "T", "exercises": [ { "type": "gaps", "items": [ $items ] } ] } ] }""")
+        files.open("many.json", """{ "name": "M", "topics": [ { "title": "T", "exercises": [ { "type": "gaps", "items": [ $items ] } ] } ] }""")
         click("＋ Import")
         test.onNodeWithText("…and 5 more", substring = true).assertIsDisplayed()
     }
 
-    @Test fun aCourseFromANewerVersionIsImportedWithANotice() = appTest {
-        files.open("future.json", """{ "formatVersion": 14, "name": "Future",
-            "topics": [ { "title": "T", "exercises": [ { "type": "dictation", "audio": "a.mp3" } ] } ] }""")
-        click("＋ Import")
-        text("\"Future\" was made with a newer Polylingy").assertIsDisplayed()
-        screenshot("import-newer-version")
-        click("OK")
-        text("Made in a newer Polylingy · read-only").assertIsDisplayed()
-
-        openMenu()
-        text("Export").assertIsNotEnabled()
-        text("Edit name and description…").assertIsNotEnabled()
-        text("Update Polylingy to edit or export this course").assertIsDisplayed()
-        screenshot("course-menu-newer-version")
-    }
-
     @Test fun aFailedPictureDownloadIsAWarning() = appTest {
-        files.open("cat.json", """{ "formatVersion": 1, "name": "Cats",
+        files.open("cat.json", """{ "name": "Cats",
             "topics": [ { "title": "T", "exercises": [ { "type": "pictures",
               "items": [ { "image": { "src": "https://img.example/cat.png", "alt": "A cat" }, "text": "It {{sleeps}}." } ] } ] } ] }""")
         click("＋ Import")

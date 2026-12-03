@@ -45,7 +45,7 @@ class BigJournalTest {
 
     private fun course(): Course {
         val bundled = BundledCourse.find()!!
-        val library = CourseLibrary(storage.courses, CourseService(storage.courses, storage.courseSettings, clock), FileImageStore(dir.resolve("images")), { error("no network") }, CourseArchive, clock)
+        val library = CourseLibrary(storage.courses, CourseService(storage.courses, storage.courseSettings, clock, com.polylingy.core.content.AppVersion(0, 8, 11)), FileImageStore(dir.resolve("images")), { error("no network") }, CourseArchive, clock)
         library.seedBundled(bundled.id, bundled.version, bundled::source)
         return storage.courses.get(bundled.id)!!
     }

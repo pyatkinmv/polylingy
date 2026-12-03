@@ -2,7 +2,6 @@ package com.polylingy.core.content
 
 import com.polylingy.content.Content
 import com.polylingy.content.Exercise
-import com.polylingy.content.Problem
 import com.polylingy.core.content.CourseSamples.COURSE_ID
 import com.polylingy.core.content.CourseSamples.EXERCISE_ID
 import com.polylingy.core.content.CourseSamples.SECTION_A
@@ -11,8 +10,9 @@ import com.polylingy.core.content.CourseSamples.TOPIC_ID
 import com.polylingy.core.content.CourseSamples.UNIT_ID
 import com.polylingy.core.content.CourseSamples.flatWith
 import com.polylingy.core.content.CourseSamples.flatWithExercise
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -38,8 +38,7 @@ class CourseJsonTest {
         assertEquals("English Grammar in Use", course.name)
         assertEquals("Units on *present* tenses.", course.description?.text)
         assertEquals("#2F6B5E", course.theme?.accent)
-        assertEquals(13, course.formatVersion, "a file of format 1 is brought up to 13")
-        assertEquals(RulesSpec(Preset.SM2, grading = GradingSpec.Threshold(0.75, typos = false)), course.rules, "settings.allowTypos became grading.typos")
+        assertEquals(RulesSpec(Preset.SM2, grading = GradingSpec.Threshold(0.75, typos = false)), course.rules)
         val unit = course.units.single()
         assertEquals(Uuid.parse(UNIT_ID), unit.id)
         assertEquals("I am doing", unit.subtitle?.text)
@@ -48,22 +47,11 @@ class CourseJsonTest {
         assertEquals(Uuid.parse(TOPIC_ID), unit.topics[0].id)
         assertEquals(Uuid.parse(EXERCISE_ID), unit.topics[0].exercises[0].id)
         assertIs<Exercise.Choice>(unit.topics[0].exercises[1])
-        assertEquals(FORMAT_VERSION, course.formatVersion)
-        assertFalse(course.studyOnly)
-        assertNull(course.sourceJson)
-    }
-
-    @Test fun anOlderDocumentsRevisionAndCourseVersionBecomeOneVersion() {
-        fun versionOf(extra: String) = read(CourseSamples.flat.replace("\"formatVersion\": 1,", "\"formatVersion\": 12, $extra")).course.version
-        assertEquals(5, versionOf("\"revision\": 3, \"courseVersion\": 5,"), "the larger of the two")
-        assertEquals(7, versionOf("\"revision\": 7,"))
-        assertEquals(2, versionOf("\"courseVersion\": 2,"))
-        assertEquals(1, versionOf(""), "a document with neither is version 1")
-        assertEquals(1, read(CourseSamples.flat).course.version, "so is a file without one")
+        assertNull(course.minAppVersion, "a course read from a file is stamped by whoever saves it")
     }
 
     @Test fun importResetsTheTimesButKeepsCreatedAtAndTheVersion() {
-        val course = read(CourseSamples.units.replace("\"formatVersion\": 1,", "\"formatVersion\": 1, \"version\": 7, \"updatedAt\": \"2020-01-01T00:00:00Z\", \"createdAt\": \"2021-05-05T00:00:00Z\",")).course
+        val course = read(CourseSamples.units.replaceFirst("{", "{ \"version\": 7, \"updatedAt\": \"2020-01-01T00:00:00Z\", \"createdAt\": \"2021-05-05T00:00:00Z\",")).course
         assertEquals(7, course.version)
         assertEquals(now, course.updatedAt)
         assertEquals(Instant.parse("2021-05-05T00:00:00Z"), course.createdAt)
@@ -97,13 +85,6 @@ class CourseJsonTest {
 
     @Test fun notAnObject() = assertEquals(listOf("$: a course file must be a JSON object"), problems("[]"))
 
-    @Test fun formatVersionIsRequiredAndWholeNumber() {
-        assertEquals(listOf("formatVersion: missing; this app writes 13"), problems("""{ "name": "X", "topics": [] }"""))
-        for (bad in listOf("\"1\"", "1.5", "0", "null")) {
-            assertEquals(listOf("formatVersion: must be a whole number like 13"), problems("""{ "formatVersion": $bad, "name": "X" }"""), bad)
-        }
-    }
-
     @Test fun anUnknownFieldIsReportedWithItsFullPath() {
         val text = CourseSamples.units.replace("\"options\": [\"rains\"", "\"optoins\": [\"rains\"")
         assertEquals(listOf("units[0].topics[0].exercises[1].items[0]: Encountered an unknown key 'optoins'"), problems(text))
@@ -135,7 +116,7 @@ class CourseJsonTest {
     )
 
     @Test fun unitsOrTopicsButNotBoth() {
-        assertEquals(listOf("$: needs units or topics"), problems("""{ "formatVersion": 1, "name": "X" }"""))
+        assertEquals(listOf("$: needs units or topics"), problems("""{ "name": "X" }"""))
         val both = CourseSamples.units.replace("\"units\": [", "\"topics\": [ { \"title\": \"T\", \"exercises\": [ { \"type\": \"gaps\", \"items\": [ { \"text\": \"{{a}}\" } ] } ] } ], \"units\": [")
         assertEquals(listOf("$: has both units and topics; a course has one or the other"), problems(both))
     }
@@ -147,7 +128,7 @@ class CourseJsonTest {
             "units[0].theory.blocks: needs at least one block",
             "units[0].topics: needs at least one topic",
         ),
-        problems("""{ "formatVersion": 1, "name": "X", "units": [ { "title": "", "subtitle": "", "theory": { "format": "blocks", "blocks": [] }, "topics": [] } ] }"""),
+        problems("""{ "name": "X", "units": [ { "title": "", "subtitle": "", "theory": { "format": "blocks", "blocks": [] }, "topics": [] } ] }"""),
     )
 
     @Test fun topicFields() = assertEquals(
@@ -187,47 +168,15 @@ class CourseJsonTest {
         assertNull(read(course).course.rules, "no rules, no limit")
     }
 
-    // format 1 → 2
-
-    private fun v1(field: String) = flatWithExercise("""{ "type": "gaps", "items": [ { "text": "{{a}}" } ] }""")
-        .replace("\"formatVersion\": $FORMAT_VERSION", "\"formatVersion\": 1").replace("\"name\": \"X\"", "\"name\": \"X\", $field")
-
-    @Test fun formatOneSettingsMoveIntoTheRules() {
-        val both = read(v1("\"settings\": { \"allowTypos\": false, \"newPerDay\": 10 }")).course
-        assertEquals(FORMAT_VERSION, both.formatVersion)
-        assertEquals(RulesSpec(grading = GradingSpec.AllCorrect(typos = false), picker = PickerSpec.Conveyor(newPerDay = 10)), both.rules)
-        val kept = read(v1("\"settings\": { \"newPerDay\": 3 }, \"rules\": { \"preset\": \"quick\", \"grading\": { \"type\": \"threshold\", \"min\": 0.5 }, \"picker\": { \"type\": \"random\" } }")).course
-        assertEquals(RulesSpec(Preset.QUICK, grading = GradingSpec.Threshold(0.5), picker = PickerSpec.Shuffle(newPerDay = 3)), kept.rules)
-        assertEquals(PickerSpec.Conveyor(), read(v1("\"rules\": { \"picker\": { \"type\": \"reviews-first\" } }")).course.rules?.picker)
-        assertNull(read(v1("\"settings\": {}")).course.rules?.grading, "an empty settings object changes nothing")
-    }
-
-    @Test fun formatsTwoToFiveAreReadAsSix() {
-        for (old in 2..5) {
-            val file = flatWithExercise("""{ "type": "gaps", "items": [ { "text": "{{a}}" } ] }""").replace("\"formatVersion\": 1", "\"formatVersion\": $old")
-            assertEquals(13, read(file).course.formatVersion, "$old")
-        }
-    }
-
     @Test fun anExpandModelAnswerMustPassItsKeys() {
         val course = flatWithExercise("""{ "type": "expand", "items": [ { "text": "{{always borrowing|borrowing it}}", "keys": [["always", "borrowing"]] } ] }""")
         assertEquals(listOf("topics[0].exercises[0].items[0].keys: the model answer \"borrowing it\" doesn't pass them: Not found: always"), problems(course))
     }
 
-    @Test fun formatTwoHasNoSettingsAndNoOldPickerNames() {
-        val v2 = flatWithExercise("""{ "type": "gaps", "items": [ { "text": "{{a}}" } ] }""").replace("\"formatVersion\": 1", "\"formatVersion\": $FORMAT_VERSION")
-        assertTrue(problems(v2.replace("\"name\": \"X\"", "\"name\": \"X\", \"settings\": { \"allowTypos\": false }")).single().contains("settings"))
-        assertTrue(problems(v2.replace("\"name\": \"X\"", "\"name\": \"X\", \"rules\": { \"picker\": { \"type\": \"random\" } }")).single().startsWith("rules.picker"))
-    }
-
-    @Test fun aStoredCourseOfFormatOneIsUpgradedToo() {
-        val stored = CourseJson.write(read(flatWithExercise("""{ "type": "gaps", "items": [ { "text": "{{a}}" } ] }""")).course)
-            .replace("\"formatVersion\": $FORMAT_VERSION", "\"formatVersion\": 1")
-            .replace("\"name\": \"X\"", "\"name\": \"X\", \"settings\": { \"allowTypos\": false }")
-        val course = CourseJson.readStored(stored)
-        assertEquals(FORMAT_VERSION, course.formatVersion)
-        assertEquals(false, course.rules?.grading?.typos)
-        assertFalse(course.studyOnly)
+    @Test fun theOldWaysOfWritingRulesAreNotRead() {
+        val file = flatWithExercise("""{ "type": "gaps", "items": [ { "text": "{{a}}" } ] }""")
+        assertTrue(problems(file.replace("\"name\": \"X\"", "\"name\": \"X\", \"settings\": { \"allowTypos\": false }")).single().contains("settings"))
+        assertTrue(problems(file.replace("\"name\": \"X\"", "\"name\": \"X\", \"rules\": { \"picker\": { \"type\": \"random\" } }")).single().startsWith("rules.picker"))
     }
 
     @Test fun linksMustPointAtSomethingThatExists() {
@@ -262,46 +211,6 @@ class CourseJsonTest {
         assertTrue(problems(text).single().startsWith("units[0].theory.blocks[0].id"), problems(text).single())
     }
 
-    // newer format
-
-    private val newer = CourseSamples.units
-        .replace("\"formatVersion\": 1", "\"formatVersion\": 14, \"level\": \"B1\"")
-        .replace("\"type\": \"order\"", "\"type\": \"dictation\"")
-        .replace("{ \"type\": \"text\", \"text\": \"He**’s cycling**.\" }", "{ \"type\": \"hologram\", \"src\": \"v.mp4\" }")
-
-    @Test fun aNewerFileIsReadLenientlyWithWarnings() {
-        val (course, warnings) = read(newer)
-        assertTrue(course.studyOnly)
-        assertEquals(14, course.formatVersion)
-        assertEquals(
-            listOf(
-                "units[0].theory.blocks[0].blocks[0]: unknown block type \"hologram\"",
-                "units[0].topics[1].exercises[0]: unknown exercise type \"dictation\"",
-            ),
-            warnings.map { it.toString() },
-        )
-        assertTrue(warnings.all { it.kind == Problem.Kind.UNKNOWN_TYPE })
-        assertIs<Exercise.Unknown>(course.allTopics[1].exercises[0])
-        assertContains(course.sourceJson!!, "dictation")
-    }
-
-    @Test fun aNewerFileStillFailsOnRealErrors() =
-        assertEquals(listOf("topics[0].title: must not be empty"), problems(flatWith("""{ "title": "", "exercises": [ { "type": "x" } ] }""").replace("\"formatVersion\": 1", "\"formatVersion\": 14")))
-
-    @Test fun aStudyOnlyCourseIsWrittenAsItCameWithNewIdsAndName() {
-        val course = read(newer).course
-        val renamed = course.withFreshIds().copy(name = "Copy", version = 3, updatedAt = Instant.parse("2027-01-01T00:00:00Z"))
-        val written = CourseJson.write(renamed)
-        assertContains(written, "\"level\": \"B1\"")
-        assertContains(written, "\"dictation\"")
-        val again = CourseJson.readStored(written)
-        assertTrue(again.studyOnly)
-        assertEquals("Copy", again.name)
-        assertEquals(3, again.version)
-        assertEquals(renamed.ids(), again.ids())
-        assertEquals(Instant.parse("2027-01-01T00:00:00Z"), again.updatedAt)
-    }
-
     // writing
 
     @Test fun writeThenReadGivesTheSameCourse() {
@@ -309,19 +218,62 @@ class CourseJsonTest {
             val course = read(sample).course
             val written = CourseJson.write(course)
             assertEquals(course, read(written).course)
-            assertEquals(course, CourseJson.readStored(written))
+            assertEquals(course.copy(minAppVersion = AppVersion(0, 8, 11)), CourseJson.readStored(written, AppVersion(0, 8, 11)))
             assertEquals(written, CourseJson.write(read(written).course))
         }
     }
 
-    @Test fun writtenFilesStartWithTheFormatVersion() {
-        val written = CourseJson.write(read(CourseSamples.flat).course)
-        assertTrue(written.lines()[1].trim() == "\"formatVersion\": 13,", written.lines()[1])
+    @Test fun aWrittenCourseHasNoFormatVersionAndNoStamp() {
+        val written = CourseJson.write(read(CourseSamples.flat).course.copy(minAppVersion = AppVersion(0, 8, 11)))
+        assertFalse("formatVersion" in written, written)
+        assertFalse("minAppVersion" in written, "the stamp is beside the document, not in it")
     }
 
-    @Test fun storedDocumentsAreReadWithoutChecks() {
-        val course = read(CourseSamples.flat).course
-        assertEquals(course, CourseJson.readStored(CourseJson.write(course)))
-        assertFailsWith<CourseFormatException> { CourseJson.readStored("""{ "formatVersion": 1 }""") }
+    @Test fun aFormatVersionLeftInAFileIsIgnored() {
+        val file = CourseSamples.flat.replaceFirst("{", "{ \"formatVersion\": 13,")
+        assertEquals(read(CourseSamples.flat).course.name, read(file).course.name)
+        assertFalse("formatVersion" in CourseJson.write(read(file).course))
     }
+
+    @Test fun storedDocumentsAreReadWithoutChecksAndKeepTheirStamp() {
+        val course = read(CourseSamples.flat).course
+        val stored = CourseJson.readStored(CourseJson.write(course), AppVersion(0, 8, 11))
+        assertEquals(AppVersion(0, 8, 11), stored.minAppVersion)
+        assertEquals(course, stored.copy(minAppVersion = null))
+        assertFailsWith<CourseFormatException> { CourseJson.readStored("""{ "name": 5 }""", AppVersion(0, 8, 11)) }
+        assertEquals(course.name, CourseJson.readStored(CourseJson.write(course).replaceFirst("{", "{ \"formatVersion\": 13,"), AppVersion(0, 8, 11)).name)
+    }
+
+    // migrations: a document is as old as the version it was stamped with
+
+    private val renameName = CourseMigration(AppVersion(0, 9, 0)) { root ->
+        JsonObject(root - "title" + ("name" to (root["title"] ?: JsonPrimitive("?"))))
+    }
+    private val upperName = CourseMigration(AppVersion(0, 9, 5)) { root ->
+        JsonObject(root + ("name" to JsonPrimitive((root["name"] as JsonPrimitive).content.uppercase())))
+    }
+
+    private fun stored(text: String, stamp: AppVersion?, vararg migrations: CourseMigration) =
+        CourseJson.readStored(text, stamp, migrations.toList())
+
+    private val oldWriting = """{ "id": "$COURSE_ID", "title": "Spanish", "createdAt": "2026-11-01T10:00:00Z", "updatedAt": "2026-11-01T10:00:00Z", "topics": [] }"""
+
+    @Test fun aMigrationAppliesToADocumentStampedBeforeItsVersion() {
+        assertEquals("Spanish", stored(oldWriting, AppVersion(0, 8, 11), renameName).name)
+        assertEquals("Spanish", stored(oldWriting, AppVersion.ZERO, renameName).name)
+    }
+
+    @Test fun aMigrationSkipsADocumentStampedAtOrAfterItsVersion() {
+        val written = oldWriting.replace("\"title\"", "\"name\"")
+        assertEquals("Spanish", stored(written, AppVersion(0, 9, 0), renameName).name, "stamped with the version itself: already written that way")
+        assertEquals("Spanish", stored(written, AppVersion(0, 9, 3), renameName).name)
+    }
+
+    @Test fun migrationsRunOldestFirstAndOnlyTheOnesAfterTheStamp() {
+        assertEquals("SPANISH", stored(oldWriting, AppVersion(0, 8, 0), upperName, renameName).name, "the rename first, then the upper case, whatever the list order")
+        assertEquals("SPANISH", stored(oldWriting.replace("\"title\"", "\"name\""), AppVersion(0, 9, 0), renameName, upperName).name, "only the second applies")
+        assertEquals("Spanish", stored(oldWriting.replace("\"title\"", "\"name\""), AppVersion(0, 9, 5), renameName, upperName).name)
+    }
+
+    @Test fun withoutAStampNothingIsMigrated() = assertEquals("Spanish", stored(oldWriting.replace("\"title\"", "\"name\""), null, renameName).name)
 }

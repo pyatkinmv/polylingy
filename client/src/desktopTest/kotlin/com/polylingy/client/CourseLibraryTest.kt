@@ -30,7 +30,7 @@ class CourseLibraryTest {
     private val downloads = mutableMapOf<String, ByteArray>()
     private val library = CourseLibrary(
         storage.courses,
-        CourseService(storage.courses, storage.courseSettings, clock),
+        CourseService(storage.courses, storage.courseSettings, clock, com.polylingy.core.content.AppVersion(0, 8, 11)),
         FileImageStore(imageDir),
         { url -> downloads[url] ?: error("404") },
         CourseArchive,
@@ -45,7 +45,7 @@ class CourseLibraryTest {
     private val png = byteArrayOf(1, 2, 3)
 
     private fun course(picture: String, topics: String = "") = """
-        { "formatVersion": 1, "name": "Pictures",
+        { "name": "Pictures",
           "topics": [ { "title": "T", "exercises": [ { "type": "pictures",
             "items": [ { "image": { "src": "$picture", "alt": "A cat" }, "text": "It {{’s sleeping}}." } ] } ] } $topics ] }
     """
@@ -105,7 +105,7 @@ class CourseLibraryTest {
 
     @Test fun soundsTravelLikePictures() {
         val mp3 = byteArrayOf(9, 8, 7)
-        val json = """{ "formatVersion": 6, "name": "Sounds",
+        val json = """{ "name": "Sounds",
             "units": [ { "title": "U", "theory": { "format": "blocks", "blocks": [
               { "type": "dialogue", "lines": [ { "who": "A", "text": "[你好](nǐ hǎo)", "audio": "audio/hi.mp3" } ] } ] },
               "topics": [ { "title": "T", "exercises": [
@@ -165,7 +165,7 @@ class CourseLibraryTest {
     }
 
     @Test fun formatErrorsAreReportedAndNothingIsSaved() {
-        assertEquals(listOf("formatVersion: missing; this app writes 13"), problems(CourseSource("x.json", """{ "name": "X" }""")))
+        assertEquals(listOf("$: needs units or topics"), problems(CourseSource("x.json", """{ "name": "X" }""")))
         assertEquals(emptyList(), storage.courses.all())
     }
 
@@ -180,7 +180,7 @@ class CourseLibraryTest {
     }
 
     @Test fun settingsStartFromTheFileGoOutWithTheExportAndLeaveWithTheCourse() {
-        val text = """{ "formatVersion": 1, "name": "Old", "settings": { "allowTypos": false, "newPerDay": 5 },
+        val text = """{ "name": "Old", "rules": { "grading": { "type": "all-correct", "typos": false }, "picker": { "type": "conveyor", "newPerDay": 5 } },
             "topics": [ { "title": "T", "exercises": [ { "type": "gaps", "items": [ { "text": "{{a}}" } ] } ] } ] }"""
         val course = library.import(CourseSource("old.json", text)).course
         val settings = storage.courseSettings.get(course.id)!!
@@ -189,7 +189,7 @@ class CourseLibraryTest {
 
         storage.courseSettings.save(course.id, settings.copy(picker = PickerSpec.Alternate(newPerDay = 7)), Instant.parse("2026-11-02T10:00:00Z"))
         val exported = library.export(course.id).bytes.decodeToString()
-        assertTrue("\"formatVersion\": 13" in exported, exported)
+        assertTrue("formatVersion" !in exported, exported)
         assertTrue("\"alternate\"" in exported && "\"newPerDay\": 7" in exported, "the file carries the current settings")
         assertTrue("\"settings\"" !in exported)
         val again = library.import("old.json", exported.encodeToByteArray()).course
@@ -206,13 +206,6 @@ class CourseLibraryTest {
         val again = library.import(export.fileName, export.bytes).course
         assertContentEquals(png, library.image(again.id, "images/cat.png"))
         assertIs<Exercise.Pictures>(again.topics[0].exercises[0])
-    }
-
-    @Test fun aStudyOnlyCourseCantBeExported() {
-        val newer = """{ "formatVersion": 14, "name": "Future", "topics": [ { "title": "T", "exercises": [ { "type": "dictation" } ] } ] }"""
-        val (course, warnings) = library.import(CourseSource("future.json", newer))
-        assertEquals(listOf("topics[0].exercises[0]: unknown exercise type \"dictation\""), warnings.map { it.toString() })
-        assertFailsWith<IllegalArgumentException> { library.export(course.id) }
     }
 
     @Test fun exportNeedsTheCourseAndItsPictures() {
@@ -235,7 +228,7 @@ class CourseLibraryTest {
 
     @Test fun aFailureWhileStoringPicturesUndoesTheImport() {
         Files.writeString(imageDir.resolve("blocker"), "")
-        val blocked = CourseLibrary(storage.courses, CourseService(storage.courses, storage.courseSettings, clock), FileImageStore(imageDir.resolve("blocker")), { png }, CourseArchive, clock)
+        val blocked = CourseLibrary(storage.courses, CourseService(storage.courses, storage.courseSettings, clock, com.polylingy.core.content.AppVersion(0, 8, 11)), FileImageStore(imageDir.resolve("blocker")), { png }, CourseArchive, clock)
         val zip = CourseArchive.zip(course("images/cat.png"), mapOf("images/cat.png" to png))
         assertFailsWith<Exception> { blocked.import("cat.zip", zip) }
         assertEquals(emptyList(), storage.courses.all())

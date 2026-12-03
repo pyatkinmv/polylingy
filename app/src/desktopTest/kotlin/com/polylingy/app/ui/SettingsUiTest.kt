@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 
 // The study settings of a course; see docs/testing.md and docs/learning-model.md, section 7.
 class SettingsUiTest {
-    private val course = """{ "formatVersion": 2, "name": "Irregular verbs",
+    private val course = """{ "name": "Irregular verbs",
         "topics": [
           { "title": "be", "exercises": [ { "type": "gaps", "items": [ { "text": "I {{was}} there." } ] } ] },
           { "title": "go", "exercises": [ { "type": "gaps", "items": [ { "text": "She {{went}} home." } ] } ] },
@@ -245,13 +245,5 @@ class SettingsUiTest {
         assertEquals(com.polylingy.content.ItemResult.WRONG, outcome.checks.single().result)
         val journal = container.storage.journal.all().single().event as com.polylingy.core.journal.AnswerSubmitted
         assertEquals(listOf(com.polylingy.content.ItemResult.TYPO), journal.results)
-    }
-
-    @Test fun aCourseFromANewerVersionHasNoSettings() = appTest({ it.seedCourse(course.replace("\"formatVersion\": 2", "\"formatVersion\": 14")) }) {
-        click("Irregular verbs")
-        assertTrue(test.onAllNodesWithText("Study settings").fetchSemanticsNodes().isEmpty())
-        click("Courses")
-        openMenu(0)
-        text("Study settings…").assertIsNotEnabled()
     }
 }

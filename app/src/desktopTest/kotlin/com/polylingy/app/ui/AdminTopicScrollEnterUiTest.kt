@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 
 // The admin page of one topic, a page too high for one element (a whole unit), the thin scrollbar and Enter on an exercise; see docs/testing.md.
 class AdminTopicScrollEnterUiTest {
-    private val course = """{ "formatVersion": 1, "name": "English Usage",
+    private val course = """{ "name": "English Usage",
         "rules": { "mastery": { "type": "consecutive", "learning": 1, "review": 1 }, "picker": { "type": "conveyor", "newPerDay": 2 } },
         "units": [
           { "title": "Conditionals", "topics": [
@@ -53,7 +53,7 @@ class AdminTopicScrollEnterUiTest {
         assertEquals(recorded, container.storage.journal.all().size, "nothing is recorded on the admin page")
     }
 
-    private val huge = """{ "formatVersion": 1, "name": "Huge", "units": [ { "title": "All", "topics": [ { "title": "Many", "exercises": [ ${
+    private val huge = """{ "name": "Huge", "units": [ { "title": "All", "topics": [ { "title": "Many", "exercises": [ ${
         (1..1500).joinToString(",") { """{ "type": "gaps", "items": [ { "text": "Number $it {{x}}." } ] }""" }
     } ] } ] } ] }"""
 
@@ -69,7 +69,7 @@ class AdminTopicScrollEnterUiTest {
         screenshot("admin-scrollbar")
     }
 
-    private val choice = """{ "formatVersion": 1, "name": "Quick",
+    private val choice = """{ "name": "Quick",
         "rules": { "mastery": { "type": "consecutive", "learning": 1, "review": 1 } },
         "units": [ { "title": "One", "topics": [ { "title": "Forms", "exercises": [
           { "type": "choice", "instruction": "Pick the right form.", "items": [ { "text": "What {{are you doing}}?", "options": ["do you do", "are you doing"] } ] },

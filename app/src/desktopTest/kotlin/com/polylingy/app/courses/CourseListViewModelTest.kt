@@ -18,7 +18,7 @@ class CourseListViewModelTest {
 
     private val names get() = vm.courses.value.map { it.course.name }
 
-    private fun file(name: String) = PickedFile("$name.json", """{ "formatVersion": 1, "name": "$name",
+    private fun file(name: String) = PickedFile("$name.json", """{ "name": "$name",
         "topics": [ { "title": "T", "exercises": [ { "type": "gaps", "items": [ { "text": "{{a}}" } ] } ] } ] }""".toByteArray())
 
     @Test fun importedCourseIsListed() {
@@ -30,7 +30,7 @@ class CourseListViewModelTest {
     @Test fun aBrokenFileFailsWithItsProblems() {
         val outcome = assertIs<ImportOutcome.Failed>(vm.import(PickedFile("x.json", "{}".toByteArray())))
         assertEquals("x.json", outcome.fileName)
-        assertEquals(listOf("formatVersion: missing; this app writes 13"), outcome.problems.map { it.toString() })
+        assertEquals(listOf("$: Field 'name' is required for type with serial name 'com.polylingy.core.content.Course', but it was missing"), outcome.problems.map { it.toString() })
         assertEquals(emptyList(), names)
     }
 

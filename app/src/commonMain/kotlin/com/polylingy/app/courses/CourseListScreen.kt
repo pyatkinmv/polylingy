@@ -167,18 +167,16 @@ private fun CourseTile(row: CourseRow, today: LocalDate, onOpen: () -> Unit, onE
             course.description?.let {
                 Text(it.annotated(), style = MaterialTheme.typography.bodyMedium, color = Look.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (course.studyOnly) Text("Made in a newer Polylingy · read-only", color = Look.Faint, fontSize = 12.5.sp)
         }
         CardProgress(row.counts)
         MoreMenu(
             listOf(
-                MenuItem("Edit name and description…", enabled = !course.studyOnly, action = onEdit),
+                MenuItem("Edit name and description…", action = onEdit),
                 MenuItem("Update from file…", action = onUpdate),
-                MenuItem("Study settings…", enabled = !course.studyOnly, action = onSettings),
-                MenuItem("Export", enabled = !course.studyOnly, action = onExport),
+                MenuItem("Study settings…", action = onSettings),
+                MenuItem("Export", action = onExport),
                 MenuItem("Remove", danger = true, action = onRemove),
             ),
-            note = if (course.studyOnly) "Update Polylingy to edit or export this course" else null,
         )
     }
 }
@@ -204,11 +202,6 @@ private fun BrokenTile(course: BrokenCourse, onShow: () -> Unit, onRemove: () ->
 private fun importedMessage(outcome: ImportOutcome.Imported): CourseDialog.Message? {
     val course = outcome.course
     return when {
-        course.studyOnly -> CourseDialog.Message(
-            "\"${course.name}\" was made with a newer Polylingy",
-            "It is imported and you can study it. Until you update Polylingy it can't be edited or exported, " +
-                "and parts this version doesn't know are skipped:\n\n${problemList(outcome.warnings)}",
-        )
         outcome.warnings.isNotEmpty() -> CourseDialog.Message("Imported \"${course.name}\" with warnings", problemList(outcome.warnings))
         else -> null
     }

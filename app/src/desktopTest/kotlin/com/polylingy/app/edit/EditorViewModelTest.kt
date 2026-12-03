@@ -15,7 +15,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class EditorViewModelTest {
-    private val json = """{ "formatVersion": 1, "name": "Grammar",
+    private val json = """{ "name": "Grammar",
         "units": [
           { "title": "Present continuous",
             "theory": { "format": "blocks", "blocks": [ { "type": "text", "text": "He**’s cycling** to work." } ] },

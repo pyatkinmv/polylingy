@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 
 // The admin page of a unit: all its theory and all its exercises on one page, checked without recording; see docs/testing.md.
 class AdminUiTest {
-    private val course = """{ "formatVersion": 1, "name": "Grammar in Use",
+    private val course = """{ "name": "Grammar in Use",
         "units": [
           { "title": "Present continuous", "subtitle": "I am doing",
             "theory": { "format": "blocks", "blocks": [

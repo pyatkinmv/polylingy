@@ -77,7 +77,7 @@ Rules that catch most mistakes:
 - every `{{…}}` variant ≤ 60 characters (expand answers ≤ 150); `choice` with `options` has exactly one blank;
 - an `expand` model answer must itself contain its `keys` in order;
 - pictures: `src` is `https://…` or `images/…` inside the zip; `alt` is required;
-- ids may be left out (import adds them); `formatVersion` is `9`.
+- ids may be left out (import adds them); there is no format number in the file (a leftover `formatVersion` is ignored).
 
 ## 2a. Meaning gate: before carrying anything from a source
 

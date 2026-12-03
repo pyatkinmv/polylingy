@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -91,22 +92,23 @@ fun CourseScreen(viewModel: CourseViewModel, clock: Clock, go: Navigator) {
     val today = clock.now().localDate
     val accent = Look.Green
     var dialog by remember { mutableStateOf<PartDialog?>(null) }
-    val editable = !course.studyOnly
 
     Column(Modifier.fillMaxSize()) {
         TopBar(listOf("Courses" to go::courses, course.name to null)) {
-            if (editable) QuietButton("Study settings") { go.settings(course.id) }
+            QuietButton("Study settings") { go.settings(course.id) }
         }
         ScrollPage {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(course.name, style = MaterialTheme.typography.headlineMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+                    Text(course.name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f, fill = false))
+                    Text("v${course.version}", Modifier.testTag("course-version").padding(bottom = 4.dp), color = Look.Faint, fontSize = 13.sp)
+                }
                 course.description?.let { InlineText(it, style = MaterialTheme.typography.bodyLarge.copy(color = Look.Muted)) }
             }
-            if (course.studyOnly) NewerVersionNote()
             val practisable by viewModel.practisable.collectAsState()
             TodayHero(p.counts, next, today, accent, p.newPerDay, onPractise = if (practisable) ({ go.practice(course.id, PracticeScope.Course) }) else null) { go.follow(course.id, viewModel.continueStudy()) }
             if (course.units.isNotEmpty()) {
-                ListTitle("Units", if (editable) "＋ Add unit" else null) { go.edit(course.id, CoursePart.Unit(null)) }
+                ListTitle("Units", "＋ Add unit") { go.edit(course.id, CoursePart.Unit(null)) }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     p.units.forEachIndexed { i, unit ->
                         Tile(onClick = { go.unit(course.id, unit.unit.id) }) {
@@ -116,7 +118,7 @@ fun CourseScreen(viewModel: CourseViewModel, clock: Clock, go: Navigator) {
                                 unit.unit.subtitle?.let { InlineText(it, style = MaterialTheme.typography.bodyMedium.copy(color = Look.Muted)) }
                             }
                             CardProgress(unit.counts)
-                            if (editable) MoreMenu(
+                            MoreMenu(
                                 listOf(
                                     MenuItem("Edit unit…") { go.edit(course.id, CoursePart.Unit(unit.unit.id)) },
                                     MenuItem("Add topic…") { go.edit(course.id, CoursePart.Topic(unit.unit.id, null)) },
@@ -130,12 +132,12 @@ fun CourseScreen(viewModel: CourseViewModel, clock: Clock, go: Navigator) {
                     }
                 }
             } else {
-                ListTitle("Topics", if (editable) "＋ Add topic" else null) { go.edit(course.id, CoursePart.Topic(null, null)) }
+                ListTitle("Topics", "＋ Add topic") { go.edit(course.id, CoursePart.Topic(null, null)) }
                 TopicList(
                     p.topics, today,
-                    menu = if (editable) topicMenu(p.topics.size, onEdit = { go.edit(course.id, CoursePart.Topic(null, it.id)) }) {
+                    menu = topicMenu(p.topics.size, onEdit = { go.edit(course.id, CoursePart.Topic(null, it.id)) }) {
                         dialog = PartDialog.Delete(CoursePart.Topic(null, it.id), "topic", it.title, topicDeleteText(it.exercises.size))
-                    } else null,
+                    },
                 ) { go.follow(course.id, viewModel.open(it)) }
             }
         }
@@ -154,7 +156,6 @@ fun UnitScreen(viewModel: CourseViewModel, unitId: Uuid, clock: Clock, go: Navig
     val unit = p.units.getOrNull(index) ?: return
     val today = clock.now().localDate
     var dialog by remember { mutableStateOf<PartDialog?>(null) }
-    val editable = !course.studyOnly
 
     Column(Modifier.fillMaxSize()) {
         TopBar(listOf("Courses" to go::courses, course.name to { go.backToCourse(course.id) }, "Unit ${index + 1}" to null)) {
@@ -175,12 +176,12 @@ fun UnitScreen(viewModel: CourseViewModel, unitId: Uuid, clock: Clock, go: Navig
             ) {
                 go.follow(course.id, viewModel.continueStudy())
             }
-            ListTitle("Topics", if (editable) "＋ Add topic" else null) { go.edit(course.id, CoursePart.Topic(unitId, null)) }
+            ListTitle("Topics", "＋ Add topic") { go.edit(course.id, CoursePart.Topic(unitId, null)) }
             TopicList(
                 unit.topics, today,
-                menu = if (editable) topicMenu(unit.topics.size, onEdit = { go.edit(course.id, CoursePart.Topic(unitId, it.id)) }) {
+                menu = topicMenu(unit.topics.size, onEdit = { go.edit(course.id, CoursePart.Topic(unitId, it.id)) }) {
                     dialog = PartDialog.Delete(CoursePart.Topic(unitId, it.id), "topic", it.title, topicDeleteText(it.exercises.size))
-                } else null,
+                },
             ) { go.follow(course.id, viewModel.open(it)) }
         }
     }
@@ -359,15 +360,4 @@ fun AdminButton(accent: Color, onClick: () -> Unit) {
         border = androidx.compose.foundation.BorderStroke(1.5.dp, accent),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = accent),
     ) { Text("Admin", maxLines = 1, softWrap = false) }
-}
-
-@Composable
-fun NewerVersionNote() {
-    Row(
-        Modifier.fillMaxWidth().background(Look.WarnBg, RoundedCornerShape(10.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text("Made with a newer version of Polylingy.", fontWeight = FontWeight.SemiBold)
-        Text("You can study it; parts it doesn’t know are skipped.", color = Look.Muted)
-    }
 }

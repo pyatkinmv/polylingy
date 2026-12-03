@@ -38,7 +38,7 @@ class StatisticsUiTest {
 
     private fun topic(n: Int) = """{ "title": "Topic $n", "exercises": [ { "type": "gaps", "items": [ { "text": "{{a$n}}" } ] }, { "type": "gaps", "items": [ { "text": "{{b$n}}" } ] } ] }"""
 
-    private val course = """{ "formatVersion": 1, "name": "English Usage Exercises", "rules": { "picker": { "type": "conveyor", "newPerDay": 4 } },
+    private val course = """{ "name": "English Usage Exercises", "rules": { "picker": { "type": "conveyor", "newPerDay": 4 } },
         "topics": [ ${(1..10).joinToString(",") { topic(it) }} ] }"""
 
     /** About a year of answers: most days, quieter at weekends, a few wrong ones; today has some already. */

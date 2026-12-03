@@ -68,8 +68,8 @@
       "type": "object",
       "properties": {
         "formatVersion": {
-          "description": "The format this file is written in. This schema describes 13.",
-          "const": 13
+          "description": "Deprecated and ignored: the number of the format that files of earlier versions of the app carry. A file has no format number now; how a course is written is told by the version of the app that saved it, kept beside the course, not in the file (docs/content-format.md, section 9). The app does not write it.",
+          "type": "integer"
         },
         "id": {
           "$ref": "#/$defs/uuid"
@@ -125,7 +125,6 @@
         }
       },
       "required": [
-        "formatVersion",
         "name"
       ],
       "additionalProperties": false

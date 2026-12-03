@@ -49,7 +49,7 @@ def build():
             e["explanation"]["blocks"][0]["blocks"].append({"type": "track", "title": "Listen", "audio": "audio/" + e["id"] + ".mp3"})
             audio.append(out.replace("\\", "/"))
     print("voiced:", len(audio), "files,", chars, "characters")
-    course = {"formatVersion": 13, "name": "Movies English", "description": "Words and phrases for understanding a film, one film at a time.",
+    course = {"name": "Movies English", "description": "Words and phrases for understanding a film, one film at a time.",
               "units": [{"id": UNIT_ID, "title": UNIT_TITLE, "topics": topics}], "version": 1}
     json.dump(course, open("unit.json", "w", encoding="utf8"), ensure_ascii=False, indent=1)
     names = sorted({b["src"] for t in topics for b in _images(t)})

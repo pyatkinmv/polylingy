@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import com.polylingy.content.compose.ImageLoader
+import com.polylingy.core.content.AppVersion
 import com.polylingy.core.content.CourseService
 import com.polylingy.core.journal.ZonedInstant
 import com.polylingy.core.ports.Clock
@@ -90,7 +91,7 @@ class AppContainer(
     val random: Random = Random.Default,
     private val sound: SoundPlayer = SoundPlayer {},
 ) {
-    val courseService = CourseService(storage.courses, storage.courseSettings, clock)
+    val courseService = CourseService(storage.courses, storage.courseSettings, clock, AppVersion.parse(APP_VERSION))
     val library = CourseLibrary(storage.courses, courseService, images, fetcher, archives, clock)
     val study = StudyService(storage.courses, storage.courseSettings, storage.journal, clock, storage.deviceId, random)
     val statistics = StatisticsService(storage.courses, storage.courseSettings, storage.journal, clock, study, random)

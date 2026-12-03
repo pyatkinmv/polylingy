@@ -19,7 +19,7 @@ class StudyUiTest {
     private val sectionB = "0a1b2c3d-0000-4000-8000-0000000000b1"
 
     /** Two units; one right answer passes a topic, so a whole round fits in a test. */
-    private val course = """{ "formatVersion": 1, "name": "Grammar in Use",
+    private val course = """{ "name": "Grammar in Use",
         "description": "Theory pages and exercises, unit by unit.",
         "rules": { "mastery": { "type": "consecutive", "learning": 1, "review": 1 } },
         "units": [
@@ -52,6 +52,7 @@ class StudyUiTest {
         click("Grammar in Use")
         text("3 new for today").assertIsDisplayed()
         text("Next: Things happening now · 0 of 3 learned · 15 new a day").assertIsDisplayed()
+        text("v1").assertIsDisplayed()
         screenshot("course")
 
         click("Present continuous")
@@ -147,7 +148,7 @@ class StudyUiTest {
     }
 
     @Test fun aFlatCourseListsItsTopicsWithTheAddTopicStub() = appTest(seed = {
-        it.seedCourse("""{ "formatVersion": 1, "name": "Irregular verbs", "theme": { "accent": "#9A4B12" },
+        it.seedCourse("""{ "name": "Irregular verbs", "theme": { "accent": "#9A4B12" },
             "topics": [
               { "title": "be — was / were — been", "exercises": [ { "type": "gaps", "items": [ { "text": "I {{was}} here." } ] } ] },
               { "title": "begin — began — begun", "exercises": [ { "type": "gaps", "items": [ { "text": "It {{began}}." } ] } ] } ] }""")
@@ -166,8 +167,7 @@ class StudyUiTest {
     }
 
     @Test fun theDailyLimitEndsTheDayEvenWithNewTopicsLeft() = appTest(seed = {
-        it.seedCourse("""{ "formatVersion": 1, "name": "Colours", "settings": { "newPerDay": 1 },
-            "rules": { "mastery": { "type": "consecutive", "learning": 1, "review": 1 } },
+        it.seedCourse("""{ "name": "Colours", "rules": { "mastery": { "type": "consecutive", "learning": 1, "review": 1 }, "picker": { "type": "conveyor", "newPerDay": 1 } },
             "topics": [
               { "title": "red", "exercises": [ { "type": "gaps", "items": [ { "text": "{{rojo}}" } ] } ] },
               { "title": "green", "exercises": [ { "type": "gaps", "items": [ { "text": "{{verde}}" } ] } ] } ] }""")
@@ -187,7 +187,7 @@ class StudyUiTest {
 
     /** Two topics that need two right answers each; [rules] decide the picker and the typos. */
     private fun colours(rules: String): (AppContainer) -> Unit = {
-        it.seedCourse("""{ "formatVersion": 2, "name": "Colours",
+        it.seedCourse("""{ "name": "Colours",
             "rules": { "mastery": { "type": "consecutive", "learning": 2, "review": 1 }, $rules },
             "topics": [
               { "title": "red", "exercises": [ { "type": "gaps", "items": [ { "text": "{{rojo}}" } ] } ] },

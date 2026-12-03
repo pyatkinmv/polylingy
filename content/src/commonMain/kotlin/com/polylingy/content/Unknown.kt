@@ -17,7 +17,7 @@ internal fun JsonObject.typeName(key: String = "type"): String =
 
 /**
  * Reads an object of a type this app doesn't know as raw JSON. Such content comes only from files of a newer
- * format: it is never written back (a course with it is study-only until the app is updated).
+ * app, read in the lenient mode; the app no longer reads courses that way (see docs/content-format.md, "Совместимость").
  */
 internal abstract class RawObjectSerializer<T>(name: String, private val wrap: (JsonObject) -> T) : KSerializer<T> {
     override val descriptor: SerialDescriptor = buildClassSerialDescriptor(name)
