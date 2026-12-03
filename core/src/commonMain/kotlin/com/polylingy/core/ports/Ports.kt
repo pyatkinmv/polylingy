@@ -24,6 +24,9 @@ interface CourseRepository {
 interface CourseSettingsRepository {
     fun get(courseId: Uuid): RulesSpec?
 
+    /** When the stored settings of the course were last changed (the [save] argument); null when there are none. */
+    fun updatedAt(courseId: Uuid): Instant?
+
     /** Stores [rules] for the course, replacing what it had; [updatedAt] is for sync. */
     fun save(courseId: Uuid, rules: RulesSpec, updatedAt: Instant)
     fun delete(courseId: Uuid)

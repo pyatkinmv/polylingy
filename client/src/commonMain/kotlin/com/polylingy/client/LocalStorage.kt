@@ -117,6 +117,9 @@ internal class SqlCourseSettings(private val db: PolylingyDb) : CourseSettingsRe
         }
     }
 
+    override fun updatedAt(courseId: Uuid): Instant? =
+        db.courseSettingsQueries.selectUpdatedAt(courseId.toString()).executeAsOneOrNull()?.let { Instant.parse(it) }
+
     override fun save(courseId: Uuid, rules: RulesSpec, updatedAt: Instant) {
         db.courseSettingsQueries.upsert(courseId.toString(), updatedAt.toString(), ContentJson.strict.encodeToString(RulesSpec.serializer(), rules))
     }
