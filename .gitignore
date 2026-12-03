@@ -25,3 +25,6 @@ build-notes/
 # secrets
 .env
 .env.server
+
+data/
+server/build/test-files/

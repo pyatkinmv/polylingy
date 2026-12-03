@@ -1,0 +1,209 @@
+package com.polylingy.server.catalog
+
+import com.polylingy.content.Problem
+import com.polylingy.core.content.AppVersion
+import com.polylingy.core.content.Course
+import com.polylingy.core.content.CourseFormatException
+import com.polylingy.core.content.CourseJson
+import com.polylingy.core.content.ids
+import com.polylingy.core.content.media
+import com.polylingy.server.files.api.FileStore
+import com.polylingy.server.web.ApiException
+import org.springframework.beans.factory.ObjectProvider
+import org.springframework.boot.info.BuildProperties
+import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.time.Clock
+import java.time.Instant
+import java.util.Base64
+import java.util.UUID
+import kotlin.uuid.toJavaUuid
+import kotlin.uuid.toKotlinUuid
+
+/** A course as the catalog lists it. */
+data class CatalogEntry(val id: UUID, val name: String, val version: Int, val hash: String, val minAppVersion: String, val publishedAt: Instant)
+
+/** The latest version of a course with its document ([json] is `course.json` exactly as the server stored it). */
+data class CatalogCourse(val entry: CatalogEntry, val slug: String, val json: String)
+
+data class CatalogPage(val courses: List<CatalogEntry>, val next: UUID?)
+
+sealed interface PublishResult {
+    data class Published(val courseId: UUID, val version: Int) : PublishResult
+    data class Unchanged(val courseId: UUID, val version: Int) : PublishResult
+
+    /** The request would lose [removed] ids (or delete the course); repeating it with [code] goes through. */
+    data class NeedsConfirmation(val kind: String, val code: String, val removed: List<UUID>) : PublishResult
+}
+
+/**
+ * Publishing and the catalog (docs/server-and-sync.md, section 13.1; tables `courses`, `course_versions`, `confirm_codes`). The author's file is
+ * read strictly by the code of this server, which also stamps the course with its own version as the first app that can read it (D22).
+ * What every course keeps visible to everyone is decided in one place, [VISIBLE].
+ */
+@Service
+class CatalogService(
+    private val db: JdbcClient,
+    private val files: FileStore,
+    private val clock: Clock,
+    buildProperties: ObjectProvider<BuildProperties>,
+) {
+    private val random = SecureRandom()
+    private val appVersion = buildProperties.ifAvailable?.version?.let(AppVersion::parseOrNull) ?: AppVersion.ZERO
+
+    private fun hash(text: String) = Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(text.toByteArray()))
+
+    private fun now() = kotlin.time.Instant.fromEpochMilliseconds(clock.millis())
+
+    // reading
+
+    fun list(after: UUID?, limit: Int): CatalogPage {
+        val rows = db.sql(
+            """SELECT c.id, c.name, v.version, v.hash, v.min_app_version, v.published_at
+               FROM courses c JOIN course_versions v ON v.course_id = c.id AND v.version = (SELECT max(version) FROM course_versions WHERE course_id = c.id)
+               WHERE $VISIBLE AND (CAST(:after AS uuid) IS NULL OR c.id > CAST(:after AS uuid)) ORDER BY c.id LIMIT :limit""",
+        ).param("after", after, java.sql.Types.OTHER).param("limit", limit + 1).query { rs, _ -> entry(rs) }.list()
+        return CatalogPage(rows.take(limit), if (rows.size > limit) rows[limit - 1].id else null)
+    }
+
+    fun get(id: UUID): CatalogCourse? =
+        db.sql(
+            """SELECT c.id, c.name, c.slug, v.version, v.hash, v.min_app_version, v.published_at, v.body
+               FROM courses c JOIN course_versions v ON v.course_id = c.id AND v.version = (SELECT max(version) FROM course_versions WHERE course_id = c.id)
+               WHERE $VISIBLE AND c.id = :id""",
+        ).param("id", id).query { rs, _ -> CatalogCourse(entry(rs), rs.getString("slug"), rs.getString("body")) }.optional().orElse(null)
+
+    /** The whole course as a zip and the file name it is offered under, or null. */
+    fun download(id: UUID): Pair<String, ByteArray>? {
+        val course = get(id) ?: return null
+        val bytes = files.get(archiveKey(id)) ?: return null
+        return "${course.slug}_v${course.entry.version}.zip" to bytes
+    }
+
+    private fun entry(rs: java.sql.ResultSet) = CatalogEntry(
+        UUID.fromString(rs.getString("id")), rs.getString("name"), rs.getInt("version"), rs.getString("hash"),
+        rs.getString("min_app_version"), rs.getTimestamp("published_at").toInstant(),
+    )
+
+    // publishing
+
+    @Transactional
+    fun publish(userId: UUID, upload: ByteArray, code: String?): PublishResult {
+        val archive = try {
+            CourseArchive.read(upload)
+        } catch (e: ArchiveTooLarge) {
+            throw ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "too-large", e.message!!)
+        } ?: throw invalid(listOf("the archive has no ${CourseArchive.COURSE_FILE}"))
+        val course = readStrictly(archive)
+        val id = course.id.toJavaUuid()
+
+        val contentHash = contentHash(course, archive)
+        val (ownerId, deletedAt) = lock(id, userId, course) ?: throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "The course ${course.id} belongs to someone else")
+        if (ownerId != userId) throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "The course ${course.id} belongs to someone else")
+
+        val last = lastVersion(id)
+        if (deletedAt != null) db.sql("UPDATE courses SET deleted_at = NULL WHERE id = :id").param("id", id).update()
+        if (last != null && last.hash == contentHash) return PublishResult.Unchanged(id, last.version)
+
+        if (last != null) {
+            val before = CourseJson.readStored(last.body, AppVersion.parseOrNull(last.minAppVersion)).ids().toSet()
+            val removed = (before - course.ids().toSet()).map { it.toJavaUuid() }
+            if (removed.isNotEmpty() && !consume(code, userId, id, KIND_IDS_REMOVED, contentHash)) {
+                return PublishResult.NeedsConfirmation(KIND_IDS_REMOVED, issue(userId, id, KIND_IDS_REMOVED, contentHash), removed)
+            }
+        }
+
+        val version = (last?.version ?: 0) + 1
+        val stamped = CourseJson.write(course.copy(version = version, updatedAt = now(), minAppVersion = appVersion))
+        db.sql("INSERT INTO course_versions(course_id, version, hash, min_app_version, body) VALUES (:id, :v, :h, :m, :b)")
+            .param("id", id).param("v", version).param("h", contentHash).param("m", appVersion.toString()).param("b", stamped).update()
+        db.sql("UPDATE courses SET name = :n, slug = :s WHERE id = :id").param("n", course.name).param("s", slug(course.name)).param("id", id).update()
+        files.put(archiveKey(id), archive.zip(stamped))
+        return PublishResult.Published(id, version)
+    }
+
+    /** Takes the course out of the catalog (not out of the learners' devices, D27); needs a code, as losing every id does. */
+    @Transactional
+    fun delete(userId: UUID, courseId: UUID, code: String?): PublishResult? {
+        val row = db.sql("SELECT owner_user_id, deleted_at FROM courses WHERE id = :id FOR UPDATE").param("id", courseId)
+            .query { rs, _ -> UUID.fromString(rs.getString("owner_user_id")) to (rs.getTimestamp("deleted_at") != null) }.optional().orElse(null)
+        if (row == null || row.second) return null
+        if (row.first != userId) throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "The course $courseId belongs to someone else")
+        val last = lastVersion(courseId)!!
+        if (!consume(code, userId, courseId, KIND_DELETE, last.hash)) {
+            val removed = CourseJson.readStored(last.body, AppVersion.parseOrNull(last.minAppVersion)).ids().map { it.toJavaUuid() }
+            return PublishResult.NeedsConfirmation(KIND_DELETE, issue(userId, courseId, KIND_DELETE, last.hash), removed)
+        }
+        db.sql("UPDATE courses SET deleted_at = now() WHERE id = :id").param("id", courseId).update()
+        return PublishResult.Published(courseId, last.version)
+    }
+
+    private fun readStrictly(archive: CourseArchive): Course {
+        val course = try {
+            CourseJson.read(archive.json, now()).course
+        } catch (e: CourseFormatException) {
+            throw invalid(e.problems.map(Problem::toString))
+        }
+        val missing = course.media().filter { (_, src) -> !src.startsWith("https://") && !src.startsWith("http://") && src !in archive.files }
+        if (missing.isNotEmpty()) throw invalid(missing.map { (at, src) -> "$at: the archive has no file \"$src\"" })
+        return course
+    }
+
+    private fun invalid(problems: List<String>) =
+        ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid-course", "The course can't be read: ${problems.size} problem(s)", mapOf("problems" to problems.take(MAX_PROBLEMS)))
+
+    /** What the course is, whatever its writing or time stamps: the document with fixed version and times, and every file. */
+    private fun contentHash(course: Course, archive: CourseArchive): String {
+        val epoch = kotlin.time.Instant.fromEpochSeconds(0)
+        val document = CourseJson.write(course.copy(version = 1, createdAt = epoch, updatedAt = epoch, minAppVersion = null))
+        val fileHashes = archive.files.toSortedMap().map { (name, bytes) -> "$name:${hash(String(bytes, Charsets.ISO_8859_1))}" }
+        return hash(document + "\n" + fileHashes.joinToString("\n"))
+    }
+
+    /** Takes (creating when new) the row of the course and holds it for the transaction; owner and deletion mark, or null if it is gone. */
+    private fun lock(id: UUID, userId: UUID, course: Course): Pair<UUID, java.sql.Timestamp?>? {
+        db.sql("INSERT INTO courses(id, slug, name, owner_user_id) VALUES (:id, :s, :n, :u) ON CONFLICT (id) DO NOTHING")
+            .param("id", id).param("s", slug(course.name)).param("n", course.name).param("u", userId).update()
+        return db.sql("SELECT owner_user_id, deleted_at FROM courses WHERE id = :id FOR UPDATE").param("id", id)
+            .query { rs, _ -> UUID.fromString(rs.getString("owner_user_id")) to rs.getTimestamp("deleted_at") }.optional().orElse(null)
+    }
+
+    private class Stored(val version: Int, val hash: String, val minAppVersion: String, val body: String)
+
+    private fun lastVersion(id: UUID): Stored? =
+        db.sql("SELECT version, hash, min_app_version, body FROM course_versions WHERE course_id = :id ORDER BY version DESC LIMIT 1").param("id", id)
+            .query { rs, _ -> Stored(rs.getInt("version"), rs.getString("hash"), rs.getString("min_app_version"), rs.getString("body")) }.optional().orElse(null)
+
+    private fun issue(userId: UUID, courseId: UUID, kind: String, contentHash: String): String {
+        val code = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(18).also(random::nextBytes))
+        db.sql("INSERT INTO confirm_codes(code_hash, user_id, course_id, kind, content_hash, expires_at) VALUES (:h, :u, :c, :k, :ch, :e)")
+            .param("h", hash(code)).param("u", userId).param("c", courseId).param("k", kind).param("ch", contentHash)
+            .param("e", java.sql.Timestamp.from(clock.instant().plusSeconds(CODE_LIFETIME_SECONDS))).update()
+        return code
+    }
+
+    /** Uses up the code if it is the user's, for this course, kind and content, and still alive. */
+    private fun consume(code: String?, userId: UUID, courseId: UUID, kind: String, contentHash: String): Boolean =
+        code != null && db.sql(
+            """UPDATE confirm_codes SET used_at = now() WHERE code_hash = :h AND user_id = :u AND course_id = :c AND kind = :k AND content_hash = :ch
+               AND used_at IS NULL AND expires_at > :now""",
+        ).param("h", hash(code)).param("u", userId).param("c", courseId).param("k", kind).param("ch", contentHash)
+            .param("now", java.sql.Timestamp.from(clock.instant())).update() > 0
+
+    private fun archiveKey(id: UUID) = "courses/$id/latest.zip"
+
+    private fun slug(name: String) = name.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "_").trim('_').ifEmpty { "course" }.take(60)
+
+    companion object {
+        /** The one place that says which courses everyone may see (docs/server-and-sync.md, section 12). */
+        private const val VISIBLE = "c.deleted_at IS NULL AND c.visibility = 'public'"
+        const val KIND_IDS_REMOVED = "ids-removed"
+        const val KIND_DELETE = "delete"
+        private const val CODE_LIFETIME_SECONDS = 3600L
+        private const val MAX_PROBLEMS = 100
+    }
+}

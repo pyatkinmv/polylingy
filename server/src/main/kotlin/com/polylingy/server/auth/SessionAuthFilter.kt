@@ -17,7 +17,7 @@ import tools.jackson.databind.json.JsonMapper
  */
 @Component
 class SessionAuthFilter(private val sessions: SessionService, private val json: JsonMapper) : OncePerRequestFilter() {
-    private fun open(path: String) = path == "/api/v1/health" || path.startsWith("/api/v1/auth/") || path.startsWith("/api/v1/catalog/")
+    private fun open(path: String) = path == "/api/v1/health" || path.startsWith("/api/v1/auth/") || path.startsWith("/api/v1/catalog/") || path.startsWith("/api/v1/publish")
 
     override fun shouldNotFilter(request: HttpServletRequest) = !request.requestURI.startsWith("/api/v1/") || open(request.requestURI)
 

@@ -27,6 +27,8 @@ services:
       POLYLINGY_DB_USER: ${POLYLINGY_DB_USER:-polylingy}
       POLYLINGY_DB_PASSWORD: ${POLYLINGY_DB_PASSWORD:-polylingy}
       POLYLINGY_DEV_LOGIN: ${POLYLINGY_DEV_LOGIN:-false}
+    volumes:
+      - files:/data/files
     ports:
       - "127.0.0.1:${POLYLINGY_PORT:-8080}:8080"
     healthcheck:
@@ -37,3 +39,4 @@ services:
 
 volumes:
   dbdata:
+  files:
