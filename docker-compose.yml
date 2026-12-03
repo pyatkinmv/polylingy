@@ -1,0 +1,39 @@
+# The whole server stack on one machine: `scripts/server-up.ps1` (builds the jar, then `docker compose up --build`).
+# Settings come from `.env.server` (copy `.env.server.example`; the script passes it with --env-file); nothing secret is kept in this file.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: polylingy
+      POSTGRES_USER: ${POLYLINGY_DB_USER:-polylingy}
+      POSTGRES_PASSWORD: ${POLYLINGY_DB_PASSWORD:-polylingy}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POLYLINGY_DB_USER:-polylingy} -d polylingy"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "127.0.0.1:${POLYLINGY_DB_PORT:-55432}:5432"
+
+  server:
+    build: ./server
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POLYLINGY_DB_URL: jdbc:postgresql://db:5432/polylingy
+      POLYLINGY_DB_USER: ${POLYLINGY_DB_USER:-polylingy}
+      POLYLINGY_DB_PASSWORD: ${POLYLINGY_DB_PASSWORD:-polylingy}
+      POLYLINGY_DEV_LOGIN: ${POLYLINGY_DEV_LOGIN:-false}
+    ports:
+      - "127.0.0.1:${POLYLINGY_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080 && printf \"GET /api/v1/health HTTP/1.0\r\n\r\n\" >&3 && grep -q \"200\" <&3'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  dbdata:

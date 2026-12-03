@@ -1,0 +1,15 @@
+# Everything that differs between machines comes from the environment (docs/server-i3-plan.md); the defaults suit a local Postgres.
+spring:
+  application:
+    name: polylingy-server
+  datasource:
+    url: ${POLYLINGY_DB_URL:jdbc:postgresql://localhost:5432/polylingy}
+    username: ${POLYLINGY_DB_USER:polylingy}
+    password: ${POLYLINGY_DB_PASSWORD:polylingy}
+  flyway:
+    enabled: true
+server:
+  port: ${POLYLINGY_PORT:8080}
+polylingy:
+  auth:
+    dev-login: ${POLYLINGY_DEV_LOGIN:false}

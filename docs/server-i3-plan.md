@@ -79,6 +79,15 @@
 
 После 3.7 идёт I3b (резервные копии), потом I4 (клиент); экран статуса курса — по макетам (память автора).
 
+### Как запустить то, что уже сделано (шаг 3.1)
+
+```powershell
+scripts/server-up.ps1          # собирает jar, делает .env.server из .env.server.example, поднимает сервер и Postgres в Docker
+curl http://localhost:8080/api/v1/health
+```
+
+База доступна на `localhost:55432` (порт меняется в `.env.server`). Тесты сервера (`./gradlew :server:test`) сами поднимают Postgres через Testcontainers; без запущенного Docker они пропускаются. Вход без Google (`POST /api/v1/auth/dev`) включается только переменной `POLYLINGY_DEV_LOGIN=true`.
+
 ## 6. Что не входит в I3
 
 Клиент приложения (I4); ограничитель запросов и личные курсы (I6); удаление аккаунта (D24); облако (3.8); бэкапы (I3b).
