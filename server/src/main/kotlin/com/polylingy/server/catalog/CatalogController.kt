@@ -2,6 +2,7 @@ package com.polylingy.server.catalog
 
 import com.polylingy.server.auth.api.currentUser
 import com.polylingy.server.web.ApiException
+import com.polylingy.server.web.Audit
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.ContentDisposition
 import org.springframework.http.HttpHeaders
@@ -65,6 +66,7 @@ class TokenController(private val tokens: TokenService) {
     fun create(request: HttpServletRequest, @RequestBody(required = false) body: TokenRequest?): NewTokenWire {
         val name = body?.name ?: "publishing"
         val (id, token) = tokens.create(request.currentUser().userId, name)
+        Audit.record("token-created", request.currentUser().userId, "token" to id)
         return NewTokenWire(id, name, token)
     }
 
@@ -73,7 +75,10 @@ class TokenController(private val tokens: TokenService) {
 
     @DeleteMapping("/{id}")
     fun revoke(request: HttpServletRequest, @PathVariable id: UUID): ResponseEntity<Void> =
-        if (tokens.revoke(request.currentUser().userId, id)) ResponseEntity.noContent().build() else throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such token")
+        if (tokens.revoke(request.currentUser().userId, id)) {
+            Audit.record("token-revoked", request.currentUser().userId, "token" to id)
+            ResponseEntity.noContent().build()
+        } else throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such token")
 }
 
 /** Publishing and deleting, with a token of publishing (see [PublishAuthFilter]). */
@@ -83,8 +88,10 @@ class PublishController(private val catalog: CatalogService) {
     @PutMapping
     fun publish(request: HttpServletRequest, @RequestBody upload: ByteArray, @RequestParam(required = false) code: String?): ResponseEntity<Any> {
         if (upload.isEmpty()) throw ApiException(HttpStatus.BAD_REQUEST, "empty", "The body is the course file")
-        return when (val r = catalog.publish(request.publisher(), upload, code)) {
-            is PublishResult.Published -> ResponseEntity.status(HttpStatus.CREATED).body(PublishWire(r.courseId, r.version, "published"))
+        val user = request.publisher()
+        return when (val r = catalog.publish(user, upload, code)) {
+            is PublishResult.Published -> Audit.record("course-published", user, "course" to r.courseId, "version" to r.version, "bytes" to upload.size)
+                .let { ResponseEntity.status(HttpStatus.CREATED).body(PublishWire(r.courseId, r.version, "published")) }
             is PublishResult.Unchanged -> ResponseEntity.ok(PublishWire(r.courseId, r.version, "unchanged"))
             is PublishResult.NeedsConfirmation -> confirmation(r)
         }
@@ -95,7 +102,7 @@ class PublishController(private val catalog: CatalogService) {
         when (val r = catalog.delete(request.publisher(), courseId, code)) {
             null -> throw notFound(courseId)
             is PublishResult.NeedsConfirmation -> confirmation(r)
-            else -> ResponseEntity.noContent().build()
+            else -> { Audit.record("course-deleted", request.publisher(), "course" to courseId); ResponseEntity.noContent().build() }
         }
 
     private fun confirmation(r: PublishResult.NeedsConfirmation): ResponseEntity<Any> = ResponseEntity.status(HttpStatus.CONFLICT)

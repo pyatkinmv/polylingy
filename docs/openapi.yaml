@@ -1,0 +1,402 @@
+openapi: 3.0.3
+info:
+  title: Polylingy server
+  version: "1"
+  description: |
+    The contract of the server (docs/server-i3-plan.md, section 4), written by hand; `OpenApiContractTest` fails when a route of the code is missing here
+    or a route here is missing in the code. Errors are `application/problem+json` (RFC 9457) whose `title` is the type below.
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    session:
+      type: http
+      scheme: bearer
+      description: The session token a sign-in gave (shown once, ends when revoked).
+    publishToken:
+      type: http
+      scheme: bearer
+      description: A personal token of publishing (`plp_…`, from POST /tokens); a session does not work here and this token does not work elsewhere.
+  parameters:
+    protocol:
+      name: X-Polylingy-Protocol
+      in: header
+      required: true
+      schema: { type: integer, example: 1 }
+      description: The version of the sync protocol the client speaks; an unsupported one is 400 `protocol-unsupported` with the supported list.
+    clientTime:
+      name: X-Client-Time
+      in: header
+      required: true
+      schema: { type: string, format: date-time }
+      description: The device's clock; more than 5 minutes off the server's is 409 `clock-skew` with `serverNow` and `skewSeconds`.
+    courseId:
+      name: courseId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type: { type: string, example: "https://polylingy.app/problems/not-found" }
+        title:
+          type: string
+          description: "One of: unauthorized, forbidden, not-found, invalid-body, invalid-parameter, invalid-limit, invalid-token, invalid-course, invalid-event, invalid-time, too-large, empty, method-not-allowed, unavailable, protocol-unsupported, clock-skew, confirmation-required, internal-error."
+        status: { type: integer }
+        detail: { type: string }
+    IdTokenRequest:
+      type: object
+      required: [idToken, deviceId]
+      properties:
+        idToken: { type: string }
+        deviceId: { type: string, format: uuid }
+        deviceName: { type: string }
+    DevLoginRequest:
+      type: object
+      required: [email, deviceId]
+      properties:
+        email: { type: string }
+        deviceId: { type: string, format: uuid }
+        deviceName: { type: string }
+    SessionResponse:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+        sessionId: { type: string, format: uuid }
+        sessionToken: { type: string }
+    SessionItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        deviceId: { type: string, format: uuid }
+        deviceName: { type: string }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: string, format: date-time }
+        current: { type: boolean }
+    PushRequest:
+      type: object
+      required: [events]
+      description: At most 1000 events and 5 million characters; each is the event's JSON as a string, kept byte for byte.
+      properties:
+        events: { type: array, items: { type: string } }
+    PushResponse:
+      type: object
+      properties:
+        accepted: { type: integer }
+        duplicates: { type: integer }
+    PullResponse:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              seq: { type: integer, format: int64 }
+              receivedAt: { type: string, format: date-time }
+              json: { type: string }
+        lastSeq: { type: integer, format: int64 }
+        more: { type: boolean }
+    Hello:
+      type: object
+      properties:
+        serverNow: { type: string, format: date-time }
+        protocol: { type: integer }
+    Settings:
+      type: object
+      properties:
+        courseId: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        body: { type: string, description: "The course's rules as JSON text, at most 20 000 characters; the server does not read it." }
+    SettingsPut:
+      type: object
+      required: [updatedAt, body]
+      properties:
+        updatedAt: { type: string, format: date-time }
+        body: { type: string }
+    MyCourse:
+      type: object
+      properties:
+        courseId: { type: string, format: uuid }
+        present: { type: boolean }
+        changedAt: { type: string, format: date-time }
+    MyCoursePut:
+      type: object
+      required: [present, changedAt]
+      properties:
+        present: { type: boolean }
+        changedAt: { type: string, format: date-time }
+    CatalogEntry:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        version: { type: integer }
+        hash: { type: string }
+        minAppVersion: { type: string, example: "0.8.11" }
+        publishedAt: { type: string, format: date-time }
+    CatalogPage:
+      type: object
+      properties:
+        courses: { type: array, items: { $ref: "#/components/schemas/CatalogEntry" } }
+        next: { type: string, format: uuid, nullable: true, description: "Pass as `after` for the next page; null on the last." }
+    CatalogCourse:
+      allOf:
+        - $ref: "#/components/schemas/CatalogEntry"
+        - type: object
+          properties:
+            json: { type: string, description: "course.json exactly as the server stored it." }
+    PublishResult:
+      type: object
+      properties:
+        courseId: { type: string, format: uuid }
+        version: { type: integer }
+        status: { type: string, enum: [published, unchanged] }
+    Token:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+        revoked: { type: boolean }
+    NewToken:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        token: { type: string, description: "Shown once; only its hash is kept." }
+  responses:
+    Problem:
+      description: An error.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Confirmation:
+      description: "`confirmation-required`: the file lacks ids that learners' progress may rely on, or the course is to be deleted. Repeat the request with `?code=` set to `code`; a code is for one person, course, kind and file, lives an hour and is used once. Members: `kind` (ids-removed, delete), `code`, `removedIds`."
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+paths:
+  /health:
+    get:
+      summary: Ready when the database answers.
+      responses:
+        "200": { description: Ready. }
+        "503": { description: The database is not available. }
+  /auth/dev:
+    post:
+      summary: Sign in without Google; exists only where the server is started for development (`polylingy.auth.dev-login`), otherwise 404.
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/DevLoginRequest" } }
+      responses:
+        "200": { description: A session., content: { application/json: { schema: { $ref: "#/components/schemas/SessionResponse" } } } }
+        "404": { $ref: "#/components/responses/Problem" }
+  /auth/{provider}:
+    post:
+      summary: Sign in with a provider's token (`google`; exists only when its client id is set).
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/IdTokenRequest" } }
+      responses:
+        "200": { description: A session of the server's own., content: { application/json: { schema: { $ref: "#/components/schemas/SessionResponse" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /sessions:
+    get:
+      summary: The devices of the signed-in person.
+      security: [ { session: [] } ]
+      responses:
+        "200": { description: The live sessions., content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/SessionItem" } } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+    delete:
+      summary: Sign out everywhere; every session of the person ends, this one too.
+      security: [ { session: [] } ]
+      responses:
+        "204": { description: Done. }
+        "401": { $ref: "#/components/responses/Problem" }
+  /sessions/{id}:
+    delete:
+      summary: End one session of the person.
+      security: [ { session: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Ended. }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /sync/hello:
+    get:
+      summary: Check the protocol version and the clocks.
+      security: [ { session: [] } ]
+      parameters:
+        - { $ref: "#/components/parameters/protocol" }
+        - { $ref: "#/components/parameters/clientTime" }
+      responses:
+        "200": { description: Fine., content: { application/json: { schema: { $ref: "#/components/schemas/Hello" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /sync/events:
+    post:
+      summary: Send a batch of journal events; safe to repeat (a known event id is skipped).
+      security: [ { session: [] } ]
+      parameters:
+        - { $ref: "#/components/parameters/protocol" }
+        - { $ref: "#/components/parameters/clientTime" }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/PushRequest" } }
+      responses:
+        "200": { description: Taken., content: { application/json: { schema: { $ref: "#/components/schemas/PushResponse" } } } }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+    get:
+      summary: A page of the journal after a cursor, in the order the server took the events.
+      security: [ { session: [] } ]
+      parameters:
+        - { $ref: "#/components/parameters/protocol" }
+        - { $ref: "#/components/parameters/clientTime" }
+        - { name: after, in: query, schema: { type: integer, format: int64, default: 0 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 500 } }
+      responses:
+        "200": { description: A page., content: { application/json: { schema: { $ref: "#/components/schemas/PullResponse" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+  /sync/settings:
+    get:
+      summary: The person's settings of every course.
+      security: [ { session: [] } ]
+      parameters:
+        - { $ref: "#/components/parameters/protocol" }
+        - { $ref: "#/components/parameters/clientTime" }
+      responses:
+        "200": { description: The settings., content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Settings" } } } } }
+  /sync/settings/{courseId}:
+    put:
+      summary: Save the settings of a course; the later `updatedAt` wins, the answer is what is stored.
+      security: [ { session: [] } ]
+      parameters:
+        - { $ref: "#/components/parameters/protocol" }
+        - { $ref: "#/components/parameters/clientTime" }
+        - { $ref: "#/components/parameters/courseId" }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/SettingsPut" } }
+      responses:
+        "200": { description: What is stored., content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /sync/my-courses:
+    get:
+      summary: The person's list of courses, with the marks of removal.
+      security: [ { session: [] } ]
+      parameters:
+        - { $ref: "#/components/parameters/protocol" }
+        - { $ref: "#/components/parameters/clientTime" }
+      responses:
+        "200": { description: The list., content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/MyCourse" } } } } }
+  /sync/my-courses/{courseId}:
+    put:
+      summary: Add a course to the list or take it out; the later `changedAt` wins.
+      security: [ { session: [] } ]
+      parameters:
+        - { $ref: "#/components/parameters/protocol" }
+        - { $ref: "#/components/parameters/clientTime" }
+        - { $ref: "#/components/parameters/courseId" }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/MyCoursePut" } }
+      responses:
+        "200": { description: What is stored., content: { application/json: { schema: { $ref: "#/components/schemas/MyCourse" } } } }
+        "422": { $ref: "#/components/responses/Problem" }
+  /catalog/courses:
+    get:
+      summary: The public courses, latest versions, by cursor. Open to everyone.
+      parameters:
+        - { name: after, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200": { description: A page., content: { application/json: { schema: { $ref: "#/components/schemas/CatalogPage" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+  /catalog/courses/{id}:
+    get:
+      summary: The latest version of a course with its document. Open to everyone.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: The course., content: { application/json: { schema: { $ref: "#/components/schemas/CatalogCourse" } } } }
+        "404": { $ref: "#/components/responses/Problem" }
+  /catalog/courses/{id}/download:
+    get:
+      summary: The whole course as a zip, `<slug>_v<version>.zip`. Open to everyone.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: The archive., content: { application/zip: { schema: { type: string, format: binary } } } }
+        "404": { $ref: "#/components/responses/Problem" }
+  /tokens:
+    post:
+      summary: Make a personal token of publishing; it is shown once.
+      security: [ { session: [] } ]
+      requestBody:
+        content:
+          application/json: { schema: { type: object, properties: { name: { type: string } } } }
+      responses:
+        "200": { description: The token., content: { application/json: { schema: { $ref: "#/components/schemas/NewToken" } } } }
+    get:
+      summary: The person's tokens (never their text).
+      security: [ { session: [] } ]
+      responses:
+        "200": { description: The tokens., content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Token" } } } } }
+  /tokens/{id}:
+    delete:
+      summary: Revoke a token.
+      security: [ { session: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Revoked. }
+        "404": { $ref: "#/components/responses/Problem" }
+  /publish:
+    put:
+      summary: Publish or update a course; the body is the zip (or a bare course.json), at most 400 MB.
+      description: |
+        Read strictly by the server's code. A new id makes the sender its owner; the owner's file gets the next version, and the same content again changes nothing.
+      security: [ { publishToken: [] } ]
+      parameters:
+        - { name: code, in: query, schema: { type: string }, description: "The code of a `confirmation-required` answer." }
+      requestBody:
+        required: true
+        content:
+          application/zip: { schema: { type: string, format: binary } }
+          application/json: { schema: { type: string } }
+      responses:
+        "200": { description: The same content as the last version; nothing changed., content: { application/json: { schema: { $ref: "#/components/schemas/PublishResult" } } } }
+        "201": { description: A new version., content: { application/json: { schema: { $ref: "#/components/schemas/PublishResult" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Confirmation" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { description: "`invalid-course`: the file does not read; `problems` lists each with its path.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+  /publish/{courseId}:
+    delete:
+      summary: Take a course out of the catalog (learners who have it keep it). Needs a confirmation code.
+      security: [ { publishToken: [] } ]
+      parameters:
+        - { $ref: "#/components/parameters/courseId" }
+        - { name: code, in: query, schema: { type: string } }
+      responses:
+        "204": { description: Deleted. }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Confirmation" }

@@ -2,6 +2,7 @@ package com.polylingy.server.auth
 
 import com.polylingy.server.auth.api.currentUser
 import com.polylingy.server.web.ApiException
+import com.polylingy.server.web.Audit
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
@@ -33,6 +34,7 @@ class AuthController(
     fun dev(@RequestBody body: DevLoginRequest): SessionResponse {
         if (!devLogin) throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such path")
         val s = sessions.signIn("dev", body.email.trim().lowercase(), body.email.trim(), body.deviceId, body.deviceName)
+        Audit.record("sign-in", s.userId, "provider" to "dev", "session" to s.sessionId)
         return SessionResponse(s.userId, s.sessionId, s.token)
     }
 
@@ -48,18 +50,23 @@ class AuthController(
             throw ApiException(HttpStatus.UNAUTHORIZED, "invalid-token", "The sign-in token is not accepted: ${e.message}")
         }
         val s = sessions.signIn(identity.provider, identity.subject, identity.email, body.deviceId, body.deviceName)
+        Audit.record("sign-in", s.userId, "provider" to identity.provider, "session" to s.sessionId)
         return SessionResponse(s.userId, s.sessionId, s.token)
     }
 
     /** Ends one of the person's sessions: another device lost, or this one signing out. */
     @DeleteMapping("/sessions/{id}")
     fun revoke(request: HttpServletRequest, @PathVariable id: UUID): ResponseEntity<Void> =
-        if (sessions.revoke(request.currentUser().userId, id)) ResponseEntity.noContent().build() else throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such session")
+        if (sessions.revoke(request.currentUser().userId, id)) {
+            Audit.record("session-revoked", request.currentUser().userId, "session" to id)
+            ResponseEntity.noContent().build()
+        } else throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such session")
 
     /** "Sign out everywhere": every session of the person, this one included. */
     @DeleteMapping("/sessions")
     fun revokeAll(request: HttpServletRequest): ResponseEntity<Void> {
-        sessions.revokeAll(request.currentUser().userId)
+        val n = sessions.revokeAll(request.currentUser().userId)
+        Audit.record("sessions-revoked-all", request.currentUser().userId, "count" to n)
         return ResponseEntity.noContent().build()
     }
 

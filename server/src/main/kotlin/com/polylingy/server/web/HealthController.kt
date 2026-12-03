@@ -14,7 +14,11 @@ class HealthController(private val db: JdbcClient, private val build: BuildPrope
     /** Ready when the database answers. */
     @GetMapping("/health")
     fun health(): Health {
-        db.sql("SELECT 1").query(Int::class.java).single()
+        try {
+            db.sql("SELECT 1").query(Int::class.java).single()
+        } catch (e: org.springframework.dao.DataAccessException) {
+            throw ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "unavailable", "The database does not answer")
+        }
         return Health("ok", build.version ?: "unknown", com.polylingy.core.sync.SYNC_PROTOCOL_VERSION)
     }
 }
