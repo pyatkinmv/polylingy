@@ -1,0 +1,14 @@
+-- Schema 4 → 5: sync (docs/server-and-sync.md). An event written here is "unsent" until the server has it; events the app can't read yet are
+-- held as they came; "my courses" is the learner's list, the same rows as on the server.
+ALTER TABLE journal_event ADD COLUMN sent INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE held_event (
+    event_id TEXT NOT NULL PRIMARY KEY,
+    body TEXT NOT NULL
+);
+
+CREATE TABLE my_course (
+    course_id TEXT NOT NULL PRIMARY KEY,
+    present INTEGER NOT NULL,
+    changed_at TEXT NOT NULL
+);

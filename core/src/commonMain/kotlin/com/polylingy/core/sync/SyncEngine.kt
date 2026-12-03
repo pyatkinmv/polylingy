@@ -145,7 +145,7 @@ class SyncEngine(
     private fun install(session: SyncSession, id: Uuid, changes: CourseChanges, known: PublishedCourse? = null) {
         val published = known ?: session.course(id) ?: return
         if (published.minAppVersion > appVersion) { changes.needUpdate += id; return }
-        installer.install(published)
+        installer.install(published, session.courseFiles(id))
         changes.installed += id
     }
 

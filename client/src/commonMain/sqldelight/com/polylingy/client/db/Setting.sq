@@ -9,3 +9,6 @@ SELECT value FROM setting WHERE key = ?;
 
 upsert:
 INSERT OR REPLACE INTO setting(key, value) VALUES (?, ?);
+
+deleteByKey:
+DELETE FROM setting WHERE key = ?;

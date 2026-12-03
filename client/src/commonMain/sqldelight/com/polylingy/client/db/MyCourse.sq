@@ -1,0 +1,15 @@
+-- "My courses" on this device (D15): the learner's list, the same rows as on the server, each with the moment of its last change.
+CREATE TABLE my_course (
+    course_id TEXT NOT NULL PRIMARY KEY,
+    present INTEGER NOT NULL,
+    changed_at TEXT NOT NULL
+);
+
+selectAll:
+SELECT course_id, present, changed_at FROM my_course ORDER BY rowid;
+
+upsert:
+INSERT OR REPLACE INTO my_course(course_id, present, changed_at) VALUES (?, ?, ?);
+
+deleteAll:
+DELETE FROM my_course;

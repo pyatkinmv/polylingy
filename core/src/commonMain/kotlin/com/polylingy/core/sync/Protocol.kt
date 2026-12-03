@@ -127,4 +127,10 @@ interface SyncSession {
 
     /** A published course, or null when the catalog has none with this id (or it was removed). */
     fun course(id: Uuid): PublishedCourse?
+
+    /**
+     * The pictures and sounds of a published course, by their `src` in the course (`images/a.png`), for installing it; empty when it
+     * has none of its own. A session that can't tell returns the default, an empty map.
+     */
+    fun courseFiles(id: Uuid): Map<String, ByteArray> = emptyMap()
 }

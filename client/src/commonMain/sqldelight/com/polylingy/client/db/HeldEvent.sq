@@ -1,0 +1,17 @@
+-- Events from the server this version of the app can't read (a newer type or schema): kept as they came, not replayed, not lost.
+CREATE TABLE held_event (
+    event_id TEXT NOT NULL PRIMARY KEY,
+    body TEXT NOT NULL
+);
+
+insert:
+INSERT OR IGNORE INTO held_event(event_id, body) VALUES (?, ?);
+
+selectAll:
+SELECT body FROM held_event ORDER BY rowid;
+
+deleteById:
+DELETE FROM held_event WHERE event_id = ?;
+
+deleteAll:
+DELETE FROM held_event;

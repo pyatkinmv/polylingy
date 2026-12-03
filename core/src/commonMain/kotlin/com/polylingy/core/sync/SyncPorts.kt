@@ -43,8 +43,11 @@ interface MyCoursesStore {
 
 /** Puts courses on the device and takes them off; implemented over the course library of the app. */
 interface CourseInstaller {
-    /** Installs [course] (a course the device doesn't have, or a newer version of one it has), its progress is kept: ids stay. */
-    fun install(course: PublishedCourse)
+    /**
+     * Installs [course] (a course the device doesn't have, or a newer version of one it has), its progress is kept: ids stay.
+     * [files] are its own pictures and sounds by `src` (empty when it has none).
+     */
+    fun install(course: PublishedCourse, files: Map<String, ByteArray>)
 
     /** Removes the local copy of a course the learner took out of their list; the journal is not touched. */
     fun remove(courseId: Uuid)

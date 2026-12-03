@@ -130,6 +130,10 @@ class LocalStorageTest {
         java.sql.DriverManager.getConnection("jdbc:sqlite:${tempDir.resolve("polylingy.db")}").use { connection ->
             connection.createStatement().use {
                 it.executeUpdate("DROP TABLE course_settings")
+                // what later schemas added is not in a database of schema 1 (the migrations add it again)
+                it.executeUpdate("ALTER TABLE journal_event DROP COLUMN sent")
+                it.executeUpdate("DROP TABLE held_event")
+                it.executeUpdate("DROP TABLE my_course")
                 it.executeUpdate("ALTER TABLE course_document RENAME COLUMN course_version TO revision") // as a database of schema 1 has it
                 it.executeUpdate("PRAGMA user_version = 1")
             }

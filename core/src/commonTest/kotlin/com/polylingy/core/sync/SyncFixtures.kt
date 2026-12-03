@@ -55,7 +55,7 @@ class InMemoryMyCourses : MyCoursesStore {
 
 /** Installs a published course by reading its JSON into the device's repository, as the app's library will. */
 class TestInstaller(private val courses: InMemoryCourseRepository) : CourseInstaller {
-    override fun install(course: PublishedCourse) {
+    override fun install(course: PublishedCourse, files: Map<String, ByteArray>) {
         courses.save(CourseJson.readStored(course.json, course.minAppVersion))
     }
     override fun remove(courseId: Uuid) { courses.delete(courseId) }

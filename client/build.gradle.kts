@@ -19,10 +19,14 @@ kotlin {
         }
         getByName("desktopMain").dependencies {
             implementation(libs.sqldelight.sqlite.driver)
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.cio)
         }
         getByName("desktopTest").dependencies {
             implementation(kotlin("test"))
             implementation(libs.logback.classic)
+            // The tests of sync run the real server in Docker Compose (docker-compose.yml), as the server's own stack test does.
+            implementation(libs.testcontainers.core)
         }
     }
 }
@@ -91,3 +95,6 @@ tasks.withType<Test>().configureEach {
     systemProperty("polylingy.appVersion", project.version.toString())
     for (key in listOf("polylingy.perf", "polylingy.makeBaseline")) System.getProperty(key)?.let { systemProperty(key, it) }
 }
+
+// The whole-stack test of sync starts the server from its jar in Docker Compose (the image is built from the jar), so the jar is built first.
+tasks.named("desktopTest") { dependsOn(":server:bootJar") }
