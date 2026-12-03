@@ -90,3 +90,29 @@ class Device(val server: SyncServer, now: ZonedInstant, version: AppVersion = ap
 
     private val rules = CourseRules(AllCorrect(), Consecutive(2, 1), Ladder(), PickerSpec.Conveyor().toPicker(Random(0)))
 }
+
+/** A connection that can be cut: after [failAfter] more requests every request throws [ConnectionLost], as a lost network would. */
+class FlakyServer(private val inner: SyncServer) : SyncServer {
+    class ConnectionLost : RuntimeException("The connection was lost")
+
+    var failAfter: Int? = null
+
+    private fun request() {
+        val left = failAfter ?: return
+        if (left <= 0) throw ConnectionLost()
+        failAfter = left - 1
+    }
+
+    override fun open(protocol: Int, clientNow: kotlin.time.Instant): SyncSession {
+        val session = inner.open(protocol, clientNow)
+        return object : SyncSession {
+            override fun push(events: List<RawEvent>) = run { request(); session.push(events) }
+            override fun pull(after: Long, limit: Int) = run { request(); session.pull(after, limit) }
+            override fun settings() = run { request(); session.settings() }
+            override fun putSettings(entry: SettingsEntry) = run { request(); session.putSettings(entry) }
+            override fun myCourses() = run { request(); session.myCourses() }
+            override fun putMyCourse(entry: MyCourseEntry) = run { request(); session.putMyCourse(entry) }
+            override fun course(id: Uuid) = run { request(); session.course(id) }
+        }
+    }
+}

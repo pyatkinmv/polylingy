@@ -43,3 +43,6 @@ kover {
 }
 
 tasks.named("check") { dependsOn("koverVerify") }
+
+// JUnit 5, so that the server's tests can run the contract tests of this module (see SyncContractSupport) on the same platform.
+tasks.withType<Test>().configureEach { useJUnitPlatform() }

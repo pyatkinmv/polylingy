@@ -28,9 +28,15 @@ dependencies {
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.testcontainers.junit)
     testImplementation(kotlin("test"))
+    // The contract tests of core (core/src/commonTest/.../sync), run here against the real server over HTTP.
+    testImplementation(files(rootProject.file("core/build/classes/kotlin/jvm/test")))
 }
 
-tasks.withType<Test>().configureEach { useJUnitPlatform() }
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
+// The tests of core are on the test classpath as compiled classes (see above), so they are compiled first.
+tasks.named("compileTestKotlin") { dependsOn(":core:jvmTestClasses") }
 
 // BuildProperties carries the version of the app code this server reads courses with (docs/content-format.md, "min_app_version").
 springBoot { buildInfo() }
