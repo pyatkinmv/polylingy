@@ -137,6 +137,7 @@ To write a course (by hand or from a book), follow `.claude/skills/make-course/S
 | File | When to read |
 |------|-------------|
 | `docs/architecture.md` | Architecture: modules, documents vs journal, replay, behaviour decisions, known debts, sync concept, open questions |
+| `docs/server-and-sync.md` | Working document on the server, accounts and sync: status checklist at the top, open questions with examples, decision log |
 | `docs/install.md` | Installing, updating, where the data is, backups, moving to another computer |
 | `docs/roadmap.md` | What is left before the first release (iteration 1, MVP 0.8.0 alpha) and what follows |
 | `docs/learning-model.md` | Learning model: units, rounds, grades, course policies, checking and typos |
