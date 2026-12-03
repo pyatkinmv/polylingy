@@ -53,6 +53,14 @@ class SessionService(private val db: JdbcClient) {
         return row.second to row.first
     }
 
+    /** Ends one session of [userId]; true when there was a live one (someone else's id changes nothing). */
+    fun revoke(userId: UUID, sessionId: UUID): Boolean =
+        db.sql("UPDATE sessions SET revoked_at = now() WHERE id = :id AND user_id = :u AND revoked_at IS NULL").param("id", sessionId).param("u", userId).update() > 0
+
+    /** Ends every live session of [userId], this one too ("sign out everywhere", D25). */
+    fun revokeAll(userId: UUID): Int =
+        db.sql("UPDATE sessions SET revoked_at = now() WHERE user_id = :u AND revoked_at IS NULL").param("u", userId).update()
+
     fun sessionsOf(userId: UUID): List<SessionInfo> =
         db.sql("SELECT id, device_id, device_name, created_at, last_used_at FROM sessions WHERE user_id = :u AND revoked_at IS NULL ORDER BY created_at")
             .param("u", userId).query { rs, _ ->

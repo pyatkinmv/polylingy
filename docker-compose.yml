@@ -27,6 +27,7 @@ services:
       POLYLINGY_DB_USER: ${POLYLINGY_DB_USER:-polylingy}
       POLYLINGY_DB_PASSWORD: ${POLYLINGY_DB_PASSWORD:-polylingy}
       POLYLINGY_DEV_LOGIN: ${POLYLINGY_DEV_LOGIN:-false}
+      POLYLINGY_AUTH_GOOGLE_CLIENT_ID: ${POLYLINGY_GOOGLE_CLIENT_ID:-}
     volumes:
       - files:/data/files
     ports:
