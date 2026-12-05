@@ -4,7 +4,7 @@ import org.slf4j.LoggerFactory
 import java.util.UUID
 
 /**
- * The journal of actions that matter for security: who signed in, ended sessions, made or revoked tokens, published or deleted a course
+ * The journal of actions that matter for security: who signed in, ended sessions, published or deleted a course
  * (docs/server-i3-plan.md, step 3.6). One line each, with ids and counts and never with content: no tokens, no course text, no answers.
  */
 object Audit {

@@ -13,11 +13,11 @@ import tools.jackson.databind.json.JsonMapper
 
 /**
  * Lets requests to protected paths through only with a valid session token (`Authorization: Bearer …`); the open paths are the health
- * check, signing in and (later) the catalog. Everything else is the user's own data and is reached only through the session (D26).
+ * check, signing in and the catalog (reading). Everything else is the user's own data and is reached only through the session (D26).
  */
 @Component
 class SessionAuthFilter(private val sessions: SessionService, private val json: JsonMapper) : OncePerRequestFilter() {
-    private fun open(path: String) = path == "/api/v1/health" || path.startsWith("/api/v1/auth/") || path.startsWith("/api/v1/catalog/") || path.startsWith("/api/v1/publish")
+    private fun open(path: String) = path == "/api/v1/health" || path.startsWith("/api/v1/auth/") || path.startsWith("/api/v1/catalog/")
 
     override fun shouldNotFilter(request: HttpServletRequest) = !request.requestURI.startsWith("/api/v1/") || open(request.requestURI)
 

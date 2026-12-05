@@ -59,6 +59,12 @@ class CatalogService(
 
     private fun now() = kotlin.time.Instant.fromEpochMilliseconds(clock.millis())
 
+    /** Publishing is for people with the flag only; everyone else is refused whatever they upload. */
+    fun requirePublisher(userId: UUID) {
+        val may = db.sql("SELECT can_publish FROM users WHERE id = :id").param("id", userId).query(Boolean::class.java).optional().orElse(false)
+        if (!may) throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "This account may not publish courses")
+    }
+
     // reading
 
     fun list(after: UUID?, limit: Int): CatalogPage {

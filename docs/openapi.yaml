@@ -13,10 +13,6 @@ components:
       type: http
       scheme: bearer
       description: The session token a sign-in gave (shown once, ends when revoked).
-    publishToken:
-      type: http
-      scheme: bearer
-      description: A personal token of publishing (`plp_…`, from POST /tokens); a session does not work here and this token does not work elsewhere.
   parameters:
     protocol:
       name: X-Polylingy-Protocol
@@ -154,19 +150,6 @@ components:
         courseId: { type: string, format: uuid }
         version: { type: integer }
         status: { type: string, enum: [published, unchanged] }
-    Token:
-      type: object
-      properties:
-        id: { type: string, format: uuid }
-        name: { type: string }
-        createdAt: { type: string, format: date-time }
-        revoked: { type: boolean }
-    NewToken:
-      type: object
-      properties:
-        id: { type: string, format: uuid }
-        name: { type: string }
-        token: { type: string, description: "Shown once; only its hash is kept." }
   responses:
     Problem:
       description: An error.
@@ -343,35 +326,12 @@ paths:
       responses:
         "200": { description: The archive., content: { application/zip: { schema: { type: string, format: binary } } } }
         "404": { $ref: "#/components/responses/Problem" }
-  /tokens:
-    post:
-      summary: Make a personal token of publishing; it is shown once.
-      security: [ { session: [] } ]
-      requestBody:
-        content:
-          application/json: { schema: { type: object, properties: { name: { type: string } } } }
-      responses:
-        "200": { description: The token., content: { application/json: { schema: { $ref: "#/components/schemas/NewToken" } } } }
-    get:
-      summary: The person's tokens (never their text).
-      security: [ { session: [] } ]
-      responses:
-        "200": { description: The tokens., content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Token" } } } } }
-  /tokens/{id}:
-    delete:
-      summary: Revoke a token.
-      security: [ { session: [] } ]
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
-      responses:
-        "204": { description: Revoked. }
-        "404": { $ref: "#/components/responses/Problem" }
   /publish:
     put:
       summary: Publish or update a course; the body is the zip (or a bare course.json), at most 400 MB.
       description: |
-        Read strictly by the server's code. A new id makes the sender its owner; the owner's file gets the next version, and the same content again changes nothing.
-      security: [ { publishToken: [] } ]
+        Needs a session of a person with the right to publish (`users.can_publish`, set by hand; others get 403). Read strictly by the server's code. A new id makes the sender its owner; the owner's file gets the next version, and the same content again changes nothing.
+      security: [ { session: [] } ]
       parameters:
         - { name: code, in: query, schema: { type: string }, description: "The code of a `confirmation-required` answer." }
       requestBody:
@@ -390,7 +350,7 @@ paths:
   /publish/{courseId}:
     delete:
       summary: Take a course out of the catalog (learners who have it keep it). Needs a confirmation code.
-      security: [ { publishToken: [] } ]
+      security: [ { session: [] } ]
       parameters:
         - { $ref: "#/components/parameters/courseId" }
         - { name: code, in: query, schema: { type: string } }

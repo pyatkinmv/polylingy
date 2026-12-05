@@ -43,6 +43,7 @@ class StackSyncTest {
             if (!runCatching { DockerClientFactory.instance().isDockerAvailable }.getOrDefault(false)) return@lazy null
             val compose = ComposeContainer(File("../docker-compose.yml").absoluteFile)
                 .withEnv(mapOf("POLYLINGY_DEV_LOGIN" to "true", "POLYLINGY_PORT" to "0", "POLYLINGY_DB_PORT" to "0"))
+                .withBuild(true) // the image of docker-compose.yml is the published one: the test needs the server of this checkout
                 .withExposedService("backend", 8080, Wait.forHttp("/api/v1/health").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(4)))
             compose.start()
             Runtime.getRuntime().addShutdownHook(Thread { runCatching { compose.stop() } })
@@ -101,9 +102,8 @@ class StackSyncTest {
     )
 
     private fun publish(file: ByteArray, email: String): HttpResponse<String> {
-        val author = session(email)
-        val token = field(call("POST", "/tokens", "{}".toByteArray(), author, json = true), "token")
-        return call("PUT", "/publish", file, token)
+        val author = field(call("POST", "/auth/dev", """{"email":"$email","deviceId":"${UUID.randomUUID()}","deviceName":"test","publisher":true}""".toByteArray(), json = true), "sessionToken")
+        return call("PUT", "/publish", file, author)
     }
 
     private fun done(o: SyncOutcome) = assertIs<SyncOutcome.Done>(o)

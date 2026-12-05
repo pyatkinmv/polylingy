@@ -77,6 +77,20 @@ tasks.register<JavaExec>("importCourse") {
     )
 }
 
+// Signs in with Google as a device "curl" and writes the session token to <data dir>/publisher-session.txt (for publishing with curl):
+// ./gradlew :client:signIn -Pserver=https://polylingy.com
+tasks.register<JavaExec>("signIn") {
+    group = "application"
+    description = "Signs in with Google (-Pserver=url) and saves the session for curl; never prints it."
+    val desktop = kotlin.jvm("desktop").compilations.getByName("main")
+    classpath = files(desktop.output.allOutputs, desktop.runtimeDependencyFiles)
+    mainClass.set("com.polylingy.client.PublisherSignIn")
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(libs.versions.jdk.get().toInt())) })
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    workingDir = rootDir
+    args(listOfNotNull(project.findProperty("server") as String?))
+}
+
 // Checks a course file as import does: ./gradlew :client:checkCourse -Pcourse=path/to/course.json (or .zip)
 tasks.register<JavaExec>("checkCourse") {
     group = "verification"

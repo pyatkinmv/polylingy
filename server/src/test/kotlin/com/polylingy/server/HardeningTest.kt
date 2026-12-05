@@ -63,7 +63,7 @@ class HardeningTest {
         val doc = Yaml().load<Map<String, Any>>(File("../docs/openapi.yaml").readText()) as Map<String, Map<String, Map<String, Any>>>
         val inFile = doc.getValue("paths").flatMap { (path, ops) -> ops.keys.filter { it in setOf("get", "put", "post", "delete") }.map { "${it.uppercase()} $path" } }.toSortedSet()
         assertEquals(inCode, inFile)
-        assertTrue(inCode.size >= 20)
+        assertTrue(inCode.size >= 15)
     }
 
     @Test fun everyErrorHasTheSameForm() {
@@ -97,13 +97,10 @@ class HardeningTest {
 
     @Test fun theAuditLogNamesTheActionsAndNeverTheSecrets(output: CapturedOutput) {
         val (token, sessionId) = session()
-        val tokenResponse = call("POST", "/api/v1/tokens", "{}", token)
-        val publishToken = Regex(""""token":"([^"]+)"""").find(tokenResponse.body())!!.groupValues[1]
         call("DELETE", "/api/v1/sessions/$sessionId", token = token)
         val log = output.all
         assertTrue(log.contains("audit action=sign-in"), "sign-in is recorded")
-        assertTrue(log.contains("audit action=token-created"))
         assertTrue(log.contains("audit action=session-revoked"))
-        assertFalse(log.contains(token) || log.contains(publishToken), "no token in the log")
+        assertFalse(log.contains(token), "no token in the log")
     }
 }

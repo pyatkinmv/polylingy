@@ -12,7 +12,6 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -25,9 +24,6 @@ data class CatalogEntryWire(val id: UUID, val name: String, val version: Int, va
 data class CatalogPageWire(val courses: List<CatalogEntryWire>, val next: UUID?)
 data class CatalogCourseWire(val id: UUID, val name: String, val version: Int, val hash: String, val minAppVersion: String, val publishedAt: Instant, val json: String)
 data class PublishWire(val courseId: UUID, val version: Int, val status: String)
-data class TokenRequest(val name: String = "publishing")
-data class TokenWire(val id: UUID, val name: String, val createdAt: Instant, val revoked: Boolean)
-data class NewTokenWire(val id: UUID, val name: String, val token: String)
 
 private fun CatalogEntry.wire() = CatalogEntryWire(id, name, version, hash, minAppVersion, publishedAt)
 
@@ -58,37 +54,16 @@ class CatalogController(private val catalog: CatalogService) {
 
 private fun notFound(id: UUID) = ApiException(HttpStatus.NOT_FOUND, "not-found", "No course $id in the catalog")
 
-/** Tokens of publishing, made and revoked by a signed-in person (an ordinary session). */
-@RestController
-@RequestMapping("/api/v1/tokens")
-class TokenController(private val tokens: TokenService) {
-    @PostMapping
-    fun create(request: HttpServletRequest, @RequestBody(required = false) body: TokenRequest?): NewTokenWire {
-        val name = body?.name ?: "publishing"
-        val (id, token) = tokens.create(request.currentUser().userId, name)
-        Audit.record("token-created", request.currentUser().userId, "token" to id)
-        return NewTokenWire(id, name, token)
-    }
-
-    @GetMapping
-    fun list(request: HttpServletRequest) = tokens.list(request.currentUser().userId).map { TokenWire(it.id, it.name, it.createdAt, it.revoked) }
-
-    @DeleteMapping("/{id}")
-    fun revoke(request: HttpServletRequest, @PathVariable id: UUID): ResponseEntity<Void> =
-        if (tokens.revoke(request.currentUser().userId, id)) {
-            Audit.record("token-revoked", request.currentUser().userId, "token" to id)
-            ResponseEntity.noContent().build()
-        } else throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such token")
-}
-
-/** Publishing and deleting, with a token of publishing (see [PublishAuthFilter]). */
+/** Publishing and deleting: a session of a person who may publish (`users.can_publish`), and only their own courses. */
 @RestController
 @RequestMapping("/api/v1/publish")
 class PublishController(private val catalog: CatalogService) {
+    private fun publisher(request: HttpServletRequest) = request.currentUser().userId.also(catalog::requirePublisher)
+
     @PutMapping
     fun publish(request: HttpServletRequest, @RequestBody upload: ByteArray, @RequestParam(required = false) code: String?): ResponseEntity<Any> {
         if (upload.isEmpty()) throw ApiException(HttpStatus.BAD_REQUEST, "empty", "The body is the course file")
-        val user = request.publisher()
+        val user = publisher(request)
         return when (val r = catalog.publish(user, upload, code)) {
             is PublishResult.Published -> Audit.record("course-published", user, "course" to r.courseId, "version" to r.version, "bytes" to upload.size)
                 .let { ResponseEntity.status(HttpStatus.CREATED).body(PublishWire(r.courseId, r.version, "published")) }
@@ -99,10 +74,10 @@ class PublishController(private val catalog: CatalogService) {
 
     @DeleteMapping("/{courseId}")
     fun delete(request: HttpServletRequest, @PathVariable courseId: UUID, @RequestParam(required = false) code: String?): ResponseEntity<Any> =
-        when (val r = catalog.delete(request.publisher(), courseId, code)) {
+        when (val r = catalog.delete(publisher(request), courseId, code)) {
             null -> throw notFound(courseId)
             is PublishResult.NeedsConfirmation -> confirmation(r)
-            else -> { Audit.record("course-deleted", request.publisher(), "course" to courseId); ResponseEntity.noContent().build() }
+            else -> { Audit.record("course-deleted", publisher(request), "course" to courseId); ResponseEntity.noContent().build() }
         }
 
     private fun confirmation(r: PublishResult.NeedsConfirmation): ResponseEntity<Any> = ResponseEntity.status(HttpStatus.CONFLICT)

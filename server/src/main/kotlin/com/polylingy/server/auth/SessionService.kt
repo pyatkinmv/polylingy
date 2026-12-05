@@ -44,6 +44,9 @@ class SessionService(private val db: JdbcClient) {
         return NewSession(userId, sessionId, token)
     }
 
+    /** Dev login only: lets [userId] publish (in production the flag is set by hand in the database). */
+    fun allowPublishing(userId: UUID) { db.sql("UPDATE users SET can_publish = true WHERE id = :id").param("id", userId).update() }
+
     /** The user and session of a token, or null when it is unknown or revoked; notes the moment of use. */
     fun authenticate(token: String): Pair<UUID, UUID>? {
         val row = db.sql("SELECT id, user_id FROM sessions WHERE token_hash = :h AND revoked_at IS NULL")
