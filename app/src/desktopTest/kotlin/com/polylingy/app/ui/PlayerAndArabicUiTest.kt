@@ -237,7 +237,7 @@ class PlayerAndArabicUiTest {
             override fun stop() { state.value = com.polylingy.app.SoundState() }
         }
         val container = com.polylingy.app.AppContainer(
-            com.polylingy.client.DesktopStorage.inMemory(), FakeFiles(), com.polylingy.app.MemoryImageStore(), { error("offline") },
+            com.polylingy.client.DesktopStorage.inMemory(), com.polylingy.app.MemoryImageStore(), { error("offline") },
             com.polylingy.client.CourseArchive, com.polylingy.app.SkiaImageDecoder, com.polylingy.app.MovableClock(), kotlin.random.Random(7), sound,
         )
         container.seedSample()

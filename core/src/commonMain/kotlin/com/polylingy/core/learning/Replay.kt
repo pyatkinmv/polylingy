@@ -52,8 +52,9 @@ fun <M, G> replay(course: Course, events: List<EventEnvelope>, rules: CourseRule
     val exercises = course.allTopics.associate { topic -> topic.id to topic.exercises.map { it.id }.toSet() }
     val states = exercises.keys.associateWith { TopicState<M, G>(null, emptyList()) }.toMutableMap()
 
-    // Stable sort: events with the same instant keep their journal (append) order.
-    for (envelope in events.sortedBy { it.occurredAt.instant }) {
+    // The order of answers is the moment they were given, and for the same moment the event id: it does not depend on the order in which
+    // a device happened to store the events, so every device that has the same events counts the same progress (docs/server-and-sync.md, D13).
+    for (envelope in events.sortedWith(compareBy({ it.occurredAt.instant }, { it.eventId }))) {
         val answer = envelope.event as? AnswerSubmitted ?: continue
         if (answer.courseId != course.id || answer.exerciseId !in exercises[answer.topicId].orEmpty()) continue
         val grade = rules.grading.grade(answer) ?: continue

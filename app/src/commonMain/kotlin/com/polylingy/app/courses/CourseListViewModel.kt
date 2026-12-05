@@ -1,49 +1,44 @@
 package com.polylingy.app.courses
 
 import androidx.lifecycle.ViewModel
-import com.polylingy.app.PickedFile
 import com.polylingy.client.BrokenCourse
-import com.polylingy.client.CourseExport
-import com.polylingy.client.CourseLibrary
-import com.polylingy.content.Problem
+import com.polylingy.client.Library
 import com.polylingy.core.content.Course
-import com.polylingy.core.content.CourseFormatException
-import com.polylingy.core.content.CourseService
-import com.polylingy.core.content.CourseUpdateException
 import com.polylingy.core.ports.CourseRepository
 import com.polylingy.core.study.ProgressCounts
 import com.polylingy.core.study.StudyService
 import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.uuid.Uuid
 
 private val log = KotlinLogging.logger {}
 
-/** What happened to a picked course file. */
-sealed interface ImportOutcome {
-    /** Imported; [warnings] is what to tell the user (newer format, failed downloads), often nothing. */
-    data class Imported(val course: Course, val warnings: List<Problem>) : ImportOutcome
-
-    data class Failed(val fileName: String, val problems: List<Problem>) : ImportOutcome
-
-    /** A good file that can't update the course (another course, not newer); [reason] is meant to be shown as it is. */
-    data class Refused(val fileName: String, val reason: String) : ImportOutcome
-}
-
 /** A course on the list with how it stands today. */
 data class CourseRow(val course: Course, val counts: ProgressCounts)
 
 class CourseListViewModel(
-    private val library: CourseLibrary,
-    private val service: CourseService,
+    private val library: Library,
     private val repository: CourseRepository,
     private val study: StudyService,
     private val brokenCourses: () -> List<BrokenCourse>,
     /** Days in a row with answers, for the header; 0 when it is not known. */
     private val streak: () -> Int = { 0 },
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
+    // Its own scope: the desktop has no Main dispatcher, and the state flows take updates from any thread.
+    private val scope = CoroutineScope(SupervisorJob() + io)
+
+    override fun onCleared() = scope.cancel()
+
     private val _courses = MutableStateFlow(load())
     private val _broken = MutableStateFlow(brokenCourses())
     private val _streak = MutableStateFlow(streak())
@@ -56,58 +51,61 @@ class CourseListViewModel(
     /** Stored courses this version can't read; shown so they can be looked at and removed. */
     val broken: StateFlow<List<BrokenCourse>> = _broken.asStateFlow()
 
-    fun import(file: PickedFile): ImportOutcome {
-        log.info { "User imports ${file.name} (${file.bytes.size} bytes)" }
-        return try {
-            val (course, warnings) = library.import(file.name, file.bytes)
-            ImportOutcome.Imported(course, warnings)
-        } catch (e: CourseFormatException) {
-            ImportOutcome.Failed(file.name, e.problems)
-        } finally {
-            refresh()
+    private val _updates = MutableStateFlow<Map<Uuid, Int>>(emptyMap())
+
+    /** Courses of the list that the library has a newer version of (id to that version); found in the background, empty while offline. */
+    val updates: StateFlow<Map<Uuid, Int>> = _updates.asStateFlow()
+
+    private val _gone = MutableStateFlow<Set<Uuid>>(emptySet())
+
+    /** Courses that came from the library and are no longer in it; they stay here with their progress. */
+    val gone: StateFlow<Set<Uuid>> = _gone.asStateFlow()
+
+    private val _updating = MutableStateFlow<Set<Uuid>>(emptySet())
+
+    /** Courses being updated now. */
+    val updating: StateFlow<Set<Uuid>> = _updating.asStateFlow()
+
+    private val _updateFailure = MutableStateFlow<Pair<String, String>?>(null)
+
+    /** The name of a course that couldn't be updated and why, until the message is closed. */
+    val updateFailure: StateFlow<Pair<String, String>?> = _updateFailure.asStateFlow()
+
+    fun dismissUpdateFailure() { _updateFailure.value = null }
+
+    /** Brings the course to the library's version; its progress stays (ids stay). */
+    fun update(courseId: Uuid) {
+        if (courseId in _updating.value) return
+        val name = _courses.value.firstOrNull { it.course.id == courseId }?.course?.name ?: "the course"
+        log.info { "User updates course $courseId from the library" }
+        _updating.update { it + courseId }
+        scope.launch {
+            try {
+                library.install(courseId)
+                _updates.update { it - courseId }
+            } catch (e: Exception) {
+                log.warn(e) { "Course $courseId couldn't be updated" }
+                _updateFailure.value = name to (e.message ?: "Couldn't update the course")
+            } finally {
+                _updating.update { it - courseId }
+                refresh(findUpdates = false)
+            }
         }
-    }
-
-    /** Updates the course with a newer file of the same course, keeping its progress; refusals carry the message to show. */
-    fun update(courseId: Uuid, file: PickedFile): ImportOutcome {
-        log.info { "User updates course $courseId from ${file.name} (${file.bytes.size} bytes)" }
-        return try {
-            val (course, warnings) = library.update(courseId, file.name, file.bytes)
-            ImportOutcome.Imported(course, warnings)
-        } catch (e: CourseFormatException) {
-            ImportOutcome.Failed(file.name, e.problems)
-        } catch (e: CourseUpdateException) {
-            log.info { "Update of course $courseId refused: ${e.message}" }
-            ImportOutcome.Refused(file.name, e.message ?: "The file can't update this course")
-        } finally {
-            refresh()
-        }
-    }
-
-    /** The course as a file to save, or an error to show. */
-    fun export(courseId: Uuid): Result<CourseExport> {
-        log.info { "User exports course $courseId" }
-        return runCatching { library.export(courseId) }.onFailure { log.warn(it) { "Export of course $courseId failed" } }
-    }
-
-    /** Saves a new name and description; a failure carries the message to show (e.g. bad markup). */
-    fun editDetails(courseId: Uuid, name: String, description: String): Result<Course> {
-        log.info { "User edits course $courseId: name \"$name\"" }
-        return runCatching { service.editDetails(courseId, name, description) }
-            .onFailure { log.warn { "Editing course $courseId failed: ${it.message}" } }
-            .also { refresh() }
     }
 
     fun delete(courseId: Uuid) {
-        log.info { "User removes course $courseId" }
-        library.delete(courseId)
+        log.info { "User removes course $courseId from this device" }
+        library.remove(courseId)
         refresh()
     }
 
-    fun refresh() {
+    fun refresh() = refresh(findUpdates = true)
+
+    private fun refresh(findUpdates: Boolean) {
         _courses.value = load()
         _broken.value = brokenCourses()
         _streak.value = streak()
+        if (findUpdates) scope.launch { library.status().let { _updates.value = it.updates; _gone.value = it.gone } }
     }
 
     private fun load() = repository.all().sortedBy { it.createdAt }.map { course ->

@@ -18,7 +18,13 @@ private val log = KotlinLogging.logger {}
  * Changes course documents; every change made in the app is saved as the next [Course.version]. A course's settings live apart from its
  * document: import starts them from the file's rules, deleting the course deletes them.
  */
-class CourseService(private val courses: CourseRepository, private val settings: CourseSettingsRepository, private val clock: Clock) {
+class CourseService(
+    private val courses: CourseRepository,
+    private val settings: CourseSettingsRepository,
+    private val clock: Clock,
+    /** The version of this app: every course saved here is stamped with it ([Course.minAppVersion]), the app having read and checked it. */
+    private val appVersion: AppVersion,
+) {
     /**
      * Adds an imported course under a name no other course has ("Name (2)"). If any of its ids is already used
      * by a stored course, the import becomes a copy with fresh ids, so a topic never belongs to two courses.
@@ -69,11 +75,9 @@ class CourseService(private val courses: CourseRepository, private val settings:
     /**
      * Changes a course's name and description. A name another course has gets a number, like on import;
      * a blank description removes it. Bad markup in the description is an [IllegalArgumentException] with the problem.
-     * Not for a course from a newer format: it is written back as it came.
      */
     fun editDetails(courseId: Uuid, name: String, description: String): Course {
         val course = course(courseId)
-        require(!course.studyOnly) { "\"${course.name}\" was made with a newer version of Polylingy and can't be changed" }
         val text = description.trim().takeIf { it.isNotEmpty() }?.let(::Inline)
         text?.validate(Path("description"))?.firstOrNull()?.let { throw IllegalArgumentException(it.message) }
         val saved = save(course.copy(name = uniqueName(name, except = courseId), description = text))
@@ -96,7 +100,6 @@ class CourseService(private val courses: CourseRepository, private val settings:
     /** Checks an edited unit or topic without saving it: the course as it would be, or the problems. */
     fun checkPart(courseId: Uuid, part: CoursePart, text: String): PartCheck {
         val course = course(courseId)
-        if (course.studyOnly) return PartCheck(null, listOf(PartProblem(Path.ROOT, "this course was made with a newer version of Polylingy and can't be changed", null)))
         return CourseParts.check(course, part, text, clock.now().instant)
     }
 
@@ -112,7 +115,6 @@ class CourseService(private val courses: CourseRepository, private val settings:
     /** Deletes a unit or topic; [PartException] if the rest of the course needs it, e.g. a unit's last topic. */
     fun deletePart(courseId: Uuid, part: CoursePart): Course {
         val course = course(courseId)
-        if (course.studyOnly) throw PartException(listOf(PartProblem(Path.ROOT, "this course was made with a newer version of Polylingy and can't be changed", null)))
         val check = CourseParts.remove(course, part, clock.now().instant)
         val edited = check.course ?: throw PartException(check.problems)
         val saved = save(edited)
@@ -122,9 +124,13 @@ class CourseService(private val courses: CourseRepository, private val settings:
 
     private fun course(id: Uuid) = requireNotNull(courses.get(id)) { "No course $id" }
 
-    /** Saves the document; a change made in the app is the next version, an import or an update keeps the version of its file. */
+    /**
+     * Saves the document, stamped with this app's version; a change made in the app is the next version, an import or an update keeps the
+     * version of its file.
+     */
     private fun save(course: Course, bump: Boolean = true): Course =
-        course.copy(version = if (bump) course.version + 1 else course.version, updatedAt = clock.now().instant).also(courses::save)
+        course.copy(version = if (bump) course.version + 1 else course.version, updatedAt = clock.now().instant, minAppVersion = appVersion)
+            .also(courses::save)
 
     private fun uniqueName(name: String, except: Uuid?): String {
         val base = validName(name)

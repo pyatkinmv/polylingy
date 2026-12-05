@@ -1,11 +1,17 @@
 package com.polylingy.app.courses
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,12 +40,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.polylingy.app.APP_VERSION_LABEL
-import com.polylingy.app.CourseFiles
 import com.polylingy.app.course.markColour
 import com.polylingy.app.ui.AppTab
 import com.polylingy.app.ui.AppTabs
 import com.polylingy.app.ui.ConfirmDialog
-import com.polylingy.app.ui.CourseDetailsDialog
 import com.polylingy.app.ui.CourseMark
 import com.polylingy.app.ui.Look
 import com.polylingy.app.ui.LocalBuildNote
@@ -47,7 +52,6 @@ import com.polylingy.app.ui.MoreMenu
 import com.polylingy.app.ui.MessageDialog
 import com.polylingy.app.ui.Page
 import com.polylingy.app.ui.ScrollPage
-import com.polylingy.app.ui.QuietButton
 import com.polylingy.app.ui.CardProgress
 import com.polylingy.app.ui.Tile
 import com.polylingy.client.BrokenCourse
@@ -58,9 +62,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
 
 private sealed interface CourseDialog {
-    data class Edit(val course: Course, val error: String? = null) : CourseDialog
     data class Remove(val id: Uuid, val name: String) : CourseDialog
-    data class Update(val course: Course) : CourseDialog
     data class Message(val title: String, val text: String) : CourseDialog
 }
 
@@ -68,42 +70,42 @@ private sealed interface CourseDialog {
 private const val SHOWN_PROBLEMS = 15
 
 @Composable
-fun CourseListScreen(viewModel: CourseListViewModel, files: CourseFiles, today: LocalDate, onOpen: (Uuid) -> Unit, onSettings: (Uuid) -> Unit, onStatistics: () -> Unit = {}) {
+fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (Uuid) -> Unit, onSettings: (Uuid) -> Unit, onAdmin: (Uuid) -> Unit = {}, onStatistics: () -> Unit = {}, onLibrary: () -> Unit = {}) {
     val streak by viewModel.streakDays.collectAsState()
     val courses by viewModel.courses.collectAsState()
     val broken by viewModel.broken.collectAsState()
+    val updates by viewModel.updates.collectAsState()
+    val updating by viewModel.updating.collectAsState()
+    val gone by viewModel.gone.collectAsState()
+    val updateFailure by viewModel.updateFailure.collectAsState()
     var dialog by remember { mutableStateOf<CourseDialog?>(null) }
     val close = { dialog = null }
 
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    // Also after each sync: it may have added or removed a course.
+    val synced = com.polylingy.app.account.LocalAccount.current?.state?.collectAsState()?.value?.lastSynced
+    LaunchedEffect(synced) { viewModel.refresh() }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            AppTabs(AppTab.COURSES, streak, onCourses = {}, onStatistics = onStatistics) {
-                QuietButton("＋ Import") {
-                    val file = files.open() ?: return@QuietButton
-                    dialog = when (val outcome = viewModel.import(file)) {
-                        is ImportOutcome.Failed -> CourseDialog.Message("Couldn't import ${outcome.fileName}", problemList(outcome.problems))
-                        is ImportOutcome.Imported -> importedMessage(outcome)
-                        is ImportOutcome.Refused -> CourseDialog.Message("Couldn't import ${outcome.fileName}", outcome.reason)
-                    }
-                }
-            }
+            AppTabs(AppTab.COURSES, streak, onCourses = {}, onStatistics = onStatistics, onLibrary = onLibrary)
             ScrollPage {
-                Text("Courses", style = MaterialTheme.typography.headlineMedium)
+                Text("My Courses", style = MaterialTheme.typography.headlineMedium)
+                if (courses.isEmpty() && broken.isEmpty()) Column(Modifier.fillMaxWidth().padding(top = 60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("No courses yet", style = MaterialTheme.typography.titleLarge)
+                    Text("Courses come from the Library. Pick one to start.", color = Look.Muted)
+                    androidx.compose.material3.Button(onClick = onLibrary, colors = Look.buttonColors()) { Text("Open the Library") }
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     for (row in courses) CourseTile(
                         row,
                         today,
+                        newerVersion = updates[row.course.id],
+                        updating = row.course.id in updating,
+                        gone = row.course.id in gone,
+                        onUpdate = { viewModel.update(row.course.id) },
                         onOpen = { onOpen(row.course.id) },
-                        onEdit = { dialog = CourseDialog.Edit(row.course) },
-                        onUpdate = { dialog = CourseDialog.Update(row.course) },
                         onSettings = { onSettings(row.course.id) },
-                        onExport = {
-                            viewModel.export(row.course.id)
-                                .onSuccess { files.save(it.fileName, it.bytes) }
-                                .onFailure { dialog = CourseDialog.Message("Couldn't export \"${row.course.name}\"", it.message ?: "Unknown error") }
-                        },
+                        onAdmin = { onAdmin(row.course.id) },
                         onRemove = { dialog = CourseDialog.Remove(row.course.id, row.course.name) },
                     )
                     for (course in broken) BrokenTile(
@@ -119,46 +121,19 @@ fun CourseListScreen(viewModel: CourseListViewModel, files: CourseFiles, today: 
 
     when (val d = dialog) {
         null -> {}
-        is CourseDialog.Edit -> CourseDetailsDialog(
-            name = d.course.name,
-            description = d.course.description?.text.orEmpty(),
-            error = d.error,
-            onConfirm = { name, description ->
-                viewModel.editDetails(d.course.id, name, description)
-                    .onSuccess { close() }
-                    .onFailure { dialog = d.copy(error = it.message) }
-            },
-            onDismiss = close,
-        )
         is CourseDialog.Remove -> ConfirmDialog(
-            "Remove course",
-            "Are you sure you want to remove \"${d.name}\"? This cannot be undone.",
+            "Remove from this device",
+            "Remove \"${d.name}\" from this device? Your progress stays; you can add the course again from the Library.",
             onConfirm = { viewModel.delete(d.id); close() },
-            onDismiss = close,
-        )
-        is CourseDialog.Update -> ConfirmDialog(
-            "Update course",
-            "Pick a newer file of \"${d.course.name}\" (now version ${d.course.version}). Your progress stays on every topic and exercise " +
-                "that keeps its id in the file; changes you made to the course inside the app are replaced by the file.",
-            onConfirm = {
-                val file = files.open()
-                dialog = if (file == null) null else when (val outcome = viewModel.update(d.course.id, file)) {
-                    is ImportOutcome.Failed -> CourseDialog.Message("Couldn't update \"${d.course.name}\" from ${outcome.fileName}", problemList(outcome.problems))
-                    is ImportOutcome.Refused -> CourseDialog.Message("Couldn't update \"${d.course.name}\" from ${outcome.fileName}", outcome.reason)
-                    is ImportOutcome.Imported -> CourseDialog.Message(
-                        "Updated \"${outcome.course.name}\"",
-                        "Now at version ${outcome.course.version}." + if (outcome.warnings.isEmpty()) "" else "\n\n${problemList(outcome.warnings)}",
-                    )
-                }
-            },
             onDismiss = close,
         )
         is CourseDialog.Message -> MessageDialog(d.title, d.text, onDismiss = close)
     }
+    updateFailure?.let { (name, why) -> MessageDialog("Couldn't update \"$name\"", why, onDismiss = viewModel::dismissUpdateFailure) }
 }
 
 @Composable
-private fun CourseTile(row: CourseRow, today: LocalDate, onOpen: () -> Unit, onEdit: () -> Unit, onUpdate: () -> Unit, onSettings: () -> Unit, onExport: () -> Unit, onRemove: () -> Unit) {
+private fun CourseTile(row: CourseRow, today: LocalDate, newerVersion: Int?, updating: Boolean, gone: Boolean, onUpdate: () -> Unit, onOpen: () -> Unit, onSettings: () -> Unit, onAdmin: () -> Unit, onRemove: () -> Unit) {
     val course = row.course
     Tile(onClick = onOpen) {
         CourseMark(course.name, course.markColour())
@@ -167,19 +142,56 @@ private fun CourseTile(row: CourseRow, today: LocalDate, onOpen: () -> Unit, onE
             course.description?.let {
                 Text(it.annotated(), style = MaterialTheme.typography.bodyMedium, color = Look.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (course.studyOnly) Text("Made in a newer Polylingy · read-only", color = Look.Faint, fontSize = 12.5.sp)
         }
+        if (newerVersion != null || updating) UpdateBadge(newerVersion, updating, onUpdate) else if (gone) GoneBadge()
         CardProgress(row.counts)
         MoreMenu(
             listOf(
-                MenuItem("Edit name and description…", enabled = !course.studyOnly, action = onEdit),
-                MenuItem("Update from file…", action = onUpdate),
-                MenuItem("Study settings…", enabled = !course.studyOnly, action = onSettings),
-                MenuItem("Export", enabled = !course.studyOnly, action = onExport),
-                MenuItem("Remove", danger = true, action = onRemove),
+                MenuItem("Admin", action = onAdmin),
+                MenuItem("Study settings…", action = onSettings),
+                MenuItem("Remove from this device", danger = true, action = onRemove),
             ),
-            note = if (course.studyOnly) "Update Polylingy to edit or export this course" else null,
         )
+    }
+}
+
+/**
+ * The arrows on a tile of a course that the library has a newer version of (round 2, D3): a click updates it, its progress stays. The
+ * tooltip opens above, so it never covers the icon.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun UpdateBadge(version: Int?, updating: Boolean, onClick: () -> Unit) {
+    if (updating) {
+        Text("Updating…", color = Look.Muted, fontSize = 13.sp)
+        return
+    }
+    androidx.compose.material3.TooltipBox(
+        positionProvider = androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider(androidx.compose.material3.TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text("Version $version is in the library. Click to update; your progress stays.") } },
+        state = androidx.compose.material3.rememberTooltipState(),
+    ) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(Look.Green.copy(alpha = 0.12f)).clickable(onClick = onClick)
+                .semantics { contentDescription = "Update to version $version" },
+            contentAlignment = Alignment.Center,
+        ) { Text("↻", color = Look.Green, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+    }
+}
+
+/** A course that came from the library and isn't in it any more (round 4, I2): it stays here with its progress. The tooltip opens above the "!". */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun GoneBadge() {
+    androidx.compose.material3.TooltipBox(
+        positionProvider = androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider(androidx.compose.material3.TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text("No longer in the library. It stays on this device, your progress is kept.") } },
+        state = androidx.compose.material3.rememberTooltipState(),
+    ) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(Look.WarnBg).semantics { contentDescription = "No longer in the library" },
+            contentAlignment = Alignment.Center,
+        ) { Text("!", color = Look.Warn, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -198,19 +210,6 @@ private fun BrokenTile(course: BrokenCourse, onShow: () -> Unit, onRemove: () ->
             course.problems.firstOrNull()?.let { Text(it.toString(), color = Look.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         }
         MoreMenu(listOf(MenuItem("Show problems", action = onShow), MenuItem("Remove", danger = true, action = onRemove)))
-    }
-}
-
-private fun importedMessage(outcome: ImportOutcome.Imported): CourseDialog.Message? {
-    val course = outcome.course
-    return when {
-        course.studyOnly -> CourseDialog.Message(
-            "\"${course.name}\" was made with a newer Polylingy",
-            "It is imported and you can study it. Until you update Polylingy it can't be edited or exported, " +
-                "and parts this version doesn't know are skipped:\n\n${problemList(outcome.warnings)}",
-        )
-        outcome.warnings.isNotEmpty() -> CourseDialog.Message("Imported \"${course.name}\" with warnings", problemList(outcome.warnings))
-        else -> null
     }
 }
 

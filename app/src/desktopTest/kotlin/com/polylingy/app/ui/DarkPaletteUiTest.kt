@@ -6,7 +6,7 @@ import kotlin.test.Test
 
 // A course in the dark test palette: the sheet of the course is dark, the app around it keeps its own colours; look at the screenshots.
 class DarkPaletteUiTest {
-    private val course = """{ "formatVersion": 9, "name": "Dark course",
+    private val course = """{ "name": "Dark course",
         "rules": { "mastery": { "type": "consecutive", "learning": 1, "review": 1 }, "display": { "palette": "midnight" } },
         "units": [
           { "title": "Present continuous", "subtitle": "I am doing",

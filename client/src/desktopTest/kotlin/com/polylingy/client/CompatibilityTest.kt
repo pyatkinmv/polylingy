@@ -58,6 +58,7 @@ class CompatibilityTest {
                 assertEquals(emptyList(), storage.brokenCourses(), "$name: every course reads")
                 val course = courses.single()
                 assertEquals(want.getValue("courseName"), course.name, name)
+                assertNotNull(course.minAppVersion, "$name: a course of an older schema is stamped by the migration")
                 assertEquals(want.getValue("topics").toInt(), course.allTopics.size, "$name: topics")
                 assertEquals(want.getValue("exercises").toInt(), course.allTopics.sumOf { it.exercises.size }, "$name: exercises")
                 assertEquals(Uuid.parse(want.getValue("courseId")), course.id, name)
@@ -97,7 +98,7 @@ class CompatibilityTest {
         val work = Files.createTempDirectory("polylingy-baseline")
         try {
             val storage = DesktopStorage.open(work)
-            val library = CourseLibrary(storage.courses, CourseService(storage.courses, storage.courseSettings, clock), FileImageStore(work.resolve("images")), { error("no network") }, CourseArchive, clock)
+            val library = CourseLibrary(storage.courses, CourseService(storage.courses, storage.courseSettings, clock, com.polylingy.core.content.AppVersion(0, 8, 11)), FileImageStore(work.resolve("images")), { error("no network") }, CourseArchive, clock)
             val course = library.import(sampleCourse()).course
             val topics = course.allTopics.take(4)
             var n = 0
@@ -128,6 +129,6 @@ class CompatibilityTest {
 
     private companion object {
         /** One entry per released schema, oldest first; the file name without extension. */
-        val BASELINES = listOf("schema-2", "schema-3")
+        val BASELINES = listOf("schema-3", "schema-4")
     }
 }

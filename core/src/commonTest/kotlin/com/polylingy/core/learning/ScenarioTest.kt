@@ -112,4 +112,21 @@ class ScenarioTest {
         val early = events(listOf(listOf(CORRECT), listOf(CORRECT)))
         assertEquals(listOf(PassFail.FAIL), replay(course, listOf(late) + early, rules).getValue(topic.id).round.map { it.grade })
     }
+
+    @Test fun theOrderOfEventsDoesNotDependOnHowTheyWereStored() {
+        val rules = rules(AllCorrect(typos = false), 3)
+        val history = events(monday())
+        val same = replay(course, history, rules).getValue(topic.id)
+        assertEquals(same, replay(course, history.reversed(), rules).getValue(topic.id), "a device that stored them the other way round counts the same")
+        assertEquals(same, replay(course, history.shuffled(Random(3)), rules).getValue(topic.id))
+    }
+
+    @Test fun eventsOfTheSameMomentAreOrderedByTheirId() {
+        val rules = rules(AllCorrect(typos = false), 1)
+        val miss = answer(course, topic, listOf(WRONG), at(monday, 9))
+        val hit = answer(course, topic, listOf(CORRECT), at(monday, 9))
+        val (first, second) = listOf(miss, hit).sortedBy { it.eventId }
+        val forward = replay(course, listOf(first, second), rules).getValue(topic.id)
+        assertEquals(forward, replay(course, listOf(second, first), rules).getValue(topic.id), "the same moment: the id decides, not the storing order")
+    }
 }

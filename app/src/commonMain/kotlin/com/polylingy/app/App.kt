@@ -1,5 +1,8 @@
 package com.polylingy.app
 
+import com.polylingy.app.account.LocalAccount
+import com.polylingy.app.account.SyncNotice
+import com.polylingy.app.account.LocalNow
 import com.polylingy.app.ui.LocalCourseSheet
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
@@ -15,6 +18,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.polylingy.app.library.LibraryScreen
+import com.polylingy.app.library.LibraryViewModel
 import com.polylingy.app.settings.SettingsScreen
 import com.polylingy.app.settings.SettingsViewModel
 import com.polylingy.app.course.CourseScreen
@@ -23,8 +28,6 @@ import com.polylingy.app.course.TopicScreen
 import com.polylingy.app.course.UnitScreen
 import com.polylingy.app.courses.CourseListScreen
 import com.polylingy.app.courses.CourseListViewModel
-import com.polylingy.app.edit.EditorScreen
-import com.polylingy.app.edit.EditorViewModel
 import com.polylingy.app.study.StudyScreen
 import com.polylingy.app.study.StudyViewModel
 import com.polylingy.app.study.AdminScreen
@@ -34,10 +37,10 @@ import com.polylingy.app.ui.LocalBuildNote
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.polylingy.content.compose.CourseContent
 import com.polylingy.content.compose.PlayerDock
-import com.polylingy.core.content.CoursePart
 import com.polylingy.app.stats.StatisticsScreen
 import com.polylingy.app.study.PracticeScreen
 import com.polylingy.app.study.PracticeViewModel
@@ -54,6 +57,10 @@ internal object CourseListRoute
 /** Extra practice in a course, a unit ([unitId]) or a topic ([topicId]); apart from the plan. */
 @Serializable
 internal data class PracticeRoute(val courseId: String, val unitId: String? = null, val topicId: String? = null)
+
+/** The library of courses on the server, next to the course list. */
+@Serializable
+internal object LibraryRoute
 
 /** The statistics tab, next to the course list. */
 @Serializable
@@ -89,16 +96,9 @@ internal data class TheoryRoute(
 @Serializable
 internal data class StudyRoute(val courseId: String, val unitId: String? = null, val topicId: String? = null)
 
-/**
- * The editor of a unit ([unit] true) or a topic. [unitId] — the unit edited, or the unit of the topic (null — a new
- * unit, or a topic of a flat course); [topicId] null — a new topic.
- */
-@Serializable
-internal data class EditorRoute(val courseId: String, val unit: Boolean, val unitId: String? = null, val topicId: String? = null)
-
 /** A unit's theory and all its exercises on one page, for reviewing a course; nothing is recorded. */
 @Serializable
-internal data class AdminRoute(val courseId: String, val unitId: String, val topicId: String? = null)
+internal data class AdminRoute(val courseId: String, val unitId: String? = null, val topicId: String? = null)
 
 /** The study settings of a course. */
 @Serializable
@@ -108,6 +108,12 @@ internal data class SettingsRoute(val courseId: String)
 class Navigator internal constructor(private val nav: NavHostController) {
     fun courses() {
         nav.popBackStack(CourseListRoute, inclusive = false)
+    }
+
+    /** The Library tab; from it, My Courses goes back to the list. */
+    fun library() {
+        log.info { "Opens the library" }
+        nav.navigate(LibraryRoute) { launchSingleTop = true }
     }
 
     /** The statistics tab; from it, Courses goes back to the list. */
@@ -156,15 +162,7 @@ class Navigator internal constructor(private val nav: NavHostController) {
         study(courseId, unitId, topicId)
     }
 
-    /** The editor of a unit or topic; a null id there is a new one. */
-    fun edit(courseId: Uuid, part: CoursePart) = go(
-        when (part) {
-            is CoursePart.Unit -> EditorRoute(courseId.toString(), unit = true, unitId = part.unitId?.toString())
-            is CoursePart.Topic -> EditorRoute(courseId.toString(), unit = false, unitId = part.unitId?.toString(), topicId = part.topicId?.toString())
-        },
-    )
-
-    fun admin(courseId: Uuid, unitId: Uuid, topicId: Uuid? = null) = go(AdminRoute(courseId.toString(), unitId.toString(), topicId?.toString()))
+    fun admin(courseId: Uuid, unitId: Uuid? = null, topicId: Uuid? = null) = go(AdminRoute(courseId.toString(), unitId?.toString(), topicId?.toString()))
 
     fun settings(courseId: Uuid) = go(SettingsRoute(courseId.toString()))
 
@@ -181,7 +179,7 @@ class Navigator internal constructor(private val nav: NavHostController) {
 @Composable
 fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs: (() -> Unit)? = null, buildNote: String? = null) {
     AppTheme(text) {
-      CompositionLocalProvider(LocalBuildNote provides buildNote) {
+      CompositionLocalProvider(LocalBuildNote provides buildNote, LocalAccount provides container.accountController, LocalNow provides { container.clock.now().instant }) {
         val error by ErrorReport.latest.collectAsState()
         error?.let { ErrorDialog(it.message, it.count, onOpenLogs, onDismiss = ErrorReport::dismiss) }
         val nav = rememberNavController()
@@ -193,14 +191,18 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
             composable<CourseListRoute> {
                 CourseListScreen(
                     viewModel = viewModel {
-                        CourseListViewModel(container.library, container.courseService, container.storage.courses, container.study, container.storage::brokenCourses, container.statistics::streak)
+                        CourseListViewModel(container.catalog, container.storage.courses, container.study, container.storage::brokenCourses, container.statistics::streak)
                     },
-                    files = container.files,
                     today = container.clock.now().localDate,
                     onOpen = go::course,
                     onSettings = go::settings,
+                    onAdmin = { go.admin(it) },
                     onStatistics = go::statistics,
+                    onLibrary = go::library,
                 )
+            }
+            composable<LibraryRoute> {
+                LibraryScreen(viewModel { LibraryViewModel(container.catalog) }, streak = container.statistics.streak(), onCourses = go::courses, onStatistics = go::statistics)
             }
             composable<StatisticsRoute> {
                 StatisticsScreen(viewModel { StatisticsViewModel(container.statistics, container.storage.courses) }, go)
@@ -208,18 +210,18 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
             composable<CourseRoute> { entry ->
                 val route = entry.toRoute<CourseRoute>()
                 val id = Uuid.parse(route.courseId)
-                CourseScreen(viewModel { CourseViewModel(container.study, container.courseService, id) }, container.clock, go)
+                CourseScreen(viewModel { CourseViewModel(container.study, id) }, container.clock, go)
             }
             composable<UnitRoute> { entry ->
                 val route = entry.toRoute<UnitRoute>()
                 val id = Uuid.parse(route.courseId)
                 val unitId = Uuid.parse(route.unitId)
-                UnitScreen(viewModel { CourseViewModel(container.study, container.courseService, id, scope = unitId) }, unitId, container.clock, go)
+                UnitScreen(viewModel { CourseViewModel(container.study, id, scope = unitId) }, unitId, container.clock, go)
             }
             composable<TopicRoute> { entry ->
                 val route = entry.toRoute<TopicRoute>()
                 val id = Uuid.parse(route.courseId)
-                TopicScreen(viewModel { CourseViewModel(container.study, container.courseService, id) }, Uuid.parse(route.topicId), container.clock, go)
+                TopicScreen(viewModel { CourseViewModel(container.study, id) }, Uuid.parse(route.topicId), container.clock, go)
             }
             composable<TheoryRoute> { entry ->
                 val route = entry.toRoute<TheoryRoute>()
@@ -238,20 +240,7 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
                 val route = entry.toRoute<AdminRoute>()
                 val course = container.storage.courses.get(Uuid.parse(route.courseId))
                 if (course != null) CourseLooked(container, course.id) {
-                    AdminScreen(course, Uuid.parse(route.unitId), route.topicId?.let(Uuid::parse), container.study, container.images(course.id), go)
-                }
-            }
-            composable<EditorRoute> { entry ->
-                val route = entry.toRoute<EditorRoute>()
-                val courseId = Uuid.parse(route.courseId)
-                val unitId = route.unitId?.let(Uuid::parse)
-                val part = if (route.unit) CoursePart.Unit(unitId) else CoursePart.Topic(unitId, route.topicId?.let(Uuid::parse))
-                CourseLooked(container, courseId) {
-                    EditorScreen(
-                        viewModel = viewModel { EditorViewModel(container.courseService, container.study, container.storage.courses, courseId, part) },
-                        images = container.images(courseId),
-                        go = go,
-                    )
+                    AdminScreen(course, route.unitId?.let(Uuid::parse), route.topicId?.let(Uuid::parse), container.study, container.images(course.id), go)
                 }
             }
             composable<SettingsRoute> { entry ->
@@ -287,6 +276,7 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
                 }
             }
         }
+        SyncNotice(container.accountController, Modifier.align(Alignment.BottomCenter))
         }
         PlayerDock(container.nowPlaying, container.dockTitle)
         }

@@ -13,9 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.polylingy.app.App
 import com.polylingy.app.AppContainer
-import com.polylingy.app.CourseFiles
 import com.polylingy.app.MovableClock
-import com.polylingy.app.PickedFile
 import com.polylingy.app.testContainer
 import com.polylingy.client.CourseSource
 import com.polylingy.client.DesktopStorage
@@ -25,25 +23,11 @@ import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 
-/** File dialogs replaced by a fixed answer; remembers what the app tried to save. */
-class FakeFiles(var toOpen: PickedFile? = null) : CourseFiles {
-    var saved: Pair<String, ByteArray>? = null
-    override fun open() = toOpen
-    override fun save(suggestedName: String, bytes: ByteArray): Boolean {
-        saved = suggestedName to bytes
-        return true
-    }
-
-    fun open(name: String, json: String) {
-        toOpen = PickedFile(name, json.toByteArray())
-    }
-}
-
 fun AppContainer.seedSample() = library.seedSample(sampleCourse())
 
 fun AppContainer.seedCourse(json: String) = library.import(CourseSource("seed.json", json)).course
 
-class AppHarness(val test: ComposeUiTest, val container: AppContainer, val clock: MovableClock, val files: FakeFiles)
+class AppHarness(val test: ComposeUiTest, val container: AppContainer, val clock: MovableClock)
 
 /**
  * Runs the real [App] headless in a window-sized scene, on an in-memory database with a
@@ -55,16 +39,18 @@ fun appTest(
     width: Int = 832,
     height: Int = 720,
     buildNote: String? = null,
+    accountApi: com.polylingy.client.AccountApi = com.polylingy.client.NoAccountApi,
+    serverFor: (String) -> com.polylingy.core.sync.SyncServer = { throw com.polylingy.client.AccountException(true, "The server address isn't set") },
+    catalogApi: com.polylingy.client.CatalogApi = com.polylingy.client.NoCatalogApi,
     block: AppHarness.() -> Unit,
 ) =
     runDesktopComposeUiTest(width = width, height = height) {
         val clock = MovableClock()
-        val files = FakeFiles()
         storage().use { storage ->
-            val container = testContainer(clock, files, storage)
+            val container = testContainer(clock, storage, accountApi, serverFor, catalogApi)
             seed(container)
             setContent { App(container, com.polylingy.app.DesktopText, buildNote = buildNote) }
-            AppHarness(this, container, clock, files).block()
+            AppHarness(this, container, clock).block()
         }
     }
 

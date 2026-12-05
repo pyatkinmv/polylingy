@@ -94,7 +94,7 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, go: Navigator) {
     LaunchedEffect(Unit) { viewModel.refresh() }
     val stats = state.stats
     Column(Modifier.fillMaxSize()) {
-        AppTabs(AppTab.STATISTICS, stats.streak, onCourses = go::courses, onStatistics = {})
+        AppTabs(AppTab.STATISTICS, stats.streak, onCourses = go::courses, onStatistics = {}, onLibrary = go::library)
         val scroll = rememberScrollState()
         ScrollBox(scroll) { Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 1120.dp).fillMaxWidth().padding(horizontal = 32.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

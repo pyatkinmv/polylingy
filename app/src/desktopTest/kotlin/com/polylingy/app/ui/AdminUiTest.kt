@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 
 // The admin page of a unit: all its theory and all its exercises on one page, checked without recording; see docs/testing.md.
 class AdminUiTest {
-    private val course = """{ "formatVersion": 1, "name": "Grammar in Use",
+    private val course = """{ "name": "Grammar in Use",
         "units": [
           { "title": "Present continuous", "subtitle": "I am doing",
             "theory": { "format": "blocks", "blocks": [
@@ -60,5 +60,29 @@ class AdminUiTest {
         assertTrue(test.onAllNodesWithText("is singing", substring = true).fetchSemanticsNodes().isNotEmpty(), "the key of the gaps is shown")
         screenshot("admin-key")
         assertEquals(0, container.storage.journal.all().size)
+    }
+
+    @Test fun theMenuOfACourseOpensItsWholeAdminPage() = appTest(seed, height = 1400) {
+        menu("Admin")
+        // both units, their theory and every exercise, one under another
+        text("Present continuous").assertIsDisplayed()
+        text("Happening now").assertIsDisplayed()
+        text("Things happening now").assertIsDisplayed()
+        text("Present simple").assertIsDisplayed()
+        text("Habits").assertIsDisplayed()
+        screenshot("admin-course")
+        // the same page as an answer-checking place: nothing is recorded
+        test.onAllNodesWithText("Check")[0].assertIsDisplayed()
+        assertEquals(0, container.storage.journal.all().size)
+    }
+
+    @Test fun theCoursePageHasAnAdminButtonAndAFlatCourseListsItsTopics() = appTest(
+        seed = { it.seedCourse("""{ "name": "Flat", "topics": [ { "title": "Greetings", "exercises": [ { "type": "gaps", "items": [ { "text": "{{Hola}}" } ] } ] } ] }""") },
+        height = 900,
+    ) {
+        click("Flat")
+        click("Admin")
+        text("Greetings").assertIsDisplayed()
+        text("Check").assertIsDisplayed()
     }
 }

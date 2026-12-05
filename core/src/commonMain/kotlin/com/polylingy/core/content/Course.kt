@@ -9,9 +9,6 @@ import kotlinx.serialization.Transient
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-/** The course file format this app reads and writes; see docs/content-format.md, section 9. */
-const val FORMAT_VERSION = 13
-
 /** At most this many extra keys, each at most this long (docs/content-format.md). */
 const val MAX_EXTRA_KEYS = 12
 const val MAX_EXTRA_KEY_LENGTH = 8
@@ -22,7 +19,6 @@ const val MAX_EXTRA_KEY_LENGTH = 8
  */
 @Serializable
 data class Course(
-    @EncodeDefault val formatVersion: Int = FORMAT_VERSION,
     val id: Uuid,
     val name: String,
     val description: Inline? = null,
@@ -49,13 +45,12 @@ data class Course(
     val units: List<CourseUnit> = emptyList(),
     val topics: List<Topic> = emptyList(),
     /**
-     * The document as read, for a course of a newer format: it holds content this app can't write,
-     * so it is saved from this text, and the course can be studied but not exported.
+     * The first version of the app that can read this course: the version of the app that checked it when it was saved. It is not in the
+     * course file but beside it (a column of the course table, later of the server's), and it tells which of [CourseMigrations] a stored
+     * document still needs. Null for a course not stored yet.
      */
-    @Transient val sourceJson: String? = null,
+    @Transient val minAppVersion: AppVersion? = null,
 ) {
-    val studyOnly: Boolean get() = formatVersion > FORMAT_VERSION
-
     /** Topics in course order: unit by unit, or the course's own topics. */
     val allTopics: List<Topic> get() = units.flatMap { it.topics } + topics
 }

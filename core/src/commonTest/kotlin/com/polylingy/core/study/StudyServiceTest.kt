@@ -39,12 +39,12 @@ class StudyServiceTest {
     /** Two units: the first with theory and two topics (the second with two exercises), the second with one topic. */
     /** [rules] go into the course object; by default there is no daily limit, so every new topic is on offer. */
     private fun twoUnits(rules: String = """, "rules": { "picker": { "type": "conveyor" } }""") = CourseJson.read(
-        """{ "formatVersion": 1, "name": "Course" $rules,
+        """{ "name": "Course" $rules,
             "units": [
               { "title": "U1", "theory": { "format": "blocks", "blocks": [ { "type": "text", "text": "Theory" } ] },
                 "topics": [ { "title": "1.1", "exercises": [ ${gaps("a")} ] },
-                            { "title": "1.2", "exercises": [ ${gaps("b")}, ${gaps("c")}, { "type": "dictation" } ] } ] },
-              { "title": "U2", "topics": [ { "title": "2.1", "exercises": [ ${gaps("d")} ] } ] } ] }""".replace("formatVersion\": 1", "formatVersion\": 14"),
+                            { "title": "1.2", "exercises": [ ${gaps("b")}, ${gaps("c")} ] } ] },
+              { "title": "U2", "topics": [ { "title": "2.1", "exercises": [ ${gaps("d")} ] } ] } ] }""",
         clock.now().instant,
     ).course
 
@@ -78,7 +78,7 @@ class StudyServiceTest {
 
     /** A flat course of [n] one-blank topics; [extra] goes into the course object, e.g. settings. */
     private fun flat(n: Int, extra: String = """, "rules": { "picker": { "type": "conveyor" } }""") = CourseJson.read(
-        """{ "formatVersion": 1, "name": "Flat" $extra,
+        """{ "name": "Flat" $extra,
             "topics": [ ${(1..n).joinToString(",") { """{ "title": "T$it", "exercises": [ ${gaps("a$it")} ] }""" }} ] }""",
         clock.now().instant,
     ).course
@@ -133,7 +133,7 @@ class StudyServiceTest {
     }
 
     @Test fun theDailyLimitCountsNewTopicsBegunToday() {
-        val (study, course) = service(flat(5, """, "settings": { "newPerDay": 2 }"""))
+        val (study, course) = service(flat(5, """, "rules": { "picker": { "type": "conveyor", "newPerDay": 2 } }"""))
         assertEquals(2, study.progress(course.id)!!.counts.newToday)
         study.answerTopic(course, 0, right = true)
         assertEquals(1, study.progress(course.id)!!.counts.newToday, "one begun, still learning")
@@ -151,7 +151,7 @@ class StudyServiceTest {
     }
 
     @Test fun withTheLimitTakenAndNothingToReviewTheDayIsDone() {
-        val (study, course) = service(flat(3, """, "settings": { "newPerDay": 1 }"""))
+        val (study, course) = service(flat(3, """, "rules": { "picker": { "type": "conveyor", "newPerDay": 1 } }"""))
         repeat(3) { study.answerTopic(course, 0, right = true) }
         val counts = study.progress(course.id)!!.counts
         assertEquals(2, counts.new)
@@ -231,16 +231,10 @@ class StudyServiceTest {
         assertEquals(single.exercises[0].id, study.practise(course.id, single.id, lastExercise = single.exercises[0].id)!!.exercise.id)
     }
 
-    @Test fun exercisesOfANewerFormatAreNeverShown() {
-        val (study, course) = service(twoUnits())
-        val topic = course.units[0].topics[1]
-        repeat(30) { assertIs<Exercise.Gaps>(study.practise(course.id, topic.id)!!.exercise) }
-    }
-
     @Test fun typosCountOnlyWhenTheCourseForgivesThem() {
         for ((allow, expected) in listOf(true to ItemResult.TYPO, false to ItemResult.WRONG)) {
             val course = CourseJson.read(
-                """{ "formatVersion": 1, "name": "T", "settings": { "allowTypos": $allow },
+                """{ "name": "T", "rules": { "grading": { "type": "all-correct", "typos": $allow } },
                     "topics": [ { "title": "A", "exercises": [ ${gaps("working")} ] } ] }""",
                 clock.now().instant,
             ).course
@@ -264,7 +258,7 @@ class StudyServiceTest {
 
     @Test fun aFlatCourseWithTheRandomPicker() {
         val course = CourseJson.read(
-            """{ "formatVersion": 1, "name": "Flat", "rules": { "picker": { "type": "random" } },
+            """{ "name": "Flat", "rules": { "picker": { "type": "shuffle" } },
                 "topics": [ { "title": "A", "exercises": [ ${gaps("a")} ] }, { "title": "B", "exercises": [ ${gaps("b")} ] },
                             { "title": "C", "exercises": [ ${gaps("c")} ] } ] }""",
             clock.now().instant,
@@ -278,7 +272,7 @@ class StudyServiceTest {
 
     @Test fun missedFirstBringsAMissBackInTheNextRoundNeverInTheSameOne() {
         val course = CourseJson.read(
-            """{ "formatVersion": 1, "name": "Course", "topics": [ { "title": "T", "exercises": [ ${gaps("a")}, ${gaps("b")}, ${gaps("c")}, ${gaps("d")} ] } ] }""",
+            """{ "name": "Course", "topics": [ { "title": "T", "exercises": [ ${gaps("a")}, ${gaps("b")}, ${gaps("c")}, ${gaps("d")} ] } ] }""",
             clock.now().instant,
         ).course
         val (study, _) = service(course)

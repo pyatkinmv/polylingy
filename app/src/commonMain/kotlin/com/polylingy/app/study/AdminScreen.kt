@@ -53,6 +53,8 @@ import com.polylingy.content.emptyResponse
 import com.polylingy.content.isComplete
 import com.polylingy.content.solvedResponse
 import com.polylingy.core.content.Course
+import com.polylingy.core.content.CourseUnit
+import com.polylingy.core.content.Topic
 import com.polylingy.core.study.StudyService
 import kotlin.uuid.Uuid
 
@@ -68,11 +70,17 @@ import kotlin.uuid.Uuid
  * exercise id, so the page looks the same each time it is opened.
  */
 @Composable
-fun AdminScreen(course: Course, unitId: Uuid, topicId: Uuid?, study: StudyService, images: ImageLoader, go: Navigator) {
-    val index = course.units.indexOfFirst { it.id == unitId }
-    val unit = course.units.getOrNull(index) ?: return
-    val single = topicId?.let { id -> unit.topics.firstOrNull { it.id == id } }
-    val topics = if (topicId == null) unit.topics else listOfNotNull(single)
+fun AdminScreen(course: Course, unitId: Uuid?, topicId: Uuid?, study: StudyService, images: ImageLoader, go: Navigator) {
+    // One unit (or one topic of it), or with no unit the whole course: every unit one under another, or the topics of a course without units.
+    val index = unitId?.let { id -> course.units.indexOfFirst { it.id == id } } ?: -1
+    val unit = course.units.getOrNull(index)
+    if (unitId != null && unit == null) return
+    val single = if (unit == null) null else topicId?.let { id -> unit.topics.firstOrNull { it.id == id } }
+    val sections = when {
+        unit != null -> listOf(AdminSection(index, unit, if (topicId == null) unit.topics else listOfNotNull(single)))
+        course.units.isNotEmpty() -> course.units.mapIndexed { i, u -> AdminSection(i, u, u.topics) }
+        else -> listOf(AdminSection(null, null, course.topics))
+    }
     val links = remember(course) { CourseLinks(course) }
     var showKey by remember { mutableStateOf(false) }
     var highlight by remember { mutableStateOf<Uuid?>(null) }
@@ -81,17 +89,99 @@ fun AdminScreen(course: Course, unitId: Uuid, topicId: Uuid?, study: StudyServic
     val checked = remember(unitId, topicId) { mutableStateMapOf<Uuid, List<ItemCheck>>() }
     val onLink: (Block.Link) -> Unit = { link ->
         links.target(link)?.let { target ->
-            if (target.unitId == unitId) highlight = target.section.also { if (it == highlight) highlight = null }
+            if (unitId == null || target.unitId == unitId) highlight = target.section.also { if (it == highlight) highlight = null }
             else go.theory(course.id, target.unitId, target.section, back = true)
+        }
+    }
+
+    fun androidx.compose.foundation.lazy.LazyListScope.unitItems(sec: AdminSection) {
+        if (unit == null && sec.unit != null) item {
+            PageItem {
+                HorizontalDivider(color = Look.Line)
+                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Kicker("Unit ${(sec.number ?: 0) + 1}")
+                    Text(sec.unit.title, style = MaterialTheme.typography.headlineSmall)
+                    sec.unit.subtitle?.let { InlineText(it, style = MaterialTheme.typography.bodyLarge.copy(color = Look.Muted)) }
+                }
+            }
+        }
+        if (single == null) sec.unit?.theory?.let { theory ->
+            item { PageItem { ContentView(theory, Modifier.padding(top = 8.dp), onLink = onLink, highlight = highlight) } }
+        }
+        sec.topics.forEach { topic ->
+            item {
+                PageItem {
+                    if (single == null) {
+                        HorizontalDivider(color = Look.Line)
+                        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Kicker("Topic ${sec.topics.indexOf(topic) + 1} · ${topic.exercises.size} ${if (topic.exercises.size == 1) "exercise" else "exercises"}")
+                            Text(topic.title, style = MaterialTheme.typography.headlineSmall)
+                        }
+                    }
+                    // On the page of one topic its theory is shown once, here; on a whole unit it follows every checked exercise.
+                    if (single != null) topic.explanation?.let { ExplanationView(it, onLink, title = topic.title) }
+                }
+            }
+            itemsIndexed(topic.exercises, key = { _, exercise -> exercise.id.toString() }) { e, exercise ->
+                PageItem {
+                    if (exercise is Exercise.Unknown) {
+                        Text("Exercise ${e + 1}: needs a newer version of Polylingy.", color = Look.Muted)
+                        return@PageItem
+                    }
+                    val key = remember(exercise.id) { exercise.solvedResponse() }
+                    val response = if (showKey) key else responses[exercise.id] ?: exercise.emptyResponse()
+                    val checks = if (showKey) study.preview(course.id, exercise, key) else checked[exercise.id]
+                    val complete = exercise.isComplete(response)
+                    Column(
+                        Modifier.fillMaxWidth().background(Look.Card, RoundedCornerShape(12.dp)).border(1.dp, Look.Line, RoundedCornerShape(12.dp)).padding(20.dp)
+                            // Enter checks the exercise the keyboard is in; there are many on the page, so it needs a click inside the card first.
+                            .onEnter {
+                                if (!showKey && checked[exercise.id] == null && complete) {
+                                    checked[exercise.id] = study.preview(course.id, exercise, response)
+                                    true
+                                } else false
+                            },
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text("Exercise ${e + 1} · ${exercise::class.simpleName?.lowercase()}", fontSize = 12.sp, color = Look.Faint)
+                        ExerciseView(
+                            exercise = exercise,
+                            response = response,
+                            checks = checks,
+                            onChange = { if (!showKey && checked[exercise.id] == null) responses[exercise.id] = it },
+                            onSubmit = {
+                                if (!showKey && complete) checked[exercise.id] = study.preview(course.id, exercise, response)
+                            },
+                            onLink = onLink,
+                            seed = exercise.id.hashCode(),
+                        )
+                        // The topic's explanation follows the exercise's own one, as in the lessons (a single topic shows it once, above).
+                        val explanation = topic.explanation
+                        if (single == null && checks != null && explanation != null) ExplanationView(explanation, onLink, title = topic.title)
+                        if (!showKey) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (checked[exercise.id] == null) {
+                                Button(
+                                    onClick = { checked[exercise.id] = study.preview(course.id, exercise, response) },
+                                    enabled = complete,
+                                    colors = Look.buttonColors(),
+                                    shape = RoundedCornerShape(8.dp),
+                                ) { Text("Check") }
+                            } else {
+                                OutlinedButton(onClick = { checked.remove(exercise.id); responses.remove(exercise.id) }, shape = RoundedCornerShape(8.dp)) { Text("Again") }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(
             buildList {
-                add("Courses" to go::courses)
-                add(course.name to { go.backToCourse(course.id) })
-                add("Unit ${index + 1}" to { go.backToUnit(course.id, unit.id) })
+                add("My Courses" to go::courses)
+                if (unit != null) add(course.name to { go.backToCourse(course.id) }) else add(course.name to { go.back() })
+                if (unit != null) add("Unit ${index + 1}" to { go.backToUnit(course.id, unit.id) })
                 if (single != null) add(single.title to { go.back() })
                 add("Admin" to null)
             },
@@ -109,87 +199,26 @@ fun AdminScreen(course: Course, unitId: Uuid, topicId: Uuid?, study: StudyServic
                         Spacer(Modifier.height(28.dp))
                         PageItem {
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Kicker(if (single != null) "Admin · Unit ${index + 1} · Topic ${unit.topics.indexOf(single) + 1} · ${single.exercises.size} ${if (single.exercises.size == 1) "exercise" else "exercises"}" else "Admin · Unit ${index + 1}")
-                                Text(single?.title ?: unit.title, style = MaterialTheme.typography.headlineMedium)
-                                if (single == null) unit.subtitle?.let { InlineText(it, style = MaterialTheme.typography.bodyLarge.copy(color = Look.Muted)) }
-                                Text(
-                                    if (single != null) "The theory and every exercise of the topic on one page. Answers are checked but not recorded: no progress changes."
-                                    else "Everything of the unit on one page. Answers are checked but not recorded: no progress changes.",
-                                    color = Look.Faint,
-                                    fontSize = 13.sp,
-                                )
-                            }
-                        }
-                    }
-                    if (single == null) unit.theory?.let { theory ->
-                        item { PageItem { ContentView(theory, Modifier.padding(top = 8.dp), onLink = onLink, highlight = highlight) } }
-                    }
-                    topics.forEach { topic ->
-                        item {
-                            PageItem {
-                                if (single == null) {
-                                    HorizontalDivider(color = Look.Line)
-                                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Kicker("Topic ${unit.topics.indexOf(topic) + 1} · ${topic.exercises.size} ${if (topic.exercises.size == 1) "exercise" else "exercises"}")
-                                        Text(topic.title, style = MaterialTheme.typography.headlineSmall)
-                                    }
-                                }
-                                // On the page of one topic its theory is shown once, here; on a whole unit it follows every checked exercise.
-                                if (single != null) topic.explanation?.let { ExplanationView(it, onLink, title = topic.title) }
-                            }
-                        }
-                        itemsIndexed(topic.exercises, key = { _, exercise -> exercise.id.toString() }) { e, exercise ->
-                            PageItem {
-                                if (exercise is Exercise.Unknown) {
-                                    Text("Exercise ${e + 1}: needs a newer version of Polylingy.", color = Look.Muted)
-                                    return@PageItem
-                                }
-                                val key = remember(exercise.id) { exercise.solvedResponse() }
-                                val response = if (showKey) key else responses[exercise.id] ?: exercise.emptyResponse()
-                                val checks = if (showKey) study.preview(course.id, exercise, key) else checked[exercise.id]
-                                val complete = exercise.isComplete(response)
-                                Column(
-                                    Modifier.fillMaxWidth().background(Look.Card, RoundedCornerShape(12.dp)).border(1.dp, Look.Line, RoundedCornerShape(12.dp)).padding(20.dp)
-                                        // Enter checks the exercise the keyboard is in; there are many on the page, so it needs a click inside the card first.
-                                        .onEnter {
-                                            if (!showKey && checked[exercise.id] == null && complete) {
-                                                checked[exercise.id] = study.preview(course.id, exercise, response)
-                                                true
-                                            } else false
-                                        },
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    Text("Exercise ${e + 1} · ${exercise::class.simpleName?.lowercase()}", fontSize = 12.sp, color = Look.Faint)
-                                    ExerciseView(
-                                        exercise = exercise,
-                                        response = response,
-                                        checks = checks,
-                                        onChange = { if (!showKey && checked[exercise.id] == null) responses[exercise.id] = it },
-                                        onSubmit = {
-                                            if (!showKey && complete) checked[exercise.id] = study.preview(course.id, exercise, response)
-                                        },
-                                        onLink = onLink,
-                                        seed = exercise.id.hashCode(),
+                                if (unit == null) {
+                                    Kicker("Admin · Course")
+                                    Text(course.name, style = MaterialTheme.typography.headlineMedium)
+                                    course.description?.let { InlineText(it, style = MaterialTheme.typography.bodyLarge.copy(color = Look.Muted)) }
+                                    Text("The whole course on one page: the theory and every exercise of every unit. Answers are checked but not recorded: no progress changes.", color = Look.Faint, fontSize = 13.sp)
+                                } else {
+                                    Kicker(if (single != null) "Admin · Unit ${index + 1} · Topic ${unit.topics.indexOf(single) + 1} · ${single.exercises.size} ${if (single.exercises.size == 1) "exercise" else "exercises"}" else "Admin · Unit ${index + 1}")
+                                    Text(single?.title ?: unit.title, style = MaterialTheme.typography.headlineMedium)
+                                    if (single == null) unit.subtitle?.let { InlineText(it, style = MaterialTheme.typography.bodyLarge.copy(color = Look.Muted)) }
+                                    Text(
+                                        if (single != null) "The theory and every exercise of the topic on one page. Answers are checked but not recorded: no progress changes."
+                                        else "Everything of the unit on one page. Answers are checked but not recorded: no progress changes.",
+                                        color = Look.Faint,
+                                        fontSize = 13.sp,
                                     )
-                                    // The topic's explanation follows the exercise's own one, as in the lessons (a single topic shows it once, above).
-                                    val explanation = topic.explanation
-                                    if (single == null && checks != null && explanation != null) ExplanationView(explanation, onLink, title = topic.title)
-                                    if (!showKey) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        if (checked[exercise.id] == null) {
-                                            Button(
-                                                onClick = { checked[exercise.id] = study.preview(course.id, exercise, response) },
-                                                enabled = complete,
-                                                colors = Look.buttonColors(),
-                                                shape = RoundedCornerShape(8.dp),
-                                            ) { Text("Check") }
-                                        } else {
-                                            OutlinedButton(onClick = { checked.remove(exercise.id); responses.remove(exercise.id) }, shape = RoundedCornerShape(8.dp)) { Text("Again") }
-                                        }
-                                    }
                                 }
                             }
                         }
                     }
+                    sections.forEach { sec -> unitItems(sec) }
                     item { Spacer(Modifier.height(28.dp)) }
                 }
             }
@@ -197,3 +226,6 @@ fun AdminScreen(course: Course, unitId: Uuid, topicId: Uuid?, study: StudyServic
         }
     }
 }
+
+/** What of a course one admin page shows from one place: a unit with the topics shown (its [number] counts from 0), or the topics of a course without units. */
+private class AdminSection(val number: Int?, val unit: CourseUnit?, val topics: List<Topic>)

@@ -30,6 +30,7 @@ internal fun course(name: String = "c", createdAt: Instant = Instant.fromEpochSe
     name = name,
     createdAt = createdAt,
     updatedAt = createdAt,
+    minAppVersion = com.polylingy.core.content.AppVersion(0, 8, 11),
     topics = listOf(Topic(Uuid.random(), "t", exercises = listOf(Exercise.Gaps(Uuid.random(), items = listOf(Exercise.GapItem(Inline("{{x}}"))))))),
 )
 
@@ -89,15 +90,12 @@ class LocalStorageTest {
         assertNull(storage.courses.get(c.id))
     }
 
-    @Test fun aStudyOnlyCourseIsStoredAsItCame() {
-        val text = """{ "formatVersion": 14, "name": "Future", "level": "C1",
-            "topics": [ { "title": "T", "exercises": [ { "type": "dictation", "audio": "a.mp3" } ] } ] }"""
-        val c = CourseJson.read(text, Instant.fromEpochSeconds(0)).course
+    @Test fun theStampOfACourseIsStoredWithIt() {
+        val c = course().copy(minAppVersion = com.polylingy.core.content.AppVersion(0, 8, 11))
         storage.courses.save(c)
-        val back = storage.courses.get(c.id)!!
-        assertTrue(back.studyOnly)
-        assertEquals(c.ids(), back.ids())
-        assertTrue("dictation" in back.sourceJson!!)
+        assertEquals(com.polylingy.core.content.AppVersion(0, 8, 11), storage.courses.get(c.id)!!.minAppVersion)
+        storage.courses.save(c.copy(minAppVersion = null))
+        assertEquals(com.polylingy.core.content.AppVersion.ZERO, storage.courses.get(c.id)!!.minAppVersion, "an unstamped course reads as the oldest")
     }
 
     private fun Course.ids() = listOf(id) + topics.map { it.id } + topics.flatMap { t -> t.exercises.map { it.id } }
@@ -132,6 +130,10 @@ class LocalStorageTest {
         java.sql.DriverManager.getConnection("jdbc:sqlite:${tempDir.resolve("polylingy.db")}").use { connection ->
             connection.createStatement().use {
                 it.executeUpdate("DROP TABLE course_settings")
+                // what later schemas added is not in a database of schema 1 (the migrations add it again)
+                it.executeUpdate("ALTER TABLE journal_event DROP COLUMN sent")
+                it.executeUpdate("DROP TABLE held_event")
+                it.executeUpdate("DROP TABLE my_course")
                 it.executeUpdate("ALTER TABLE course_document RENAME COLUMN course_version TO revision") // as a database of schema 1 has it
                 it.executeUpdate("PRAGMA user_version = 1")
             }

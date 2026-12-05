@@ -8,12 +8,17 @@ import com.polylingy.content.Problem
 import com.polylingy.core.PolylingyJson
 import com.polylingy.core.content.Course
 import com.polylingy.core.content.CourseFormatException
+import com.polylingy.core.content.AppVersion
 import com.polylingy.core.content.CourseJson
 import com.polylingy.core.content.RulesSpec
 import com.polylingy.core.journal.EventEnvelope
 import com.polylingy.core.ports.CourseRepository
 import com.polylingy.core.ports.CourseSettingsRepository
-import com.polylingy.core.ports.EventLog
+import com.polylingy.core.sync.MyCourseEntry
+import com.polylingy.core.sync.MyCoursesStore
+import com.polylingy.core.sync.RawEvent
+import com.polylingy.core.sync.SyncJournal
+import com.polylingy.core.sync.SyncState
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -30,7 +35,24 @@ class LocalStorage(private val driver: SqlDriver) : AutoCloseable {
     private val courseRepository = SqlCourseRepository(db)
     val courses: CourseRepository = courseRepository
     val courseSettings: CourseSettingsRepository = SqlCourseSettings(db)
-    val journal: EventLog = SqlEventLog(db)
+    val journal: SyncJournal = SqlEventLog(db)
+
+    /** Where this device got to in the server's journal, and the learner's list of courses (sync, docs/server-and-sync.md). */
+    val syncState: SyncState = SqlSyncState(db)
+    val myCourses: MyCoursesStore = SqlMyCourses(db)
+
+    /**
+     * Forgets everything that ties this device to an account (signing in as another person): the place in the server's journal is lost,
+     * every event counts as not yet sent, held events and the list of courses go. Journal events and courses stay: they are the learner's.
+     */
+    fun forgetAccount() {
+        db.transaction {
+            db.settingQueries.deleteByKey(SqlSyncState.CURSOR)
+            db.journalEventQueries.markAllUnsent()
+            db.heldEventQueries.deleteAll()
+            db.myCourseQueries.deleteAll()
+        }
+    }
 
     /** Stored courses this version can't read; [courses] leaves them out. Removing one goes through [courses] as usual. */
     fun brokenCourses(): List<BrokenCourse> = courseRepository.broken()
@@ -45,6 +67,8 @@ class LocalStorage(private val driver: SqlDriver) : AutoCloseable {
     fun setting(key: String): String? = db.settingQueries.selectValue(key).executeAsOneOrNull()
 
     fun saveSetting(key: String, value: String) = db.settingQueries.upsert(key, value)
+
+    fun clearSetting(key: String) { db.settingQueries.deleteByKey(key) }
 
     override fun close() = driver.close()
 
@@ -69,7 +93,7 @@ internal class SqlCourseRepository(private val db: PolylingyDb) : CourseReposito
     /** Every course that reads; the others are logged and left out, see [broken]. */
     @Synchronized override fun all(): List<Course> = db.courseDocumentQueries.selectAll().executeAsList().mapNotNull { row ->
         try {
-            decoded[row.id] ?: decode(row.body).also { decoded[row.id] = it }
+            decoded[row.id] ?: decode(row.body, row.min_app_version).also { decoded[row.id] = it }
         } catch (e: CourseFormatException) {
             log.error { "Stored course ${row.id} can't be read: ${e.problems.joinToString("; ")}" }
             null
@@ -78,7 +102,7 @@ internal class SqlCourseRepository(private val db: PolylingyDb) : CourseReposito
 
     fun broken(): List<BrokenCourse> = db.courseDocumentQueries.selectAll().executeAsList().mapNotNull { row ->
         try {
-            decode(row.body)
+            decode(row.body, row.min_app_version)
             null
         } catch (e: CourseFormatException) {
             val name = runCatching { Json.parseToJsonElement(row.body).jsonObject["name"]?.jsonPrimitive?.content }.getOrNull()
@@ -87,11 +111,11 @@ internal class SqlCourseRepository(private val db: PolylingyDb) : CourseReposito
     }
 
     @Synchronized override fun get(id: Uuid): Course? = decoded[id.toString()]
-        ?: db.courseDocumentQueries.selectById(id.toString()).executeAsOneOrNull()?.let(::decode)?.also { decoded[id.toString()] = it }
+        ?: db.courseDocumentQueries.selectById(id.toString()).executeAsOneOrNull()?.let { decode(it.body, it.min_app_version) }?.also { decoded[id.toString()] = it }
 
     @Synchronized override fun save(course: Course) {
         val body = CourseJson.write(course)
-        db.courseDocumentQueries.upsert(course.id.toString(), course.version.toLong(), course.updatedAt.toString(), body)
+        db.courseDocumentQueries.upsert(course.id.toString(), course.version.toLong(), course.updatedAt.toString(), body, (course.minAppVersion ?: AppVersion.ZERO).toString())
         decoded.remove(course.id.toString())
     }
 
@@ -100,7 +124,8 @@ internal class SqlCourseRepository(private val db: PolylingyDb) : CourseReposito
         decoded.remove(id.toString())
     }
 
-    private fun decode(body: String) = CourseJson.readStored(body)
+    /** A stamp this version can't read counts as the oldest: every migration then applies, which is what a document of no known age needs. */
+    private fun decode(body: String, minAppVersion: String) = CourseJson.readStored(body, AppVersion.parseOrNull(minAppVersion) ?: AppVersion.ZERO)
 }
 
 internal class SqlCourseSettings(private val db: PolylingyDb) : CourseSettingsRepository {
@@ -114,6 +139,9 @@ internal class SqlCourseSettings(private val db: PolylingyDb) : CourseSettingsRe
             null
         }
     }
+
+    override fun updatedAt(courseId: Uuid): Instant? =
+        db.courseSettingsQueries.selectUpdatedAt(courseId.toString()).executeAsOneOrNull()?.let { Instant.parse(it) }
 
     override fun save(courseId: Uuid, rules: RulesSpec, updatedAt: Instant) {
         db.courseSettingsQueries.upsert(courseId.toString(), updatedAt.toString(), ContentJson.strict.encodeToString(RulesSpec.serializer(), rules))
@@ -129,7 +157,7 @@ internal class SqlCourseSettings(private val db: PolylingyDb) : CourseSettingsRe
  * the decoded events are kept in memory after the first read and each append is added to them; this process is the only one that
  * writes the file, and an event whose id is already in the journal is skipped here as it is in the table.
  */
-internal class SqlEventLog(private val db: PolylingyDb) : EventLog {
+internal class SqlEventLog(private val db: PolylingyDb) : SyncJournal {
     private var cache: LinkedHashMap<Uuid, EventEnvelope>? = null
 
     @Synchronized override fun append(event: EventEnvelope) {
@@ -144,6 +172,43 @@ internal class SqlEventLog(private val db: PolylingyDb) : EventLog {
         cache?.putIfAbsent(event.eventId, event)
     }
 
+    override fun unsent(limit: Int): List<EventEnvelope> =
+        db.journalEventQueries.selectUnsent(limit.toLong()).executeAsList().map { PolylingyJson.decodeFromString(EventEnvelope.serializer(), it) }
+
+    override fun markSent(ids: Collection<Uuid>) {
+        db.transaction { ids.forEach { db.journalEventQueries.markSent(it.toString()) } }
+    }
+
+    @Synchronized override fun receive(events: List<EventEnvelope>): Int {
+        var added = 0
+        db.transaction {
+            for (event in events) {
+                if (cache?.containsKey(event.eventId) ?: (db.journalEventQueries.countById(event.eventId.toString()).executeAsOne() > 0)) continue
+                val json = PolylingyJson.encodeToJsonElement(EventEnvelope.serializer(), event).jsonObject
+                db.journalEventQueries.insertReceived(
+                    event_id = event.eventId.toString(),
+                    occurred_at = event.occurredAt.toString(),
+                    schema_version = event.schemaVersion.toLong(),
+                    type = json.getValue("event").jsonObject.getValue("type").jsonPrimitive.content,
+                    body = json.toString(),
+                )
+                cache?.putIfAbsent(event.eventId, event)
+                added++
+            }
+        }
+        return added
+    }
+
+    override fun held(): List<RawEvent> = db.heldEventQueries.selectAll().executeAsList().map(RawEvent::parse)
+
+    override fun hold(events: List<RawEvent>) {
+        db.transaction { events.forEach { db.heldEventQueries.insert(it.eventId.toString(), it.json) } }
+    }
+
+    override fun release(ids: Collection<Uuid>) {
+        db.transaction { ids.forEach { db.heldEventQueries.deleteById(it.toString()) } }
+    }
+
     @Synchronized override fun all(): List<EventEnvelope> =
         (cache ?: load().also { cache = it }).values.toList()
 
@@ -155,4 +220,22 @@ internal class SqlEventLog(private val db: PolylingyDb) : EventLog {
         }
         return events
     }
+}
+
+/** The cursor in the server's journal, kept among the installation's settings. */
+internal class SqlSyncState(private val db: PolylingyDb) : SyncState {
+    override fun cursor(): Long = db.settingQueries.selectValue(CURSOR).executeAsOneOrNull()?.toLongOrNull() ?: 0L
+    override fun saveCursor(seq: Long) { db.settingQueries.upsert(CURSOR, seq.toString()) }
+
+    companion object {
+        const val CURSOR = "sync_cursor"
+    }
+}
+
+internal class SqlMyCourses(private val db: PolylingyDb) : MyCoursesStore {
+    override fun all(): List<MyCourseEntry> = db.myCourseQueries.selectAll().executeAsList().map {
+        MyCourseEntry(Uuid.parse(it.course_id), it.present != 0L, Instant.parse(it.changed_at))
+    }
+
+    override fun put(entry: MyCourseEntry) { db.myCourseQueries.upsert(entry.courseId.toString(), if (entry.present) 1L else 0L, entry.changedAt.toString()) }
 }

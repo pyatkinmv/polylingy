@@ -1,0 +1,4 @@
+-- Schema 3 → 4: a course document is stamped with the version of the app that saved it (CourseMigrations). The courses stored now were
+-- written the way version 0.8.11 writes them, so the stamp is that: a later change of the way a course is written is a migration for
+-- documents stamped below its version.
+ALTER TABLE course_document ADD COLUMN min_app_version TEXT NOT NULL DEFAULT '0.8.11';

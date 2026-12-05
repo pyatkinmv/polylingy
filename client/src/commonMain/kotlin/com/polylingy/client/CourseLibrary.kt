@@ -14,7 +14,7 @@ import kotlin.uuid.Uuid
 
 private val log = KotlinLogging.logger {}
 
-/** An imported course and what to tell the user about it: unknown content of a newer format, failed downloads. */
+/** An imported course and what to tell the user about it: pictures that could not be downloaded. */
 data class ImportResult(val course: Course, val warnings: List<Problem>)
 
 /** Pictures of courses, kept locally. */
@@ -134,10 +134,9 @@ class CourseLibrary(
         return ImportResult(course, warnings)
     }
 
-    /** The course as a file: a zip when it has pictures or sounds of its own, otherwise plain JSON. A study-only course can't be exported. */
+    /** The course as a file: a zip when it has pictures or sounds of its own, otherwise plain JSON. */
     fun export(courseId: Uuid): CourseExport {
         val course = requireNotNull(courses.get(courseId)) { "No course $courseId" }
-        require(!course.studyOnly) { "This course was made with a newer version of Polylingy; update the app to export it" }
         val json = CourseJson.write(service.forExport(course))
         val own = course.media().map { it.second }.filterNot { it.isUrl }.distinct()
         val export = if (own.isEmpty()) {

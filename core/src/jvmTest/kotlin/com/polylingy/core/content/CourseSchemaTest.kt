@@ -39,11 +39,18 @@ class CourseSchemaTest {
         val files = File("../examples").listFiles { f -> f.extension == "json" }!!
         assertTrue(files.isNotEmpty())
         for (file in files) assertEquals(emptyList(), errors(file.readText()), file.name)
-        // Archives of the current format; english-grammar.zip stays in format 1 on purpose.
+        // Archives written while a file still had a format number: those of the last one (13) are in the way the schema describes;
+        // english-grammar.zip stays in format 1 on purpose.
         for (zip in File("../examples").listFiles { f -> f.extension == "zip" }!!) {
             val json = java.util.zip.ZipFile(zip).use { z -> z.getInputStream(z.getEntry("course.json")).readBytes().decodeToString() }
-            if ("\"formatVersion\": $FORMAT_VERSION" in json) assertEquals(emptyList(), errors(json), zip.name)
+            if ("\"formatVersion\": 13" in json) assertEquals(emptyList(), errors(json), zip.name)
         }
+    }
+
+    @Test fun theAppDoesNotWriteAFormatVersion() {
+        val written = CourseJson.write(CourseJson.read(CourseSamples.units, now).course)
+        assertTrue("formatVersion" !in written)
+        assertEquals(emptyList(), errors(written.replaceFirst("{", "{ \"formatVersion\": 13,")), "but a file that has one still passes")
     }
 
     @Test fun everyCourseTheAppWritesPassesTheSchema() {
@@ -56,12 +63,12 @@ class CourseSchemaTest {
     @Test fun aBrokenCourseFailsTheSchema() {
         val gaps = """{ "type": "gaps", "items": [ { "text": "{{a}}" } ] }"""
         val broken = listOf(
-            """{ "formatVersion": 2, "name": "X", "topics": [ { "title": "T", "exercises": [ $gaps ] } ] }""",
-            """{ "formatVersion": 6, "name": "X", "level": "B1", "topics": [ { "title": "T", "exercises": [ $gaps ] } ] }""",
-            """{ "formatVersion": 6, "name": "X", "topics": [ { "title": "T", "exercises": [] } ] }""",
-            """{ "formatVersion": 6, "name": "X", "units": [ { "title": "U" } ] }""",
-            """{ "formatVersion": 6, "name": "X", "rules": { "picker": { "type": "random" } }, "topics": [] }""",
-            """{ "formatVersion": 6, "name": "X", "theme": { "accent": "green" }, "topics": [] }""",
+            """{ "topics": [ { "title": "T", "exercises": [ $gaps ] } ] }""",
+            """{ "name": "X", "level": "B1", "topics": [ { "title": "T", "exercises": [ $gaps ] } ] }""",
+            """{ "name": "X", "topics": [ { "title": "T", "exercises": [] } ] }""",
+            """{ "name": "X", "units": [ { "title": "U" } ] }""",
+            """{ "name": "X", "rules": { "picker": { "type": "random" } }, "topics": [] }""",
+            """{ "name": "X", "theme": { "accent": "green" }, "topics": [] }""",
         )
         for (json in broken) assertTrue(errors(json).isNotEmpty(), json)
     }
@@ -93,6 +100,6 @@ class CourseSchemaTest {
             "picker.shuffle" to PickerSpec.Shuffle.serializer().descriptor,
             "picker.alternate" to PickerSpec.Alternate.serializer().descriptor,
         )
-        for ((def, descriptor) in classes) assertEquals(descriptor.elementNames.toSet(), properties(def) - "type", def)
+        for ((def, descriptor) in classes) assertEquals(descriptor.elementNames.toSet(), properties(def) - "type" - (if (def == "course") setOf("formatVersion") else emptySet()), def)
     }
 }

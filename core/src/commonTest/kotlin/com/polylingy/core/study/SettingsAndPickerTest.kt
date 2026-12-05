@@ -34,7 +34,7 @@ class SettingsAndPickerTest {
     private val courses = InMemoryCourseRepository()
     private val settings = InMemoryCourseSettings()
     private val journal = InMemoryEventLog()
-    private val courseService = CourseService(courses, settings, clock)
+    private val courseService = CourseService(courses, settings, clock, com.polylingy.core.content.AppVersion(0, 8, 11))
     private val study = StudyService(courses, settings, journal, clock, Uuid.NIL, Random(7))
 
     private fun gaps(answer: String) = """{ "type": "gaps", "items": [ { "text": "{{$answer}}" } ] }"""
@@ -42,7 +42,7 @@ class SettingsAndPickerTest {
     /** Topics A, B, C… of one exercise each, or [exercises] each; imported, so their settings come from [rules]. */
     private fun import(rules: String, topics: Int = 3, exercises: Int = 1): Course = courseService.import(
         CourseJson.read(
-            """{ "formatVersion": 2, "name": "Flat", "rules": $rules,
+            """{ "name": "Flat", "rules": $rules,
                 "topics": [ ${(0 until topics).joinToString(",") { t ->
                 """{ "title": "${'A' + t}", "exercises": [ ${(1..exercises).joinToString(",") { gaps("${'a' + t}$it") }} ] }"""
             }} ] }""",
@@ -112,7 +112,7 @@ class SettingsAndPickerTest {
         val choice = """{ "type": "choice", "items": [ { "text": "{{a|b}}" } ] }"""
         val course = courseService.import(
             CourseJson.read(
-                """{ "formatVersion": 6, "name": "Typing", "rules": { "display": { "avoidTyping": true } },
+                """{ "name": "Typing", "rules": { "display": { "avoidTyping": true } },
                     "topics": [ { "title": "Both", "exercises": [ ${gaps("x")}, $choice, ${gaps("y")} ] },
                                 { "title": "Typing only", "exercises": [ ${gaps("z")} ] } ] }""",
                 clock.now().instant,
@@ -145,7 +145,7 @@ class SettingsAndPickerTest {
 
     @Test fun aCourseStoredBeforeSettingsUsesTheRulesOfItsDocument() {
         val course = CourseJson.read(
-            """{ "formatVersion": 2, "name": "Old", "rules": { "preset": "sm2" }, "topics": [ { "title": "A", "exercises": [ ${gaps("a")} ] } ] }""",
+            """{ "name": "Old", "rules": { "preset": "sm2" }, "topics": [ { "title": "A", "exercises": [ ${gaps("a")} ] } ] }""",
             clock.now().instant,
         ).course.also(courses::save)
         assertEquals(RulesSpec(Preset.SM2).resolved(), study.settings(course.id))
@@ -189,7 +189,7 @@ class SettingsAndPickerTest {
     @Test fun anAnswerWithATypoIsStoredAsATypoWhateverTheSettings() {
         val course = courseService.import(
             CourseJson.read(
-                """{ "formatVersion": 2, "name": "T", "rules": { "grading": { "type": "all-correct", "typos": false } },
+                """{ "name": "T", "rules": { "grading": { "type": "all-correct", "typos": false } },
                     "topics": [ { "title": "A", "exercises": [ ${gaps("working")} ] } ] }""",
                 clock.now().instant,
             ).course,
@@ -204,15 +204,10 @@ class SettingsAndPickerTest {
         assertEquals(1, study.progress(course.id)!!.counts.learned, "forgiven now: the same answer counts")
     }
 
-    @Test fun settingsWithProblemsOrOfANewerCourseAreRefused() {
+    @Test fun settingsWithProblemsAreRefused() {
         val course = import("{}")
         assertFailsWith<IllegalArgumentException> { study.saveSettings(course.id, RulesSpec(mastery = MasterySpec.Consecutive(0, 1))) }
         assertFailsWith<IllegalArgumentException> { study.saveSettings(course.id, RulesSpec(picker = PickerSpec.Conveyor(newPerDay = 0))) }
         assertFailsWith<IllegalArgumentException> { study.saveSettings(Uuid.random(), RulesSpec()) }
-        val newer = CourseJson.read(
-            """{ "formatVersion": 14, "name": "N", "topics": [ { "title": "A", "exercises": [ ${gaps("a")} ] } ] }""",
-            clock.now().instant,
-        ).course.also(courses::save)
-        assertFailsWith<IllegalArgumentException> { study.saveSettings(newer.id, RulesSpec()) }
     }
 }

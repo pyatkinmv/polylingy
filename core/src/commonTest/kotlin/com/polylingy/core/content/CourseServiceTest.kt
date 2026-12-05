@@ -20,7 +20,7 @@ class CourseServiceTest {
     private val clock = FixedClock(at(LocalDate(2026, 11, 1)))
     private val repository = InMemoryCourseRepository()
     private val settings = InMemoryCourseSettings()
-    private val service = CourseService(repository, settings, clock)
+    private val service = CourseService(repository, settings, clock, AppVersion(0, 8, 11))
 
     private fun file(name: String = "Spanish Basics", sample: String = CourseSamples.flat) =
         CourseJson.read(sample.replace("\"Spanish Basics\"", "\"$name\""), clock.now().instant).course
@@ -31,6 +31,18 @@ class CourseServiceTest {
         assertEquals(7, service.import(file("Seven").copy(version = 7)).version, "an import keeps the version of its file")
         assertEquals(clock.now().instant, course.updatedAt)
         assertEquals(course, repository.get(course.id))
+    }
+
+    @Test fun everySavedCourseIsStampedWithTheVersionOfTheApp() {
+        val imported = service.import(file())
+        assertEquals(AppVersion(0, 8, 11), imported.minAppVersion)
+        assertEquals(AppVersion(0, 8, 11), repository.get(imported.id)?.minAppVersion)
+        val edited = service.editDetails(imported.id, "Renamed", "")
+        assertEquals(AppVersion(0, 8, 11), edited.minAppVersion)
+        val newer = CourseService(repository, settings, clock, AppVersion(0, 9, 0))
+        assertEquals(AppVersion(0, 9, 0), newer.editDetails(imported.id, "Again", "").minAppVersion, "saved by a later app, it is stamped with that one")
+        val updated = newer.update(imported.id, file("Renamed").copy(id = imported.id, version = 9))
+        assertEquals(AppVersion(0, 9, 0), updated.minAppVersion)
     }
 
     @Test fun importingTheSameFileTwiceMakesACopyWithFreshIdsAndANumberedName() {
@@ -105,7 +117,7 @@ class CourseServiceTest {
     }
 
     @Test fun aVersionIsReadFromTheFileAndWrittenBack() {
-        val withVersion = CourseSamples.flat.replaceFirst("\"formatVersion\":", "\"version\": 7, \"formatVersion\":")
+        val withVersion = CourseSamples.flat.replaceFirst("{", "{ \"version\": 7,")
         val course = CourseJson.read(withVersion, clock.now().instant).course
         assertEquals(7, course.version)
         assertEquals(7, CourseJson.read(CourseJson.write(course), clock.now().instant).course.version)
@@ -143,12 +155,6 @@ class CourseServiceTest {
         val markup = assertFailsWith<IllegalArgumentException> { service.editDetails(course.id, "Y", "**open") }
         assertEquals("** at 1 is not closed", markup.message)
         assertFailsWith<IllegalArgumentException> { service.editDetails(course.id, "Y", "a {{blank}}") }
-    }
-
-    @Test fun aCourseFromANewerFormatCantBeEdited() {
-        val newer = CourseJson.read(CourseSamples.flat.replace("\"formatVersion\": 1", "\"formatVersion\": 14"), clock.now().instant).course
-        val course = service.import(newer)
-        assertFailsWith<IllegalArgumentException> { service.editDetails(course.id, "Other", "") }
     }
 
     @Test fun deleteRemovesTheCourse() {

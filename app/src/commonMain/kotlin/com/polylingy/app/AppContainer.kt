@@ -5,6 +5,17 @@ import com.polylingy.content.compose.Palettes
 import com.polylingy.content.compose.ContentColors
 import com.polylingy.content.CourseStyle
 import androidx.compose.ui.graphics.ImageBitmap
+import com.polylingy.app.account.AccountController
+import com.polylingy.client.Account
+import com.polylingy.client.CatalogApi
+import com.polylingy.client.NoCatalogApi
+import com.polylingy.client.Library
+import com.polylingy.client.AccountApi
+import com.polylingy.client.AccountException
+import com.polylingy.client.LibraryCourseInstaller
+import com.polylingy.client.NoAccountApi
+import com.polylingy.core.sync.SyncEngine
+import com.polylingy.core.sync.SyncServer
 import com.polylingy.client.CourseArchives
 import com.polylingy.client.CourseLibrary
 import com.polylingy.client.ImageFetcher
@@ -22,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import com.polylingy.content.compose.ImageLoader
+import com.polylingy.core.content.AppVersion
 import com.polylingy.core.content.CourseService
 import com.polylingy.core.journal.ZonedInstant
 import com.polylingy.core.ports.Clock
@@ -33,18 +45,6 @@ import kotlin.random.Random
 import kotlin.uuid.Uuid
 
 private val log = KotlinLogging.logger {}
-
-/** A file the user picked in a file dialog. */
-class PickedFile(val name: String, val bytes: ByteArray)
-
-/** Opening and saving course files; each platform shows its own file dialogs. */
-interface CourseFiles {
-    /** Lets the user pick a course file (`.json` or `.zip`), or returns null if cancelled. */
-    fun open(): PickedFile?
-
-    /** Lets the user choose where to save [bytes]; returns false if cancelled. */
-    fun save(suggestedName: String, bytes: ByteArray): Boolean
-}
 
 /** What a [SoundPlayer] is doing: the [key] of the sound it was given, whether it plays, and where it is, in seconds. */
 data class SoundState(val key: String? = null, val playing: Boolean = false, val position: Float = 0f, val duration: Float = 0f) {
@@ -80,7 +80,6 @@ val SystemClock = Clock { ZonedInstant(kotlin.time.Clock.System.now(), TimeZone.
 /** Builds every long-lived object once; screens get what they need from here. */
 class AppContainer(
     val storage: LocalStorage,
-    val files: CourseFiles,
     images: ImageStore,
     fetcher: ImageFetcher,
     archives: CourseArchives,
@@ -89,14 +88,34 @@ class AppContainer(
     /** Picks topics and exercises; fixed in tests for repeatable runs. */
     val random: Random = Random.Default,
     private val sound: SoundPlayer = SoundPlayer {},
+    /** The server's sign-in and sessions, and how to talk to it as a signed-in learner; without a server address both say so. */
+    accountApi: AccountApi = NoAccountApi,
+    serverFor: (token: String) -> SyncServer = { throw AccountException(unreachable = true, "The server address isn't set") },
+    catalogApi: CatalogApi = NoCatalogApi,
 ) {
-    val courseService = CourseService(storage.courses, storage.courseSettings, clock)
+    val courseService = CourseService(storage.courses, storage.courseSettings, clock, AppVersion.parse(APP_VERSION))
     val library = CourseLibrary(storage.courses, courseService, images, fetcher, archives, clock)
     val study = StudyService(storage.courses, storage.courseSettings, storage.journal, clock, storage.deviceId, random)
     val statistics = StatisticsService(storage.courses, storage.courseSettings, storage.journal, clock, study, random)
 
     private val players = mutableMapOf<Uuid, AudioPlayer>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
+    /** The learner's account on this device (sign-in, devices, syncing) and its state for the screens. */
+    val account = Account(
+        storage, accountApi, serverFor,
+        { server ->
+            SyncEngine(server, storage.journal, storage.syncState, storage.myCourses, storage.courses, storage.courseSettings, LibraryCourseInstaller(storage.courses, library), clock, AppVersion.parse(APP_VERSION))
+        },
+        { clock.now().instant },
+    )
+    val accountController = AccountController(account, scope)
+
+    /** The library of courses on the server (the Library tab): what can be added or updated, and doing it. */
+    val catalog = Library(
+        catalogApi, storage.courses, LibraryCourseInstaller(storage.courses, library), storage.myCourses, AppVersion.parse(APP_VERSION),
+        now = { clock.now().instant },
+    )
 
     /** Sounds of one course for the content views; a missing one is logged and stays silent. One player per course. */
     fun audio(courseId: Uuid): AudioPlayer = players.getOrPut(courseId) {

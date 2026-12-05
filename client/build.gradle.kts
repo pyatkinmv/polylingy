@@ -19,10 +19,14 @@ kotlin {
         }
         getByName("desktopMain").dependencies {
             implementation(libs.sqldelight.sqlite.driver)
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.cio)
         }
         getByName("desktopTest").dependencies {
             implementation(kotlin("test"))
             implementation(libs.logback.classic)
+            // The tests of sync run the real server in Docker Compose (docker-compose.yml), as the server's own stack test does.
+            implementation(libs.testcontainers.core)
         }
     }
 }
@@ -37,6 +41,7 @@ sqldelight {
 
 // sqlite-jdbc loads a native library; JDK 24+ warns about that unless it's allowed explicitly.
 tasks.withType<Test>().configureEach {
+    systemProperty("polylingy.appVersion", project.version.toString())
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
@@ -62,6 +67,8 @@ tasks.register<JavaExec>("importCourse") {
     mainClass.set("com.polylingy.client.ImportCourse")
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(libs.versions.jdk.get().toInt())) })
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    // The imported course is stamped with the version of the app that checked it.
+    systemProperty("polylingy.appVersion", project.version.toString())
     workingDir = rootDir
     args(
         (project.findProperty("delete") as String?)?.let { listOf("--delete=$it") }.orEmpty() +
@@ -85,5 +92,9 @@ tasks.register<JavaExec>("checkCourse") {
 
 // The full-size journal test: ./gradlew :client:desktopTest --tests "*BigJournalTest*" -Dpolylingy.perf=full -i
 tasks.withType<Test>().configureEach {
+    systemProperty("polylingy.appVersion", project.version.toString())
     for (key in listOf("polylingy.perf", "polylingy.makeBaseline")) System.getProperty(key)?.let { systemProperty(key, it) }
 }
+
+// The whole-stack test of sync starts the server from its jar in Docker Compose (the image is built from the jar), so the jar is built first.
+tasks.named("desktopTest") { dependsOn(":server:bootJar") }

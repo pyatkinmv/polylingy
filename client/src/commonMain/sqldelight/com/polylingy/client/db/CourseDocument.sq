@@ -1,20 +1,24 @@
 -- Course documents, stored whole as JSON. id/course_version/updated_at are copies of fields
 -- inside body, kept as columns for lookups and (later) sync conflict resolution.
+-- min_app_version is not in the document: it is the version of the app that saved the course, and it tells
+-- which migrations of the document's way of writing the course still needs (CourseMigrations).
+-- The default belongs to the migration that added the column: the courses stored then were written the way version 0.8.11 writes them.
 CREATE TABLE course_document (
     id TEXT NOT NULL PRIMARY KEY,
     course_version INTEGER NOT NULL,
     updated_at TEXT NOT NULL,
-    body TEXT NOT NULL
+    body TEXT NOT NULL,
+    min_app_version TEXT NOT NULL DEFAULT '0.8.11'
 );
 
 selectAll:
-SELECT id, body FROM course_document;
+SELECT id, body, min_app_version FROM course_document;
 
 selectById:
-SELECT body FROM course_document WHERE id = ?;
+SELECT body, min_app_version FROM course_document WHERE id = ?;
 
 upsert:
-INSERT OR REPLACE INTO course_document(id, course_version, updated_at, body) VALUES (?, ?, ?, ?);
+INSERT OR REPLACE INTO course_document(id, course_version, updated_at, body, min_app_version) VALUES (?, ?, ?, ?, ?);
 
 deleteById:
 DELETE FROM course_document WHERE id = ?;

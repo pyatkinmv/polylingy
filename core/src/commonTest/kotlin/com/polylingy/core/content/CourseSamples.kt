@@ -11,11 +11,10 @@ object CourseSamples {
 
     /** A course with one unit: theory, two topics, and links between them. */
     val units = """
-        { "formatVersion": 1, "id": "$COURSE_ID", "name": "English Grammar in Use",
+        { "id": "$COURSE_ID", "name": "English Grammar in Use",
           "description": "Units on *present* tenses.",
           "theme": { "accent": "#2F6B5E" },
-          "settings": { "allowTypos": false },
-          "rules": { "preset": "sm2", "grading": { "type": "threshold", "min": 0.75 } },
+          "rules": { "preset": "sm2", "grading": { "type": "threshold", "min": 0.75, "typos": false } },
           "units": [
             { "id": "$UNIT_ID", "title": "Present continuous", "subtitle": "I am doing",
               "theory": { "format": "blocks", "blocks": [
@@ -34,7 +33,7 @@ object CourseSamples {
 
     /** A course without units and without any ids, as the first draft of a file often is. */
     val flat = """
-        { "formatVersion": 1, "name": "Spanish Basics",
+        { "name": "Spanish Basics",
           "topics": [
             { "title": "Greetings", "exercises": [ { "type": "gaps", "items": [ { "text": "{{Hola}}!" } ] } ] },
             { "title": "Family", "exercises": [
@@ -42,7 +41,7 @@ object CourseSamples {
     """.trimIndent()
 
     /** The flat course with [topic] JSON as its only topic. */
-    fun flatWith(topic: String) = """{ "formatVersion": 1, "name": "X", "topics": [ $topic ] }"""
+    fun flatWith(topic: String) = """{ "name": "X", "topics": [ $topic ] }"""
 
     fun flatWithExercise(exercise: String) = flatWith("""{ "title": "T", "exercises": [ $exercise ] }""")
 }

@@ -5,7 +5,9 @@ CREATE TABLE journal_event (
     occurred_at TEXT NOT NULL,
     schema_version INTEGER NOT NULL,
     type TEXT NOT NULL,
-    body TEXT NOT NULL
+    body TEXT NOT NULL,
+    -- 0 until the server is known to have the event (written here, not sent yet); 1 once it has it or when it came from it.
+    sent INTEGER NOT NULL DEFAULT 0
 );
 
 -- An event already in the journal (same event_id) is silently skipped.
@@ -14,3 +16,18 @@ INSERT OR IGNORE INTO journal_event(event_id, occurred_at, schema_version, type,
 
 selectAll:
 SELECT body FROM journal_event ORDER BY rowid;
+
+insertReceived:
+INSERT OR IGNORE INTO journal_event(event_id, occurred_at, schema_version, type, body, sent) VALUES (?, ?, ?, ?, ?, 1);
+
+selectUnsent:
+SELECT body FROM journal_event WHERE sent = 0 ORDER BY rowid LIMIT ?;
+
+markSent:
+UPDATE journal_event SET sent = 1 WHERE event_id = ?;
+
+markAllUnsent:
+UPDATE journal_event SET sent = 0;
+
+countById:
+SELECT COUNT(*) FROM journal_event WHERE event_id = ?;

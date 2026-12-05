@@ -62,9 +62,10 @@ class InMemoryCourseRepository(vararg courses: Course) : CourseRepository {
 }
 
 class InMemoryCourseSettings : CourseSettingsRepository {
-    private val byId = mutableMapOf<Uuid, RulesSpec>()
-    override fun get(courseId: Uuid) = byId[courseId]
-    override fun save(courseId: Uuid, rules: RulesSpec, updatedAt: Instant) { byId[courseId] = rules }
+    private val byId = mutableMapOf<Uuid, Pair<RulesSpec, Instant>>()
+    override fun get(courseId: Uuid) = byId[courseId]?.first
+    override fun updatedAt(courseId: Uuid) = byId[courseId]?.second
+    override fun save(courseId: Uuid, rules: RulesSpec, updatedAt: Instant) { byId[courseId] = rules to updatedAt }
     override fun delete(courseId: Uuid) { byId.remove(courseId) }
 }
 
