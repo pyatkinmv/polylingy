@@ -19,6 +19,16 @@ Ports used by Dictara on the host: 22, 80, 443, 2019, 3000, 3100, 5432, 8080, 90
 
 `.github/workflows/ci.yml`: every push to `master` runs the tests (`test`); then `build-image` builds `:server:bootJar` and pushes the image to `ghcr.io/pyatkinmv/polylingy/backend` (tags `latest` and the commit) when the server or what it depends on changed; then `deploy` goes by SSH to the VM as the user **`polylingy-ci`** (group `docker`, no sudo, its own key), downloads `docker-compose.yml` of that commit, logs in to ghcr with the job's token, `docker compose pull backend && up -d backend`, logs out, waits for `/api/v1/health` and prunes dangling images. The database container is not touched. Secrets of the repository: `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY` (the key is only for this user; to revoke it delete its line in `/home/polylingy-ci/.ssh/authorized_keys`). A change of `.env` is still made by hand on the VM. `:server:checkDeploy` (version against `docs/released-app-version`) is not part of the gate yet.
 
+## Publishing courses to the catalog
+
+Publishing is a right of the account: `users.can_publish` (default `false`), set by hand. After the author signs in once (the app or `./gradlew :client:signIn -Pserver=https://polylingy.com`), on the VM:
+
+```
+docker compose exec -T db psql -U "$POLYLINGY_DB_USER" polylingy -c "UPDATE users SET can_publish = true WHERE id = (SELECT user_id FROM user_identities WHERE email = '<the author's e-mail>')"
+```
+
+Then `curl -X PUT https://polylingy.com/api/v1/publish -H "Authorization: Bearer $(cat publisher-session.txt)" --data-binary @course.zip`. The session of `signIn` is a device named "curl" in the app's list; ending it there (or "sign out everywhere") ends publishing too.
+
 ## Update (by hand, if CI is not available)
 
 The folder of the first manual deploy is `~/polylingy` of the user `pyatk`; the running containers belong to the Compose project `polylingy` and are the same from either folder.

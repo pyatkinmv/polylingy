@@ -21,7 +21,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-/** Publishing and the catalog against the real server: tokens, strict reading, versions, confirmation codes, ownership, files. */
+/** Publishing and the catalog against the real server: sessions with the right to publish, strict reading, versions, confirmation codes, ownership, files. */
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -48,11 +48,13 @@ class CatalogApiTest {
     private fun text(r: HttpResponse<ByteArray>) = String(r.body())
     private fun field(r: HttpResponse<ByteArray>, name: String) = Regex(""""$name":"([^"]+)"""").find(text(r))!!.groupValues[1]
 
-    /** A signed-in person with a token of publishing. */
-    private inner class Author {
-        val session = field(call("POST", "/auth/dev", """{"email":"${UUID.randomUUID()}@example.com","deviceId":"${UUID.randomUUID()}"}""".toByteArray(), json = true), "sessionToken")
-        val token = field(call("POST", "/tokens", "{}".toByteArray(), session, json = true), "token")
-        fun publish(file: ByteArray, code: String? = null, with: String = token) = call("PUT", "/publish" + (code?.let { "?code=$it" } ?: ""), file, with)
+    private fun signIn(publisher: Boolean) =
+        field(call("POST", "/auth/dev", """{"email":"${UUID.randomUUID()}@example.com","deviceId":"${UUID.randomUUID()}","publisher":$publisher}""".toByteArray(), json = true), "sessionToken")
+
+    /** A signed-in person who may publish. */
+    private inner class Author(publisher: Boolean = true) {
+        val token = signIn(publisher)
+        fun publish(file: ByteArray, code: String? = null) = call("PUT", "/publish" + (code?.let { "?code=$it" } ?: ""), file, token)
         fun delete(id: UUID, code: String? = null) = call("DELETE", "/publish/$id" + (code?.let { "?code=$it" } ?: ""), token = token)
     }
 
@@ -151,23 +153,29 @@ class CatalogApiTest {
         assertEquals(409, author.publish(smaller, newCode).statusCode(), "a code is used once")
     }
 
-    @Test fun onlyTheOwnerPublishesAndOnlyWithATokenNotASession() {
+    @Test fun onlyTheOwnerPublishesAndOnlyWithASession() {
         val owner = Author(); val other = Author(); val id = UUID.randomUUID()
         owner.publish(course(id))
         assertEquals(403, other.publish(course(id, answer = "mine now")).statusCode())
         assertEquals(403, other.delete(id).statusCode())
-        assertEquals(401, call("PUT", "/publish", course(id)).statusCode(), "no token")
-        assertEquals(401, owner.publish(course(id, answer = "z"), with = owner.session).statusCode(), "a session is not a token of publishing")
-        assertEquals(401, call("GET", "/sessions", token = owner.token).statusCode(), "a token of publishing is not a session")
+        assertEquals(401, call("PUT", "/publish", course(id)).statusCode(), "no session")
+        assertEquals(401, call("PUT", "/publish", course(id), "not-a-session").statusCode(), "a wrong token")
         assertTrue(text(call("GET", "/catalog/courses/$id")).contains(""""version":1"""))
     }
 
-    @Test fun aRevokedTokenPublishesNoMore() {
+    @Test fun aPersonWithoutTheRightPublishesNothingAndDeletesNothing() {
+        val owner = Author(); val reader = Author(publisher = false); val id = UUID.randomUUID()
+        owner.publish(course(id))
+        assertEquals(403, reader.publish(course(UUID.randomUUID())).statusCode(), "a new course")
+        assertEquals(403, reader.publish(course(id, answer = "q")).statusCode(), "someone's course")
+        assertEquals(403, reader.delete(id).statusCode())
+        assertEquals(404, call("GET", "/catalog/courses/${UUID.randomUUID()}").statusCode())
+    }
+
+    @Test fun signingOutEverywhereTakesThePublishingAwayToo() {
         val author = Author()
-        val tokens = text(call("GET", "/tokens", token = author.session))
-        val tokenId = Regex(""""id":"([^"]+)"""").find(tokens)!!.groupValues[1]
-        assertTrue(!tokens.contains(author.token), "a token is shown once and not listed")
-        assertEquals(204, call("DELETE", "/tokens/$tokenId", token = author.session).statusCode())
+        assertEquals(201, author.publish(course(UUID.randomUUID())).statusCode())
+        assertEquals(204, call("DELETE", "/sessions", token = author.token).statusCode())
         assertEquals(401, author.publish(course(UUID.randomUUID())).statusCode())
     }
 

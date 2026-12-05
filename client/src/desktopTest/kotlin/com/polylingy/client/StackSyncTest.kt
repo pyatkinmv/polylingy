@@ -101,9 +101,8 @@ class StackSyncTest {
     )
 
     private fun publish(file: ByteArray, email: String): HttpResponse<String> {
-        val author = session(email)
-        val token = field(call("POST", "/tokens", "{}".toByteArray(), author, json = true), "token")
-        return call("PUT", "/publish", file, token)
+        val author = field(call("POST", "/auth/dev", """{"email":"$email","deviceId":"${UUID.randomUUID()}","deviceName":"test","publisher":true}""".toByteArray(), json = true), "sessionToken")
+        return call("PUT", "/publish", file, author)
     }
 
     private fun done(o: SyncOutcome) = assertIs<SyncOutcome.Done>(o)
