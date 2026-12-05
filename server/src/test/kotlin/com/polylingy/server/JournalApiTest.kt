@@ -26,7 +26,7 @@ class JournalApiTest {
         @Container
         @ServiceConnection
         @JvmStatic
-        val postgres = PostgreSQLContainer("postgres:17")
+        val postgres = PostgreSQLContainer("postgres:16")
     }
 
     @LocalServerPort private var port = 0
