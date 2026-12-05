@@ -37,6 +37,9 @@ val SkiaImageDecoder = ImageDecoder { Image.makeFromEncoded(it).toComposeImageBi
 private const val MIN_WIDTH = 900
 private const val MIN_HEIGHT = 640
 
+/** The server the installed app talks to (docs/vm-deploy.md). */
+private const val PUBLIC_SERVER = "https://polylingy.com"
+
 fun main() {
     val dataDir = DesktopStorage.defaultDataDir()
     // Read by logback.xml; must be set before the first logger is created.
@@ -113,8 +116,8 @@ fun main() {
             }
             val container = remember {
                 DesktopSound.warmUp()
-                // A run from the sources talks to a server on this computer unless told otherwise (-Dpolylingy.server=…); the installed app has none yet.
-                val server = System.getProperty("polylingy.server")?.takeIf { it.isNotBlank() } ?: if (DesktopStorage.isInstalled()) null else "http://localhost:8080"
+                // A run from the sources talks to a server on this computer unless told otherwise (-Dpolylingy.server=…); the installed app talks to the public one.
+                val server = System.getProperty("polylingy.server")?.takeIf { it.isNotBlank() } ?: if (DesktopStorage.isInstalled()) PUBLIC_SERVER else "http://localhost:8080"
                 // Google's sign-in is offered when the app has a Google client (system property, environment or google-oauth.json in the data folder).
                 val googleSignIn = GoogleOAuthConfig.find(dataDir)?.let { config ->
                     GoogleBrowserSignIn(config, openBrowser = { url -> java.awt.Desktop.getDesktop().browse(java.net.URI(url)) })
