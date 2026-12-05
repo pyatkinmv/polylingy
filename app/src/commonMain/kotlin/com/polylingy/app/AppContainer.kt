@@ -5,6 +5,14 @@ import com.polylingy.content.compose.Palettes
 import com.polylingy.content.compose.ContentColors
 import com.polylingy.content.CourseStyle
 import androidx.compose.ui.graphics.ImageBitmap
+import com.polylingy.app.account.AccountController
+import com.polylingy.client.Account
+import com.polylingy.client.AccountApi
+import com.polylingy.client.AccountException
+import com.polylingy.client.LibraryCourseInstaller
+import com.polylingy.client.NoAccountApi
+import com.polylingy.core.sync.SyncEngine
+import com.polylingy.core.sync.SyncServer
 import com.polylingy.client.CourseArchives
 import com.polylingy.client.CourseLibrary
 import com.polylingy.client.ImageFetcher
@@ -90,6 +98,9 @@ class AppContainer(
     /** Picks topics and exercises; fixed in tests for repeatable runs. */
     val random: Random = Random.Default,
     private val sound: SoundPlayer = SoundPlayer {},
+    /** The server's sign-in and sessions, and how to talk to it as a signed-in learner; without a server address both say so. */
+    accountApi: AccountApi = NoAccountApi,
+    serverFor: (token: String) -> SyncServer = { throw AccountException(unreachable = true, "The server address isn't set") },
 ) {
     val courseService = CourseService(storage.courses, storage.courseSettings, clock, AppVersion.parse(APP_VERSION))
     val library = CourseLibrary(storage.courses, courseService, images, fetcher, archives, clock)
@@ -98,6 +109,16 @@ class AppContainer(
 
     private val players = mutableMapOf<Uuid, AudioPlayer>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
+    /** The learner's account on this device (sign-in, devices, syncing) and its state for the screens. */
+    val account = Account(
+        storage, accountApi, serverFor,
+        { server ->
+            SyncEngine(server, storage.journal, storage.syncState, storage.myCourses, storage.courses, storage.courseSettings, LibraryCourseInstaller(storage.courses, library), clock, AppVersion.parse(APP_VERSION))
+        },
+        { clock.now().instant },
+    )
+    val accountController = AccountController(account, scope)
 
     /** Sounds of one course for the content views; a missing one is logged and stays silent. One player per course. */
     fun audio(courseId: Uuid): AudioPlayer = players.getOrPut(courseId) {

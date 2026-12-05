@@ -1,5 +1,7 @@
 package com.polylingy.app
 
+import com.polylingy.app.account.LocalAccount
+import com.polylingy.app.account.LocalNow
 import com.polylingy.app.ui.LocalCourseSheet
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
@@ -181,7 +183,7 @@ class Navigator internal constructor(private val nav: NavHostController) {
 @Composable
 fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs: (() -> Unit)? = null, buildNote: String? = null) {
     AppTheme(text) {
-      CompositionLocalProvider(LocalBuildNote provides buildNote) {
+      CompositionLocalProvider(LocalBuildNote provides buildNote, LocalAccount provides container.accountController, LocalNow provides { container.clock.now().instant }) {
         val error by ErrorReport.latest.collectAsState()
         error?.let { ErrorDialog(it.message, it.count, onOpenLogs, onDismiss = ErrorReport::dismiss) }
         val nav = rememberNavController()

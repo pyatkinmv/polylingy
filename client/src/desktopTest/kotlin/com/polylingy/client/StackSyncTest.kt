@@ -23,6 +23,7 @@ import java.util.UUID
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -169,5 +170,31 @@ class StackSyncTest {
         val e = kotlin.test.assertFailsWith<SyncHttpException> { server.open(1, kotlin.time.Clock.System.now()) }
         assertEquals(401, e.status)
         server.close()
+    }
+
+    @Test fun theAccountOfTheAppSignsInSyncsListsDevicesAndSignsOutAgainstTheRealServer() {
+        if (url == null) return
+        val device = device("unused-${UUID.randomUUID()}@example.com")
+        val api = HttpAccountApi(url!!)
+        val account = Account(
+            device.storage, api, { HttpSyncServer(url!!, it) },
+            { SyncEngine(it, device.storage.journal, device.storage.syncState, device.storage.myCourses, device.storage.courses, device.storage.courseSettings, LibraryCourseInstaller(device.storage.courses, device.library), clock, appVersion) },
+            { kotlin.time.Clock.System.now() },
+        )
+        val result = account.signInDev("${UUID.randomUUID()}@example.com")
+        assertIs<SyncResult.Synced>(result)
+        assertEquals(1, account.devices().size)
+        assertTrue(account.devices().single().current)
+        assertIs<SyncResult.Synced>(account.sync())
+        account.signOut()
+        assertEquals(null, account.current())
+        assertIs<SyncResult.Failed>(account.sync())
+        // a session that is gone from the server: signed out elsewhere, data stays
+        device.storage.saveSetting("account_token", "not-a-session")
+        assertEquals(SyncResult.SignedOutElsewhere, account.sync())
+        assertEquals(null, account.current())
+        val unreachable = Account(device.storage, HttpAccountApi("http://localhost:1"), { HttpSyncServer("http://localhost:1", it) }, { error("never") }, { kotlin.time.Clock.System.now() })
+        assertFailsWith<AccountException> { unreachable.signInDev("a@b.c") }
+        api.close()
     }
 }

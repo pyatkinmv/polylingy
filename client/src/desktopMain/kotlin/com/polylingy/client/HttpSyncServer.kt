@@ -44,9 +44,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-/** The server answered, but with something this client can't use (an error status that is not one of the agreed ones). */
-class SyncHttpException(val status: Int, message: String) : RuntimeException(message)
-
 /**
  * The sync API over HTTP as the [SyncServer] of one signed-in learner ([token] is the session's). The engine is blocking, so every call
  * waits for its answer here; the library behind it (Ktor) is a detail that can be replaced. A failed connection passes through as the

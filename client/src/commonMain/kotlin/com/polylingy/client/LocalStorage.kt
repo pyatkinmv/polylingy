@@ -68,6 +68,8 @@ class LocalStorage(private val driver: SqlDriver) : AutoCloseable {
 
     fun saveSetting(key: String, value: String) = db.settingQueries.upsert(key, value)
 
+    fun clearSetting(key: String) { db.settingQueries.deleteByKey(key) }
+
     override fun close() = driver.close()
 
     private companion object {

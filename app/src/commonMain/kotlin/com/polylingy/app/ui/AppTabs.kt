@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.polylingy.app.account.AccountButton
+import com.polylingy.app.account.LocalAccount
 
 /** The two top-level screens of the app. */
 enum class AppTab(val title: String) { COURSES("Courses"), STATISTICS("Statistics") }
@@ -50,6 +52,7 @@ fun AppTabs(selected: AppTab, streak: Int, onCourses: () -> Unit, onStatistics: 
             for (tab in AppTab.entries) Tab(tab.title, tab == selected, if (tab == AppTab.COURSES) onCourses else onStatistics)
             Box(Modifier.weight(1f))
             if (streak > 0) StreakChip(streak, onStatistics)
+            LocalAccount.current?.let { AccountButton(it) }
             actions()
         }
         HorizontalDivider(color = Look.Line)
