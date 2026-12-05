@@ -71,7 +71,9 @@ fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (
     var dialog by remember { mutableStateOf<CourseDialog?>(null) }
     val close = { dialog = null }
 
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    // Also after each sync: it may have added or removed a course.
+    val synced = com.polylingy.app.account.LocalAccount.current?.state?.collectAsState()?.value?.lastSynced
+    LaunchedEffect(synced) { viewModel.refresh() }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {

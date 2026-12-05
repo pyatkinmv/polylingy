@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -103,5 +104,29 @@ class AccountUiTest {
         test.onNodeWithContentDescription("Account: not signed in").performClick()
         click("Continue with Google")
         text("Signing in with Google isn't set up yet.").assertIsDisplayed()
+    }
+
+    @Test fun signingInOnADeviceThatLacksALibraryCourseAddsItAndSaysSo() {
+        val api = FakeApi()
+        val server = InMemorySyncServer(com.polylingy.core.ports.Clock { com.polylingy.app.MovableClock().let { c -> c.now() } })
+        val id = Uuid.random()
+        server.publish(
+            com.polylingy.core.sync.PublishedCourse(
+                id, 1, "h", com.polylingy.core.content.AppVersion(0, 8, 11),
+                """{ "id": "$id", "name": "Spanish Basics", "version": 1, "topics": [ { "title": "Greetings", "exercises": [ { "type": "gaps", "items": [ { "text": "{{Hola}}" } ] } ] } ] }""",
+            ),
+        )
+        val clock = com.polylingy.app.MovableClock().let { c -> com.polylingy.core.ports.Clock { c.now() } }
+        server.open(1, clock.now().instant).putMyCourse(com.polylingy.core.sync.MyCourseEntry(id, true, clock.now().instant))
+        appTest(buildNote = fromSources, accountApi = api, serverFor = { server }) {
+            text("No courses yet").assertIsDisplayed()
+            signIn()
+            test.waitUntil(timeoutMillis = 5_000) { test.onAllNodesWithText("“Spanish Basics” was added from your library.").fetchSemanticsNodes().isNotEmpty() }
+            text("Spanish Basics").assertIsDisplayed()
+            text("“Spanish Basics” was added from your library.").assertIsDisplayed()
+            screenshot("sync-notice")
+            click("OK")
+            text("Synced").assertDoesNotExist()
+        }
     }
 }

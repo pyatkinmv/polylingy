@@ -42,8 +42,18 @@ object NoAccountApi : AccountApi {
 
 /** How a sync ended, for the person: something to show. */
 sealed interface SyncResult {
-    /** Everything is up to date at [at]; [installed] courses were added from the library, [needUpdate] want a newer app. */
-    data class Synced(val at: Instant, val installed: Int, val needUpdate: Int) : SyncResult
+    /**
+     * Everything is up to date at [at]; [installed] courses were added from the library, [needUpdate] want a newer app. For the person:
+     * the names of the courses added ([addedNames]) and taken off here because they were taken off on another device ([removedNames]),
+     * and how many answers came from other devices ([pulled]).
+     */
+    data class Synced(
+        val at: Instant, val installed: Int, val needUpdate: Int,
+        val addedNames: List<String> = emptyList(), val removedNames: List<String> = emptyList(), val pulled: Int = 0,
+    ) : SyncResult {
+        /** Whether a sync changed anything the person would want to hear about. */
+        val changedSomething get() = installed > 0 || needUpdate > 0 || removedNames.isNotEmpty() || pulled > 0
+    }
 
     /** The clock of this computer is [skew] off the server's: nothing was sent. */
     data class ClockOff(val skew: Duration) : SyncResult
@@ -104,8 +114,14 @@ class Account(
         var server: SyncServer? = null
         return try {
             server = serverFor(token)
+            val namesBefore = storage.courses.all().associate { it.id to it.name }
             when (val outcome = action(engineFor(server))) {
-                is SyncOutcome.Done -> SyncResult.Synced(clock(), outcome.installed.size, outcome.needUpdate.size).also { storage.saveSetting(LAST_SYNC, it.at.toString()) }
+                is SyncOutcome.Done -> SyncResult.Synced(
+                    clock(), outcome.installed.size, outcome.needUpdate.size,
+                    addedNames = outcome.installed.mapNotNull { storage.courses.get(it)?.name },
+                    removedNames = outcome.removed.mapNotNull { namesBefore[it] },
+                    pulled = outcome.pulled,
+                ).also { storage.saveSetting(LAST_SYNC, it.at.toString()) }
                 is SyncOutcome.ClockOff -> SyncResult.ClockOff(outcome.skew)
                 is SyncOutcome.Unsupported -> SyncResult.NeedsAppUpdate
             }

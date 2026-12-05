@@ -1,6 +1,7 @@
 package com.polylingy.app
 
 import com.polylingy.app.account.LocalAccount
+import com.polylingy.app.account.SyncNotice
 import com.polylingy.app.account.LocalNow
 import com.polylingy.app.ui.LocalCourseSheet
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,6 +37,7 @@ import com.polylingy.app.ui.LocalBuildNote
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.polylingy.content.compose.CourseContent
 import com.polylingy.content.compose.PlayerDock
@@ -273,6 +275,7 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
                 }
             }
         }
+        SyncNotice(container.accountController, Modifier.align(Alignment.BottomCenter))
         }
         PlayerDock(container.nowPlaying, container.dockTitle)
         }

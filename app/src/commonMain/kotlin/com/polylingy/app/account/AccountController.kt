@@ -29,6 +29,8 @@ data class AccountState(
     val problem: SyncResult? = null,
     /** What the last sign-in attempt said when it failed. */
     val signInError: String? = null,
+    /** What the last sync changed, for a short message on screen until the person closes it; null when nothing is waiting to be told. */
+    val notice: SyncResult.Synced? = null,
 )
 
 /**
@@ -58,7 +60,7 @@ class AccountController(
 
     private fun apply(result: SyncResult) = flow.update {
         when (result) {
-            is SyncResult.Synced -> it.copy(session = account.current(), lastSynced = result.at, problem = null, busy = false)
+            is SyncResult.Synced -> it.copy(session = account.current(), lastSynced = result.at, problem = null, busy = false, notice = if (result.changedSomething) result else it.notice)
             SyncResult.SignedOutElsewhere -> it.copy(session = null, problem = result, busy = false)
             else -> it.copy(session = account.current(), problem = result, busy = false)
         }
@@ -106,6 +108,8 @@ class AccountController(
     suspend fun signOutEverywhere(): Result<Unit> = blocking { runCatching { account.signOutEverywhere() } }.also { result ->
         if (result.isSuccess) flow.update { it.copy(session = null, problem = null, busy = false) }
     }
+
+    fun dismissNotice() = flow.update { it.copy(notice = null) }
 
     fun dismissSignInError() = flow.update { it.copy(signInError = null) }
 
