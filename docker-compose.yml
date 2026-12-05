@@ -1,8 +1,15 @@
 # The whole server stack on one machine: `scripts/server-up.ps1` (builds the jar, then `docker compose up --build`).
 # Settings come from `.env.server` (copy `.env.server.example`; the script passes it with --env-file); nothing secret is kept in this file.
+# The same file runs on a small shared machine: both services are kept lean (memory limits, a small Java heap, a small Postgres), and the
+# port the server listens on is POLYLINGY_PORT (127.0.0.1 only; a reverse proxy in front takes it to the world). The Postgres version matches Dictara's host.
 services:
   db:
-    image: postgres:17
+    image: postgres:16
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=20", "-c", "max_wal_size=128MB"]
+    mem_limit: ${POLYLINGY_DB_MEM:-128m}
+    # No swap beyond the limit: a service that outgrows it is restarted at once instead of slowing the whole machine down.
+    memswap_limit: ${POLYLINGY_DB_MEM:-128m}
+    restart: unless-stopped
     environment:
       POSTGRES_DB: polylingy
       POSTGRES_USER: ${POLYLINGY_DB_USER:-polylingy}
@@ -19,6 +26,9 @@ services:
 
   server:
     build: ./server
+    mem_limit: ${POLYLINGY_SERVER_MEM:-384m}
+    memswap_limit: ${POLYLINGY_SERVER_MEM:-384m}
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
