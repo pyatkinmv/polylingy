@@ -26,10 +26,29 @@ class AccountException(val unreachable: Boolean, message: String) : RuntimeExcep
 interface AccountApi {
     /** Signs in without Google; only a server started for development accepts it. */
     fun signInDev(email: String, deviceId: Uuid, deviceName: String): AccountSession
+
+    /** Signs in with the ID token Google gave this app (D35); the server checks it and answers with its own session. */
+    fun signInWithGoogle(idToken: String, deviceId: Uuid, deviceName: String): AccountSession = throw AccountException(false, "Signing in with Google isn't available")
     fun devices(token: String): List<DeviceSession>
     fun revoke(token: String, sessionId: String)
     fun signOutEverywhere(token: String)
 }
+
+/**
+ * Brings the person through Google's sign-in and returns the ID token (blocking; the app runs it off the screen's thread and may
+ * interrupt it when the person cancels). Throws [AccountException] when Google refuses or doesn't answer.
+ */
+fun interface GoogleSignIn {
+    fun idToken(): String
+}
+
+/** The e-mail in an ID token, for showing who signed in; the server is the one that checks the token. Empty when it has none. */
+fun idTokenEmail(idToken: String): String = runCatching {
+    val payload = idToken.split('.')[1]
+    val json = kotlin.io.encoding.Base64.UrlSafe.withPadding(kotlin.io.encoding.Base64.PaddingOption.ABSENT_OPTIONAL).decode(payload).decodeToString()
+    kotlinx.serialization.json.Json.parseToJsonElement(json).let { it as kotlinx.serialization.json.JsonObject }["email"]
+        ?.let { it as? kotlinx.serialization.json.JsonPrimitive }?.content.orEmpty()
+}.getOrDefault("")
 
 /** The app run without a server: every call says so. */
 object NoAccountApi : AccountApi {
@@ -93,8 +112,12 @@ class Account(
     fun lastSynced(): Instant? = storage.setting(LAST_SYNC)?.let { runCatching { Instant.parse(it) }.getOrNull() }
 
     /** Signs in and syncs for the first time (the journals are merged, D19). Throws [AccountException] when the sign-in fails. */
-    fun signInDev(email: String): SyncResult {
-        val session = api.signInDev(email.trim(), storage.deviceId, deviceName)
+    fun signInDev(email: String): SyncResult = signedIn(api.signInDev(email.trim(), storage.deviceId, deviceName))
+
+    /** The same with the ID token of Google's sign-in. */
+    fun signInGoogle(idToken: String): SyncResult = signedIn(api.signInWithGoogle(idToken, storage.deviceId, deviceName))
+
+    private fun signedIn(session: AccountSession): SyncResult {
         val previous = storage.setting(USER)
         if (previous != null && previous != session.userId) {
             log.info { "Another person signs in on this device: forgetting what tied it to the previous account" }

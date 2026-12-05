@@ -88,7 +88,7 @@ class CourseListViewModel(
                 _updateFailure.value = name to (e.message ?: "Couldn't update the course")
             } finally {
                 _updating.update { it - courseId }
-                refresh(findUpdates = false)
+                try { refresh(findUpdates = false) } catch (e: Exception) { log.warn(e) { "The course list couldn't be read after an update" } }
             }
         }
     }
@@ -105,7 +105,13 @@ class CourseListViewModel(
         _courses.value = load()
         _broken.value = brokenCourses()
         _streak.value = streak()
-        if (findUpdates) scope.launch { library.status().let { _updates.value = it.updates; _gone.value = it.gone } }
+        if (findUpdates) scope.launch {
+            try {
+                library.status().let { _updates.value = it.updates; _gone.value = it.gone }
+            } catch (e: Exception) {
+                log.warn(e) { "The library's news about the courses couldn't be read" }
+            }
+        }
     }
 
     private fun load() = repository.all().sortedBy { it.createdAt }.map { course ->

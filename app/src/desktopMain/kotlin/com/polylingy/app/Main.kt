@@ -16,6 +16,8 @@ import com.polylingy.client.CourseArchive
 import com.polylingy.client.DbBackup
 import com.polylingy.client.DesktopStorage
 import com.polylingy.client.FileImageStore
+import com.polylingy.client.GoogleBrowserSignIn
+import com.polylingy.client.GoogleOAuthConfig
 import com.polylingy.client.HttpAccountApi
 import com.polylingy.client.HttpCatalogApi
 import com.polylingy.client.HttpSyncServer
@@ -113,12 +115,16 @@ fun main() {
                 DesktopSound.warmUp()
                 // A run from the sources talks to a server on this computer unless told otherwise (-Dpolylingy.server=…); the installed app has none yet.
                 val server = System.getProperty("polylingy.server")?.takeIf { it.isNotBlank() } ?: if (DesktopStorage.isInstalled()) null else "http://localhost:8080"
+                // Google's sign-in is offered when the app has a Google client (system property, environment or google-oauth.json in the data folder).
+                val googleSignIn = GoogleOAuthConfig.find(dataDir)?.let { config ->
+                    GoogleBrowserSignIn(config, openBrowser = { url -> java.awt.Desktop.getDesktop().browse(java.net.URI(url)) })
+                }
                 val container = if (server == null) AppContainer(storage, images, fetcher, CourseArchive, SkiaImageDecoder, sound = DesktopSound)
-                else AppContainer(storage, images, fetcher, CourseArchive, SkiaImageDecoder, sound = DesktopSound, accountApi = HttpAccountApi(server), serverFor = { HttpSyncServer(server, it) }, catalogApi = HttpCatalogApi(server))
+                else AppContainer(storage, images, fetcher, CourseArchive, SkiaImageDecoder, sound = DesktopSound, accountApi = HttpAccountApi(server), serverFor = { HttpSyncServer(server, it) }, catalogApi = HttpCatalogApi(server), googleSignIn = googleSignIn)
                 if (server != null) container.accountController.start()
                 container
             }
-            App(container, DesktopText, onOpenLogs = { openFolder(dataDir.resolve("logs")) }, buildNote = if (DesktopStorage.isInstalled()) null else "from sources")
+            App(container, DesktopText, onOpenLogs = { openFolder(dataDir.resolve("logs")) }, buildNote = if (DesktopStorage.isInstalled()) null else "from sources", devSignIn = System.getProperty("polylingy.devSignIn") == "true")
         }
     }
 }

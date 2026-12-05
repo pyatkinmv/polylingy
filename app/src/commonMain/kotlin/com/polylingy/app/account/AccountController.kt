@@ -4,10 +4,14 @@ import com.polylingy.client.Account
 import com.polylingy.client.AccountException
 import com.polylingy.client.AccountSession
 import com.polylingy.client.DeviceSession
+import com.polylingy.client.GoogleSignIn
 import com.polylingy.client.SyncResult
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +35,8 @@ data class AccountState(
     val signInError: String? = null,
     /** What the last sync changed, for a short message on screen until the person closes it; null when nothing is waiting to be told. */
     val notice: SyncResult.Synced? = null,
+    /** True while the person is in the browser, finishing Google's sign-in. */
+    val waitingForGoogle: Boolean = false,
 )
 
 /**
@@ -42,7 +48,12 @@ class AccountController(
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val every: kotlin.time.Duration = 5.minutes,
+    /** Google's sign-in, or null while the app has no Google client (then the button says it isn't set up). */
+    private val google: GoogleSignIn? = null,
 ) {
+    val googleAvailable: Boolean get() = google != null
+    private var googleJob: Job? = null
+
     private val flow = MutableStateFlow(AccountState(account.current(), account.lastSynced()))
     val state: StateFlow<AccountState> = flow.asStateFlow()
 
@@ -81,6 +92,35 @@ class AccountController(
             onDone()
         }
     }
+
+    /** Signs in through Google's page in the browser; [cancelGoogle] ends the wait. [onDone] is told when it is over, well or not. */
+    fun signInGoogle(onDone: () -> Unit = {}) {
+        val source = google ?: return
+        if (flow.value.busy) return
+        flow.update { it.copy(busy = true, waitingForGoogle = true, signInError = null) }
+        googleJob = scope.launch {
+            var failed = false
+            try {
+                val token = withContext(io) { runInterruptible { source.idToken() } }
+                flow.update { it.copy(waitingForGoogle = false) }
+                apply(blocking { account.signInGoogle(token) })
+            } catch (e: CancellationException) {
+                flow.update { it.copy(busy = false, waitingForGoogle = false) }
+                throw e
+            } catch (e: AccountException) {
+                failed = true
+                flow.update { it.copy(busy = false, waitingForGoogle = false, signInError = e.message) }
+            } catch (e: Exception) {
+                failed = true
+                log.warn(e) { "Google sign-in failed" }
+                flow.update { it.copy(busy = false, waitingForGoogle = false, signInError = e.message ?: "Sign-in failed") }
+            }
+            if (!failed) onDone()
+        }
+    }
+
+    /** The person gave up waiting for the browser. */
+    fun cancelGoogle() { googleJob?.cancel() }
 
     /** A sync of the signed-in account; the result goes into [state]. */
     fun syncNow() {
