@@ -18,11 +18,6 @@ class MovableClock(var now: LocalDateTime = LocalDateTime(2026, 1, 15, 12, 0)) :
     override fun now() = ZonedInstant(now.toInstant(TestZone), TestZone)
 }
 
-class NoFiles : CourseFiles {
-    override fun open(): PickedFile? = null
-    override fun save(suggestedName: String, bytes: ByteArray) = false
-}
-
 class MemoryImageStore : ImageStore {
     private val images = mutableMapOf<Pair<Uuid, String>, ByteArray>()
     override fun put(courseId: Uuid, src: String, bytes: ByteArray) { images[courseId to src] = bytes }
@@ -33,9 +28,8 @@ class MemoryImageStore : ImageStore {
 /** Downloads always fail: tests never touch the network. */
 fun testContainer(
     clock: Clock = MovableClock(),
-    files: CourseFiles = NoFiles(),
     storage: LocalStorage = DesktopStorage.inMemory(),
     accountApi: com.polylingy.client.AccountApi = com.polylingy.client.NoAccountApi,
     serverFor: (String) -> com.polylingy.core.sync.SyncServer = { throw com.polylingy.client.AccountException(true, "The server address isn't set") },
     catalogApi: com.polylingy.client.CatalogApi = com.polylingy.client.NoCatalogApi,
-) = AppContainer(storage, files, MemoryImageStore(), { error("offline") }, CourseArchive, SkiaImageDecoder, clock, Random(7), accountApi = accountApi, serverFor = serverFor, catalogApi = catalogApi)
+) = AppContainer(storage, MemoryImageStore(), { error("offline") }, CourseArchive, SkiaImageDecoder, clock, Random(7), accountApi = accountApi, serverFor = serverFor, catalogApi = catalogApi)

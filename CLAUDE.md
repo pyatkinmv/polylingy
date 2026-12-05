@@ -22,7 +22,7 @@ Versions live in `gradle/libs.versions.toml`.
 | `content/` | Course content, independent of the rest: text markup, theory blocks, exercise types, `validate()`, strict JSON (`ContentJson`) |
 | `content-compose/` | Draws content: `ContentView` (theory blocks), `ExerciseView` (the layers of every exercise, `Framed` for look and aside, a body per type), `ContentTheme`, `ImageLoader`; knows nothing of courses or checking |
 | `core/` | Pure business logic, no UI/SQL/IO: course model and file (`CourseJson`), journal events, checking, course policies, `replay()`, ports, `CourseService` / `StudyService` |
-| `client/` | Storage adapters: SQLite (`LocalStorage`), course import/export with pictures (`CourseLibrary`), sample course; `desktopMain` has zip, picture files, HTTP and the DB in `<Documents>/polylingy` |
+| `client/` | Storage adapters: SQLite (`LocalStorage`), course import/export with pictures (`CourseLibrary`, used by the installer and tools, not by a button), the catalog and `Library` (what the Library tab shows, adding, updating, removing), sample course; `desktopMain` has zip, picture files, HTTP and the DB in `<Documents>/polylingy` |
 | `app/` | Compose UI: screens, ViewModels, `AppContainer` (manual DI); `desktopMain` has `main()` and native file dialogs |
 
 Dependencies point only towards `core` (and `core` → `content`). Root package: `com.polylingy`.
@@ -32,11 +32,11 @@ Version 0.2 is the rewrite to the current model (courses with units and theory, 
 Key files:
 - `app/src/desktopMain/kotlin/com/polylingy/app/Main.kt` — entry point: opens storage, seeds the sample course, opens the window
 - `app/src/commonMain/kotlin/com/polylingy/app/AppContainer.kt` — builds every long-lived object (clock, random, services)
-- `app/src/commonMain/kotlin/com/polylingy/app/App.kt` — routes and `Navigator`; screens in `courses/`, `course/`, `study/`, `edit/` (JSON editor of units and topics), `settings/` (study settings of a course), look in `ui/Look.kt`
+- `app/src/commonMain/kotlin/com/polylingy/app/App.kt` — routes and `Navigator`; screens in `courses/`, `course/`, `study/`, `library/` (the Library tab), `account/` (avatar, menu, sync status), `settings/` (study settings of a course), look in `ui/Look.kt`
 - `content/src/commonMain/kotlin/com/polylingy/content/` — `Inline`, `Block`, `Exercise` (its KDoc lists the layers), `Layers.kt` (`Look`, `Aside`), `ContentJson`
 - `docs/course.schema.json` — formal JSON Schema of the course file; `SchemaTest` (content) and `CourseSchemaTest` (core) keep it equal to the code
 - `core/src/commonMain/kotlin/com/polylingy/core/content/CourseJson.kt` — reading and writing course files, all checks
-- `client/src/commonMain/kotlin/com/polylingy/client/CourseLibrary.kt` — import/export with pictures
+- `client/src/commonMain/kotlin/com/polylingy/client/CourseLibrary.kt` — import/export with pictures (no buttons in the app any more: courses come from the Library; tools `importCourse`/`checkCourse` stay)
 - `core/src/commonMain/kotlin/com/polylingy/core/rules/TextMatcher.kt`, `ExerciseChecker.kt` — checking answers
 - `core/src/commonMain/kotlin/com/polylingy/core/learning/` — the four policies, presets, `replay()` (derives all progress from the journal)
 - `core/src/commonMain/kotlin/com/polylingy/core/study/StudyService.kt` — what to show next, answering, progress for screens
@@ -65,10 +65,9 @@ Key files:
 The data dir depends on how the app runs (`DesktopStorage.defaultDataDir`): the **installed** app (`jpackage.app-path` is set) uses `%LOCALAPPDATA%\Polylingy data`
 (on macOS `~/Library/Application Support/Polylingy data`; not Documents: OneDrive or iCloud sync it file by file) and copies each daily backup also to `<Documents>/Polylingy backups`; a run **from the sources** (Gradle, IDE,
 tests) uses `<Documents>/polylingy`, so development never touches the installed app's data. A run from the sources also says so: "(from sources)" in the window title and after the version on the course list (`LocalBuildNote`, set in `Main.kt`); the installed app shows the version alone. This changes no data and does not bump the version (the user's decision). `-Dpolylingy.dataDir=<folder>` overrides both. On macOS `FileSystemView` gives the home folder for Documents, so `DesktopStorage.documents()` uses `~/Documents` there. The installed app
-starts with its bundled course `English Usage Exercises` (`client/src/desktopMain/resources/bundled/`), not the sample; `-Dpolylingy.bundled=true` does the
-same in a run from the sources. A newer version of the bundled course in a new installer updates the stored one (`CourseLibrary.seedBundled`), progress kept.
+starts with no courses (0.9.0 removed the bundled course, the sample and the import, export, "Update from file…" and JSON editor buttons): the learner adds courses from the **Library** tab, which lists the server's catalog, and takes one off with "Remove from this device" (a signed-in learner's removal is recorded in "my courses", so it syncs). `BundledCourse` and `seedBundled` stay in `client` only for the big-journal test.
 
-Courses get in and out as files: `course.json` alone or a zip with `course.json` and `images/` (`docs/content-format.md`). Data from 0.1 is not supported: its database was thrown away.
+Course files (`course.json` alone or a zip with `course.json` and `images/`, `docs/content-format.md`) are still the format of the catalog and of tools: `./gradlew :client:importCourse` puts one into the development database. Data from 0.1 is not supported: its database was thrown away.
 
 ## Essential Commands
 

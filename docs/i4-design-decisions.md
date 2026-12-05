@@ -25,4 +25,4 @@ Mockups are shown as screenshots; each round is a few separate decisions, each c
 - Empty My Courses: **K1** — an empty screen with one big "Open the Library" button.
 - Removing a course from the device: **L1** — a "···" menu on the tile (Admin, Study settings, Remove from this device).
 
-All five mockup rounds are decided; next is I4 step 2 (foundation without screens), with the version bumped to 0.9.0.
+All five mockup rounds are decided. Built (0.9.0): the foundation, the account, the My Courses and Library tabs and the removal of import, export, "Update from file…", the editing of a course and the JSON editor. Not yet: the update icon (D3), the "removed from the library" state (I2), sync results on screen, the Admin item of the course menu (L1: the Admin page needs a unit today), Google sign-in.

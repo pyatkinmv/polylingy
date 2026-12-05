@@ -147,14 +147,14 @@ class StudyUiTest {
         screenshot("exercise-review")
     }
 
-    @Test fun aFlatCourseListsItsTopicsWithTheAddTopicStub() = appTest(seed = {
+    @Test fun aFlatCourseListsItsTopics() = appTest(seed = {
         it.seedCourse("""{ "name": "Irregular verbs", "theme": { "accent": "#9A4B12" },
             "topics": [
               { "title": "be — was / were — been", "exercises": [ { "type": "gaps", "items": [ { "text": "I {{was}} here." } ] } ] },
               { "title": "begin — began — begun", "exercises": [ { "type": "gaps", "items": [ { "text": "It {{began}}." } ] } ] } ] }""")
     }) {
         click("Irregular verbs")
-        text("＋ Add topic").assertIsDisplayed()
+        text("＋ Add topic").assertDoesNotExist()
         text("Topics").assertIsDisplayed()
         screenshot("course-flat")
         click("be — was / were — been")

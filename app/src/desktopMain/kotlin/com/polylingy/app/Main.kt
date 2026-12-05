@@ -12,7 +12,6 @@ import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import com.polylingy.client.BundledCourse
 import com.polylingy.client.CourseArchive
 import com.polylingy.client.DbBackup
 import com.polylingy.client.DesktopStorage
@@ -21,7 +20,6 @@ import com.polylingy.client.HttpAccountApi
 import com.polylingy.client.HttpCatalogApi
 import com.polylingy.client.HttpSyncServer
 import com.polylingy.client.HttpImageFetcher
-import com.polylingy.client.sampleCourse
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.jetbrains.skia.Image
 
@@ -115,15 +113,10 @@ fun main() {
                 DesktopSound.warmUp()
                 // A run from the sources talks to a server on this computer unless told otherwise (-Dpolylingy.server=…); the installed app has none yet.
                 val server = System.getProperty("polylingy.server")?.takeIf { it.isNotBlank() } ?: if (DesktopStorage.isInstalled()) null else "http://localhost:8080"
-                val container = if (server == null) AppContainer(storage, DesktopCourseFiles(window), images, fetcher, CourseArchive, SkiaImageDecoder, sound = DesktopSound)
-                else AppContainer(storage, DesktopCourseFiles(window), images, fetcher, CourseArchive, SkiaImageDecoder, sound = DesktopSound, accountApi = HttpAccountApi(server), serverFor = { HttpSyncServer(server, it) }, catalogApi = HttpCatalogApi(server))
+                val container = if (server == null) AppContainer(storage, images, fetcher, CourseArchive, SkiaImageDecoder, sound = DesktopSound)
+                else AppContainer(storage, images, fetcher, CourseArchive, SkiaImageDecoder, sound = DesktopSound, accountApi = HttpAccountApi(server), serverFor = { HttpSyncServer(server, it) }, catalogApi = HttpCatalogApi(server))
                 if (server != null) container.accountController.start()
-                container.also {
-                    // The installed app starts with its own course; a run from the sources with the sample one.
-                    val bundled = if (DesktopStorage.isInstalled() || System.getProperty("polylingy.bundled") != null) BundledCourse.find() else null
-                    if (bundled != null) it.library.seedBundled(bundled.id, bundled.version, bundled::source)
-                    else it.library.seedSample(sampleCourse())
-                }
+                container
             }
             App(container, DesktopText, onOpenLogs = { openFolder(dataDir.resolve("logs")) }, buildNote = if (DesktopStorage.isInstalled()) null else "from sources")
         }

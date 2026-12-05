@@ -90,7 +90,7 @@ polylingy/
 │   ├── study/       StudyService: что показать, ответ, прогресс для экранов
 │   └── ports/       CourseRepository, EventLog, Clock
 ├── client/src/{commonMain, desktopMain}/   LocalStorage, CourseLibrary; CourseArchive, FileImageStore, DesktopStorage
-├── app/src/{commonMain, desktopMain}/      courses/, course/, study/, ui/; Main.kt, DesktopCourseFiles
+├── app/src/{commonMain, desktopMain}/      courses/, course/, study/, ui/; Main.kt
 ├── examples/        настоящие курсы для ручной проверки (zip с картинками, плоский json)
 ├── scripts/         relaunch.ps1
 └── docs/

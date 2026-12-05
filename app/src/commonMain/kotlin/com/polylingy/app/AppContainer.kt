@@ -46,18 +46,6 @@ import kotlin.uuid.Uuid
 
 private val log = KotlinLogging.logger {}
 
-/** A file the user picked in a file dialog. */
-class PickedFile(val name: String, val bytes: ByteArray)
-
-/** Opening and saving course files; each platform shows its own file dialogs. */
-interface CourseFiles {
-    /** Lets the user pick a course file (`.json` or `.zip`), or returns null if cancelled. */
-    fun open(): PickedFile?
-
-    /** Lets the user choose where to save [bytes]; returns false if cancelled. */
-    fun save(suggestedName: String, bytes: ByteArray): Boolean
-}
-
 /** What a [SoundPlayer] is doing: the [key] of the sound it was given, whether it plays, and where it is, in seconds. */
 data class SoundState(val key: String? = null, val playing: Boolean = false, val position: Float = 0f, val duration: Float = 0f) {
     companion object {
@@ -92,7 +80,6 @@ val SystemClock = Clock { ZonedInstant(kotlin.time.Clock.System.now(), TimeZone.
 /** Builds every long-lived object once; screens get what they need from here. */
 class AppContainer(
     val storage: LocalStorage,
-    val files: CourseFiles,
     images: ImageStore,
     fetcher: ImageFetcher,
     archives: CourseArchives,

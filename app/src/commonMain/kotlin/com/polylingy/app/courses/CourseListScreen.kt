@@ -34,12 +34,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.polylingy.app.APP_VERSION_LABEL
-import com.polylingy.app.CourseFiles
 import com.polylingy.app.course.markColour
 import com.polylingy.app.ui.AppTab
 import com.polylingy.app.ui.AppTabs
 import com.polylingy.app.ui.ConfirmDialog
-import com.polylingy.app.ui.CourseDetailsDialog
 import com.polylingy.app.ui.CourseMark
 import com.polylingy.app.ui.Look
 import com.polylingy.app.ui.LocalBuildNote
@@ -48,7 +46,6 @@ import com.polylingy.app.ui.MoreMenu
 import com.polylingy.app.ui.MessageDialog
 import com.polylingy.app.ui.Page
 import com.polylingy.app.ui.ScrollPage
-import com.polylingy.app.ui.QuietButton
 import com.polylingy.app.ui.CardProgress
 import com.polylingy.app.ui.Tile
 import com.polylingy.client.BrokenCourse
@@ -59,9 +56,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
 
 private sealed interface CourseDialog {
-    data class Edit(val course: Course, val error: String? = null) : CourseDialog
     data class Remove(val id: Uuid, val name: String) : CourseDialog
-    data class Update(val course: Course) : CourseDialog
     data class Message(val title: String, val text: String) : CourseDialog
 }
 
@@ -69,7 +64,7 @@ private sealed interface CourseDialog {
 private const val SHOWN_PROBLEMS = 15
 
 @Composable
-fun CourseListScreen(viewModel: CourseListViewModel, files: CourseFiles, today: LocalDate, onOpen: (Uuid) -> Unit, onSettings: (Uuid) -> Unit, onStatistics: () -> Unit = {}, onLibrary: () -> Unit = {}) {
+fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (Uuid) -> Unit, onSettings: (Uuid) -> Unit, onStatistics: () -> Unit = {}, onLibrary: () -> Unit = {}) {
     val streak by viewModel.streakDays.collectAsState()
     val courses by viewModel.courses.collectAsState()
     val broken by viewModel.broken.collectAsState()
@@ -80,16 +75,7 @@ fun CourseListScreen(viewModel: CourseListViewModel, files: CourseFiles, today: 
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            AppTabs(AppTab.COURSES, streak, onCourses = {}, onStatistics = onStatistics, onLibrary = onLibrary) {
-                QuietButton("＋ Import") {
-                    val file = files.open() ?: return@QuietButton
-                    dialog = when (val outcome = viewModel.import(file)) {
-                        is ImportOutcome.Failed -> CourseDialog.Message("Couldn't import ${outcome.fileName}", problemList(outcome.problems))
-                        is ImportOutcome.Imported -> importedMessage(outcome)
-                        is ImportOutcome.Refused -> CourseDialog.Message("Couldn't import ${outcome.fileName}", outcome.reason)
-                    }
-                }
-            }
+            AppTabs(AppTab.COURSES, streak, onCourses = {}, onStatistics = onStatistics, onLibrary = onLibrary)
             ScrollPage {
                 Text("My Courses", style = MaterialTheme.typography.headlineMedium)
                 if (courses.isEmpty() && broken.isEmpty()) Column(Modifier.fillMaxWidth().padding(top = 60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -102,14 +88,7 @@ fun CourseListScreen(viewModel: CourseListViewModel, files: CourseFiles, today: 
                         row,
                         today,
                         onOpen = { onOpen(row.course.id) },
-                        onEdit = { dialog = CourseDialog.Edit(row.course) },
-                        onUpdate = { dialog = CourseDialog.Update(row.course) },
                         onSettings = { onSettings(row.course.id) },
-                        onExport = {
-                            viewModel.export(row.course.id)
-                                .onSuccess { files.save(it.fileName, it.bytes) }
-                                .onFailure { dialog = CourseDialog.Message("Couldn't export \"${row.course.name}\"", it.message ?: "Unknown error") }
-                        },
                         onRemove = { dialog = CourseDialog.Remove(row.course.id, row.course.name) },
                     )
                     for (course in broken) BrokenTile(
@@ -125,38 +104,10 @@ fun CourseListScreen(viewModel: CourseListViewModel, files: CourseFiles, today: 
 
     when (val d = dialog) {
         null -> {}
-        is CourseDialog.Edit -> CourseDetailsDialog(
-            name = d.course.name,
-            description = d.course.description?.text.orEmpty(),
-            error = d.error,
-            onConfirm = { name, description ->
-                viewModel.editDetails(d.course.id, name, description)
-                    .onSuccess { close() }
-                    .onFailure { dialog = d.copy(error = it.message) }
-            },
-            onDismiss = close,
-        )
         is CourseDialog.Remove -> ConfirmDialog(
-            "Remove course",
-            "Are you sure you want to remove \"${d.name}\"? This cannot be undone.",
+            "Remove from this device",
+            "Remove \"${d.name}\" from this device? Your progress stays; you can add the course again from the Library.",
             onConfirm = { viewModel.delete(d.id); close() },
-            onDismiss = close,
-        )
-        is CourseDialog.Update -> ConfirmDialog(
-            "Update course",
-            "Pick a newer file of \"${d.course.name}\" (now version ${d.course.version}). Your progress stays on every topic and exercise " +
-                "that keeps its id in the file; changes you made to the course inside the app are replaced by the file.",
-            onConfirm = {
-                val file = files.open()
-                dialog = if (file == null) null else when (val outcome = viewModel.update(d.course.id, file)) {
-                    is ImportOutcome.Failed -> CourseDialog.Message("Couldn't update \"${d.course.name}\" from ${outcome.fileName}", problemList(outcome.problems))
-                    is ImportOutcome.Refused -> CourseDialog.Message("Couldn't update \"${d.course.name}\" from ${outcome.fileName}", outcome.reason)
-                    is ImportOutcome.Imported -> CourseDialog.Message(
-                        "Updated \"${outcome.course.name}\"",
-                        "Now at version ${outcome.course.version}." + if (outcome.warnings.isEmpty()) "" else "\n\n${problemList(outcome.warnings)}",
-                    )
-                }
-            },
             onDismiss = close,
         )
         is CourseDialog.Message -> MessageDialog(d.title, d.text, onDismiss = close)
@@ -164,7 +115,7 @@ fun CourseListScreen(viewModel: CourseListViewModel, files: CourseFiles, today: 
 }
 
 @Composable
-private fun CourseTile(row: CourseRow, today: LocalDate, onOpen: () -> Unit, onEdit: () -> Unit, onUpdate: () -> Unit, onSettings: () -> Unit, onExport: () -> Unit, onRemove: () -> Unit) {
+private fun CourseTile(row: CourseRow, today: LocalDate, onOpen: () -> Unit, onSettings: () -> Unit, onRemove: () -> Unit) {
     val course = row.course
     Tile(onClick = onOpen) {
         CourseMark(course.name, course.markColour())
@@ -177,11 +128,8 @@ private fun CourseTile(row: CourseRow, today: LocalDate, onOpen: () -> Unit, onE
         CardProgress(row.counts)
         MoreMenu(
             listOf(
-                MenuItem("Edit name and description…", action = onEdit),
-                MenuItem("Update from file…", action = onUpdate),
                 MenuItem("Study settings…", action = onSettings),
-                MenuItem("Export", action = onExport),
-                MenuItem("Remove", danger = true, action = onRemove),
+                MenuItem("Remove from this device", danger = true, action = onRemove),
             ),
         )
     }
@@ -202,14 +150,6 @@ private fun BrokenTile(course: BrokenCourse, onShow: () -> Unit, onRemove: () ->
             course.problems.firstOrNull()?.let { Text(it.toString(), color = Look.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         }
         MoreMenu(listOf(MenuItem("Show problems", action = onShow), MenuItem("Remove", danger = true, action = onRemove)))
-    }
-}
-
-private fun importedMessage(outcome: ImportOutcome.Imported): CourseDialog.Message? {
-    val course = outcome.course
-    return when {
-        outcome.warnings.isNotEmpty() -> CourseDialog.Message("Imported \"${course.name}\" with warnings", problemList(outcome.warnings))
-        else -> null
     }
 }
 

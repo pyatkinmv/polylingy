@@ -98,6 +98,25 @@ class LibraryTest {
         assertEquals(2, storage.courses.get(id)!!.version)
     }
 
+    @Test fun removingTakesTheCourseOffAndAGuestsListIsNotTouched() {
+        val id = Uuid.random()
+        publish(id, "Spanish", 1)
+        library.install(id)
+        library.remove(id)
+        assertEquals(null, storage.courses.get(id))
+        assertTrue(storage.myCourses.all().isEmpty())
+        assertEquals(LibraryAction.Add, library.rows().single().action)
+    }
+
+    @Test fun aSignedInLearnerRecordsTheRemovalSoItSyncsAndTheCourseDoesNotComeBack() {
+        signedIn = true
+        val id = Uuid.random()
+        publish(id, "Spanish", 1)
+        library.install(id)
+        library.remove(id)
+        assertEquals(listOf(com.polylingy.core.sync.MyCourseEntry(id, false, now)), storage.myCourses.all())
+    }
+
     @Test fun aCourseThatIsGoneOrTooNewIsRefused() {
         val gone = Uuid.random()
         assertEquals("The course is no longer in the library", assertFailsWith<IllegalStateException> { library.install(gone) }.message)

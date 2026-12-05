@@ -32,11 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.polylingy.app.Navigator
-import com.polylingy.app.ui.DangerDialog
 import com.polylingy.app.ui.Hero
-import com.polylingy.app.ui.MenuItem
-import com.polylingy.app.ui.MessageDialog
-import com.polylingy.app.ui.MoreMenu
 import com.polylingy.app.ui.QuietButton
 import com.polylingy.app.ui.Kicker
 import com.polylingy.app.ui.Look
@@ -54,9 +50,6 @@ import com.polylingy.app.ui.learnedLine
 import com.polylingy.content.compose.ContentColors
 import com.polylingy.content.compose.InlineText
 import com.polylingy.core.content.Course
-import com.polylingy.core.content.CoursePart
-import com.polylingy.core.content.PartProblem
-import com.polylingy.core.content.Topic
 import com.polylingy.core.learning.TopicStatus
 import com.polylingy.core.ports.Clock
 import com.polylingy.core.study.NextExercise
@@ -91,10 +84,9 @@ fun CourseScreen(viewModel: CourseViewModel, clock: Clock, go: Navigator) {
     val course = p.course
     val today = clock.now().localDate
     val accent = Look.Green
-    var dialog by remember { mutableStateOf<PartDialog?>(null) }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(listOf("Courses" to go::courses, course.name to null)) {
+        TopBar(listOf("My Courses" to go::courses, course.name to null)) {
             QuietButton("Study settings") { go.settings(course.id) }
         }
         ScrollPage {
@@ -108,7 +100,7 @@ fun CourseScreen(viewModel: CourseViewModel, clock: Clock, go: Navigator) {
             val practisable by viewModel.practisable.collectAsState()
             TodayHero(p.counts, next, today, accent, p.newPerDay, onPractise = if (practisable) ({ go.practice(course.id, PracticeScope.Course) }) else null) { go.follow(course.id, viewModel.continueStudy()) }
             if (course.units.isNotEmpty()) {
-                ListTitle("Units", "＋ Add unit") { go.edit(course.id, CoursePart.Unit(null)) }
+                ListTitle("Units")
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     p.units.forEachIndexed { i, unit ->
                         Tile(onClick = { go.unit(course.id, unit.unit.id) }) {
@@ -118,31 +110,15 @@ fun CourseScreen(viewModel: CourseViewModel, clock: Clock, go: Navigator) {
                                 unit.unit.subtitle?.let { InlineText(it, style = MaterialTheme.typography.bodyMedium.copy(color = Look.Muted)) }
                             }
                             CardProgress(unit.counts)
-                            MoreMenu(
-                                listOf(
-                                    MenuItem("Edit unit…") { go.edit(course.id, CoursePart.Unit(unit.unit.id)) },
-                                    MenuItem("Add topic…") { go.edit(course.id, CoursePart.Topic(unit.unit.id, null)) },
-                                    MenuItem("Delete unit…", enabled = p.units.size > 1, danger = true) {
-                                        dialog = PartDialog.Delete(CoursePart.Unit(unit.unit.id), "unit", unit.unit.title, unitDeleteText(unit.unit.topics.size))
-                                    },
-                                ),
-                                note = if (p.units.size == 1) "A course keeps at least one unit" else null,
-                            )
                         }
                     }
                 }
             } else {
-                ListTitle("Topics", "＋ Add topic") { go.edit(course.id, CoursePart.Topic(null, null)) }
-                TopicList(
-                    p.topics, today,
-                    menu = topicMenu(p.topics.size, onEdit = { go.edit(course.id, CoursePart.Topic(null, it.id)) }) {
-                        dialog = PartDialog.Delete(CoursePart.Topic(null, it.id), "topic", it.title, topicDeleteText(it.exercises.size))
-                    },
-                ) { go.follow(course.id, viewModel.open(it)) }
+                ListTitle("Topics")
+                TopicList(p.topics, today) { go.follow(course.id, viewModel.open(it)) }
             }
         }
     }
-    PartDialogs(dialog, viewModel) { dialog = it }
 }
 
 @Composable
@@ -155,10 +131,9 @@ fun UnitScreen(viewModel: CourseViewModel, unitId: Uuid, clock: Clock, go: Navig
     val index = p.units.indexOfFirst { it.unit.id == unitId }
     val unit = p.units.getOrNull(index) ?: return
     val today = clock.now().localDate
-    var dialog by remember { mutableStateOf<PartDialog?>(null) }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(listOf("Courses" to go::courses, course.name to { go.backToCourse(course.id) }, "Unit ${index + 1}" to null)) {
+        TopBar(listOf("My Courses" to go::courses, course.name to { go.backToCourse(course.id) }, "Unit ${index + 1}" to null)) {
             if (unit.unit.theory != null) TheoryButton(Look.Green) { go.theory(course.id, unitId) }
             AdminButton(Look.Green) { go.admin(course.id, unitId) }
         }
@@ -176,16 +151,10 @@ fun UnitScreen(viewModel: CourseViewModel, unitId: Uuid, clock: Clock, go: Navig
             ) {
                 go.follow(course.id, viewModel.continueStudy())
             }
-            ListTitle("Topics", "＋ Add topic") { go.edit(course.id, CoursePart.Topic(unitId, null)) }
-            TopicList(
-                unit.topics, today,
-                menu = topicMenu(unit.topics.size, onEdit = { go.edit(course.id, CoursePart.Topic(unitId, it.id)) }) {
-                    dialog = PartDialog.Delete(CoursePart.Topic(unitId, it.id), "topic", it.title, topicDeleteText(it.exercises.size))
-                },
-            ) { go.follow(course.id, viewModel.open(it)) }
+            ListTitle("Topics")
+            TopicList(unit.topics, today) { go.follow(course.id, viewModel.open(it)) }
         }
     }
-    PartDialogs(dialog, viewModel) { dialog = it }
 }
 
 /** A topic that rests or is learned for good: when it comes back, and extra practice (drawn, not working yet). */
@@ -202,7 +171,7 @@ fun TopicScreen(viewModel: CourseViewModel, topicId: Uuid, clock: Clock, go: Nav
 
     Column(Modifier.fillMaxSize()) {
         val crumbs = buildList {
-            add("Courses" to go::courses)
+            add("My Courses" to go::courses)
             add(course.name to { go.backToCourse(course.id) })
             if (unit != null) add("Unit ${unitIndex + 1}" to { go.backToUnit(course.id, unit.id) })
             add(topic.topic.title to null)
@@ -277,67 +246,20 @@ private fun TodayHero(counts: ProgressCounts, next: NextExercise?, today: LocalD
 }
 
 @Composable
-private fun TopicList(topics: List<TopicProgress>, today: LocalDate, menu: TopicMenu? = null, onOpen: (Uuid) -> Unit) {
+private fun TopicList(topics: List<TopicProgress>, today: LocalDate, onOpen: (Uuid) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (topic in topics) Tile(onClick = { onOpen(topic.topic.id) }) {
             Text(topic.topic.title, Modifier.weight(1f), fontSize = 16.sp)
             TopicState(topic, today)
-            menu?.let { m ->
-                MoreMenu(
-                    listOf(
-                        MenuItem("Edit topic…") { m.onEdit(topic.topic) },
-                        MenuItem("Delete topic…", enabled = m.canDelete, danger = true) { m.onDelete(topic.topic) },
-                    ),
-                    note = if (m.canDelete) null else "The last topic can’t be deleted",
-                )
-            }
         }
     }
 }
 
-/** The "⋯" of each topic card, on a course that can be changed. */
-private class TopicMenu(val canDelete: Boolean, val onEdit: (Topic) -> Unit, val onDelete: (Topic) -> Unit)
-
-private fun topicMenu(count: Int, onEdit: (Topic) -> Unit, onDelete: (Topic) -> Unit) = TopicMenu(count > 1, onEdit, onDelete)
-
-/** A list's title ("Units", "Topics") with its add button at the right edge, where a new one will appear. */
+/** A list's title ("Units", "Topics"). */
 @Composable
-private fun ListTitle(title: String, add: String?, onAdd: () -> Unit) {
+private fun ListTitle(title: String) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        if (add != null) QuietButton(add, onAdd)
-    }
-}
-
-private sealed interface PartDialog {
-    data class Delete(val part: CoursePart, val noun: String, val title: String, val text: String) : PartDialog
-    data class Failed(val noun: String, val problems: List<PartProblem>) : PartDialog
-}
-
-private fun unitDeleteText(topics: Int) =
-    "The unit, its theory and ${if (topics == 1) "its topic" else "its $topics topics"} leave the course with their exercises. " +
-        "Your answers to them stay in the history but no longer count."
-
-private fun topicDeleteText(exercises: Int) =
-    "The topic and ${if (exercises == 1) "its exercise" else "its $exercises exercises"} leave the course. " +
-        "Your answers to it stay in the history but no longer count."
-
-/** Asks before deleting a unit or topic; says why when the course needs it. */
-@Composable
-private fun PartDialogs(dialog: PartDialog?, viewModel: CourseViewModel, set: (PartDialog?) -> Unit) {
-    when (dialog) {
-        null -> {}
-        is PartDialog.Delete -> DangerDialog(
-            title = "Delete “${dialog.title}”?",
-            text = dialog.text,
-            confirm = "Delete ${dialog.noun}",
-            onConfirm = {
-                val problems = viewModel.delete(dialog.part)
-                set(if (problems.isEmpty()) null else PartDialog.Failed(dialog.noun, problems))
-            },
-            onDismiss = { set(null) },
-        )
-        is PartDialog.Failed -> MessageDialog("Can’t delete the ${dialog.noun}", dialog.problems.joinToString("\n") { "• ${it.path}: ${it.message}" }) { set(null) }
     }
 }
 

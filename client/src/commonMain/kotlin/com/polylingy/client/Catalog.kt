@@ -84,4 +84,13 @@ class Library(
         if (signedIn()) myCourses.put(MyCourseEntry(id, present = true, changedAt = now()))
         progress(1f)
     }
+
+    /**
+     * Takes the course off this device (its journal stays). A signed-in learner's list records the removal, or the next sync would bring
+     * the course back, and it leaves their other devices too (D15).
+     */
+    fun remove(id: Uuid) {
+        installer.remove(id)
+        if (signedIn()) myCourses.put(MyCourseEntry(id, present = false, changedAt = now()))
+    }
 }

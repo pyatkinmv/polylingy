@@ -1,10 +1,6 @@
 package com.polylingy.app.course
 
 import androidx.lifecycle.ViewModel
-import com.polylingy.core.content.CoursePart
-import com.polylingy.core.content.CourseService
-import com.polylingy.core.content.PartException
-import com.polylingy.core.content.PartProblem
 import com.polylingy.core.learning.TopicStatus
 import com.polylingy.core.study.CourseProgress
 import com.polylingy.core.study.NextExercise
@@ -39,7 +35,6 @@ sealed interface Start {
  */
 class CourseViewModel(
     private val study: StudyService,
-    private val courses: CourseService,
     val courseId: Uuid,
     private val scope: Uuid? = null,
 ) : ViewModel() {
@@ -61,16 +56,6 @@ class CourseViewModel(
         _progress.value = study.progress(courseId)
         _next.value = study.next(courseId, scope)
         _canPractise.value = canPractise()
-    }
-
-    /** Deletes a unit or topic; the problems if the course needs it (a unit's last topic, the course's last unit). */
-    fun delete(part: CoursePart): List<PartProblem> = try {
-        courses.deletePart(courseId, part)
-        refresh()
-        emptyList()
-    } catch (e: PartException) {
-        log.warn { "Deleting $part of course $courseId failed: ${e.problems}" }
-        e.problems
     }
 
     /** "Continue": the next exercise, with the theory first if its unit is new. */
