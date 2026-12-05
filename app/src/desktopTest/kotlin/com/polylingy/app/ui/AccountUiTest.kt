@@ -28,6 +28,11 @@ class AccountUiTest {
         val devices = mutableListOf(DeviceSession("me", "This computer", Instant.parse("2026-01-15T08:00:00Z"), true), DeviceSession("phone", "Pixel 8", Instant.parse("2026-01-15T06:00:00Z"), false))
         var signOutEverywhereCalled = false
         override fun signInDev(email: String, deviceId: Uuid, deviceName: String) = AccountSession("user-1", "token", email.lowercase())
+        var googleTokens = mutableListOf<String>()
+        override fun signInWithGoogle(idToken: String, deviceId: Uuid, deviceName: String): AccountSession {
+            googleTokens += idToken
+            return AccountSession("user-2", "token-2", "ana@gmail.com")
+        }
         override fun devices(token: String) = devices.toList()
         override fun revoke(token: String, sessionId: String) { devices.removeAll { it.id == sessionId } }
         override fun signOutEverywhere(token: String) { signOutEverywhereCalled = true }
@@ -127,6 +132,41 @@ class AccountUiTest {
             screenshot("sync-notice")
             click("OK")
             text("Synced").assertDoesNotExist()
+        }
+    }
+
+    @Test fun continueWithGoogleSignsInWithTheTokenFromTheBrowser() {
+        val api = FakeApi()
+        val server = InMemorySyncServer(com.polylingy.core.ports.Clock { com.polylingy.app.MovableClock().let { c -> c.now() } })
+        appTest(accountApi = api, serverFor = { server }, googleSignIn = com.polylingy.client.GoogleSignIn { "google-id-token" }) {
+            test.onNodeWithContentDescription("Account: not signed in").performClick()
+            click("Continue with Google")
+            test.waitUntil(timeoutMillis = 5_000) { test.hasDescribed("Account: ana@gmail.com") }
+            assertEquals(listOf("google-id-token"), api.googleTokens)
+        }
+    }
+
+    @Test fun whileTheBrowserIsOpenTheMenuWaitsAndCancelBringsTheButtonBack() {
+        val api = FakeApi()
+        val started = java.util.concurrent.CountDownLatch(1)
+        appTest(accountApi = api, googleSignIn = com.polylingy.client.GoogleSignIn { started.countDown(); Thread.sleep(60_000); "never" }) {
+            test.onNodeWithContentDescription("Account: not signed in").performClick()
+            click("Continue with Google")
+            text("Finish signing in in your browser…").assertIsDisplayed()
+            screenshot("account-google-waiting")
+            click("Cancel")
+            test.waitUntil(timeoutMillis = 5_000) { test.onAllNodesWithText("Continue with Google").fetchSemanticsNodes().isNotEmpty() }
+            text("Finish signing in in your browser…").assertDoesNotExist()
+            assertEquals(emptyList(), api.googleTokens)
+        }
+    }
+
+    @Test fun whenGoogleRefusesTheReasonIsShownInTheMenu() {
+        appTest(googleSignIn = com.polylingy.client.GoogleSignIn { throw com.polylingy.client.AccountException(false, "Sign-in was cancelled.") }) {
+            test.onNodeWithContentDescription("Account: not signed in").performClick()
+            click("Continue with Google")
+            test.waitUntil(timeoutMillis = 5_000) { test.onAllNodesWithText("Sign-in was cancelled.").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("account-google-refused")
         }
     }
 }

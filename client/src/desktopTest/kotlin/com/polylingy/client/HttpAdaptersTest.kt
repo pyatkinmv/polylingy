@@ -12,6 +12,8 @@ import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import java.util.Base64
+import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -178,5 +180,20 @@ class HttpAdaptersTest {
     @Test fun anUnreachableCatalogIsReportedAsSuch() {
         val dead = HttpCatalogApi("http://127.0.0.1:1")
         dead.use { assertTrue(assertFailsWith<AccountException> { it.list() }.unreachable) }
+    }
+
+    @Test fun signingInWithGoogleSendsTheTokenAndShowsTheEmailOfTheToken() {
+        val payload = Base64.getUrlEncoder().withoutPadding().encodeToString("""{"email":"ana@gmail.com"}""".toByteArray())
+        answer = { json("""{"userId":"u-1","sessionId":"${Uuid.random()}","sessionToken":"tok"}""") }
+        val api = HttpAccountApi(base)
+        val session = api.signInWithGoogle("h.$payload.s", id, "My PC")
+        assertEquals(AccountSession("u-1", "tok", "ana@gmail.com"), session)
+        assertTrue(requests.last().startsWith("POST /api/v1/auth/google "), requests.last())
+        assertContains(requests.last(), "\"idToken\":\"h.$payload.s\"")
+        answer = { 401 to """{"title":"invalid-token"}""".toByteArray() }
+        assertContains(assertFailsWith<AccountException> { api.signInWithGoogle("x", id, "d") }.message!!, "didn't accept")
+        answer = { 404 to """{"title":"not-found"}""".toByteArray() }
+        assertContains(assertFailsWith<AccountException> { api.signInWithGoogle("x", id, "d") }.message!!, "doesn't accept Google")
+        api.close()
     }
 }

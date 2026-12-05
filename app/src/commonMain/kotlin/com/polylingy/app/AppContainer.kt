@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.polylingy.app.account.AccountController
 import com.polylingy.client.Account
 import com.polylingy.client.CatalogApi
+import com.polylingy.client.GoogleSignIn
 import com.polylingy.client.NoCatalogApi
 import com.polylingy.client.Library
 import com.polylingy.client.AccountApi
@@ -92,6 +93,8 @@ class AppContainer(
     accountApi: AccountApi = NoAccountApi,
     serverFor: (token: String) -> SyncServer = { throw AccountException(unreachable = true, "The server address isn't set") },
     catalogApi: CatalogApi = NoCatalogApi,
+    /** Google's sign-in; none while the app has no Google client. */
+    googleSignIn: GoogleSignIn? = null,
 ) {
     val courseService = CourseService(storage.courses, storage.courseSettings, clock, AppVersion.parse(APP_VERSION))
     val library = CourseLibrary(storage.courses, courseService, images, fetcher, archives, clock)
@@ -109,7 +112,7 @@ class AppContainer(
         },
         { clock.now().instant },
     )
-    val accountController = AccountController(account, scope)
+    val accountController = AccountController(account, scope, google = googleSignIn)
 
     /** The library of courses on the server (the Library tab): what can be added or updated, and doing it. */
     val catalog = Library(

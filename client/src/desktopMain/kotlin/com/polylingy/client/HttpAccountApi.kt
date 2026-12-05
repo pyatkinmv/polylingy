@@ -62,6 +62,22 @@ class HttpAccountApi(private val baseUrl: String) : AccountApi, AutoCloseable {
         return AccountSession(answer.getValue("userId").jsonPrimitive.content, answer.getValue("sessionToken").jsonPrimitive.content, email.lowercase())
     }
 
+    override fun signInWithGoogle(idToken: String, deviceId: Uuid, deviceName: String): AccountSession {
+        val answer = try {
+            call("POST", "/auth/google", buildJsonObject {
+                put("idToken", idToken)
+                put("deviceId", deviceId.toString())
+                put("deviceName", deviceName)
+            })!!.jsonObject
+        } catch (e: SyncHttpException) {
+            throw AccountException(
+                unreachable = false,
+                if (e.status == 404) "This server doesn't accept Google sign-in yet." else "The server didn't accept the sign-in from Google.",
+            )
+        }
+        return AccountSession(answer.getValue("userId").jsonPrimitive.content, answer.getValue("sessionToken").jsonPrimitive.content, idTokenEmail(idToken))
+    }
+
     override fun devices(token: String): List<DeviceSession> = call("GET", "/sessions", token = token)!!.jsonArray.map {
         val e = it.jsonObject
         DeviceSession(

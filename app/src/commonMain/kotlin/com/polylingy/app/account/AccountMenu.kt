@@ -44,7 +44,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.polylingy.app.ui.LocalBuildNote
 import com.polylingy.app.ui.Look
 import com.polylingy.client.DeviceSession
 import com.polylingy.client.SyncResult
@@ -57,6 +56,9 @@ val LocalAccount = compositionLocalOf<AccountController?> { null }
 
 /** Where "now" comes from, so that "2 min ago" can be tested. */
 val LocalNow = compositionLocalOf<() -> Instant> { { kotlin.time.Clock.System.now() } }
+
+/** Whether the guest panel also offers the sign-in without Google (for a development server started with `POLYLINGY_DEV_LOGIN=true`); off for the learner. */
+val LocalDevSignIn = compositionLocalOf { false }
 
 private val ProblemDot = Color(0xFFE08A2B)
 private val OkDot = Color(0xFF5DB07E)
@@ -109,10 +111,18 @@ private fun GuestPanel(controller: AccountController, state: AccountState, onSig
         "Without an account everything works here, offline. Sign in and your answers, courses and settings follow you to your other devices.",
         color = Look.Muted, fontSize = 13.sp,
     )
-    Button(onClick = { googleNote = true }, Modifier.fillMaxWidth(), colors = Look.buttonColors()) { Text("Continue with Google") }
-    if (googleNote) Text("Signing in with Google isn't set up yet.", color = Look.Muted, fontSize = 13.sp)
-    // A run from the sources signs in with an address the development server accepts, until Google is set up.
-    if (LocalBuildNote.current != null) {
+    if (state.waitingForGoogle) {
+        Text("Finish signing in in your browser…", color = Look.Muted, fontSize = 13.sp)
+        OutlinedButton(onClick = controller::cancelGoogle, Modifier.fillMaxWidth()) { Text("Cancel") }
+    } else {
+        Button(
+            onClick = { if (controller.googleAvailable) controller.signInGoogle(onSignedIn) else googleNote = true },
+            Modifier.fillMaxWidth(), enabled = !state.busy, colors = Look.buttonColors(),
+        ) { Text("Continue with Google") }
+        if (googleNote) Text("Signing in with Google isn't set up yet.", color = Look.Muted, fontSize = 13.sp)
+    }
+    // Only when asked for (`-Dpolylingy.devSignIn=true`): an address the development server accepts.
+    if (LocalDevSignIn.current) {
         HorizontalDivider(color = Look.Line)
         Text("Test sign-in (development server)", color = Look.Faint, fontSize = 12.sp)
         OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Email") })
