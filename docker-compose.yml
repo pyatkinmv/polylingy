@@ -1,7 +1,7 @@
 # The whole server stack on one machine: `scripts/server-up.ps1` (builds the jar, then `docker compose up --build`).
 # Settings come from `.env.server` (copy `.env.server.example`; the script passes it with --env-file); nothing secret is kept in this file.
 # The same file runs on a small shared machine: both services are kept lean (memory limits, a small Java heap, a small Postgres), and the
-# port the server listens on is POLYLINGY_PORT (127.0.0.1 only; a reverse proxy in front takes it to the world). The Postgres version matches Dictara's host.
+# port the backend listens on is POLYLINGY_PORT, on POLYLINGY_BIND (127.0.0.1 by default; 0.0.0.0 opens it to the internet, or a reverse proxy in front takes it there). The Postgres version matches Dictara's host.
 services:
   db:
     image: postgres:16
@@ -24,7 +24,7 @@ services:
     ports:
       - "127.0.0.1:${POLYLINGY_DB_PORT:-55432}:5432"
 
-  server:
+  backend:
     build: ./server
     mem_limit: ${POLYLINGY_SERVER_MEM:-384m}
     memswap_limit: ${POLYLINGY_SERVER_MEM:-384m}
@@ -41,7 +41,7 @@ services:
     volumes:
       - files:/data/files
     ports:
-      - "127.0.0.1:${POLYLINGY_PORT:-8080}:8080"
+      - "${POLYLINGY_BIND:-127.0.0.1}:${POLYLINGY_PORT:-8080}:8080"
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080 && printf \"GET /api/v1/health HTTP/1.0\r\n\r\n\" >&3 && grep -q \"200\" <&3'"]
       interval: 10s

@@ -33,10 +33,10 @@ class StackSyncContractTest : SyncContractTest() {
             Assumptions.assumeTrue(runCatching { DockerClientFactory.instance().isDockerAvailable }.getOrDefault(false), "Docker is not running")
             val compose = ComposeContainer(File("../docker-compose.yml").absoluteFile)
                 .withEnv(mapOf("POLYLINGY_DEV_LOGIN" to "true", "POLYLINGY_PORT" to "0", "POLYLINGY_DB_PORT" to "0"))
-                .withExposedService("server", 8080, Wait.forHttp("/api/v1/health").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(4)))
+                .withExposedService("backend", 8080, Wait.forHttp("/api/v1/health").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(4)))
             compose.start()
             stack = compose
-            url = "http://${compose.getServiceHost("server", 8080)}:${compose.getServicePort("server", 8080)}"
+            url = "http://${compose.getServiceHost("backend", 8080)}:${compose.getServicePort("backend", 8080)}"
         }
 
         @AfterAll @JvmStatic
