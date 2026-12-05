@@ -2,7 +2,9 @@
 # Polylingy.exe), then builds and starts the current code with `gradlew :app:run`.
 # Other Java processes (Gradle daemons, IDEs) are left alone.
 #
-# Usage: powershell -NoProfile -File scripts\relaunch.ps1
+# Usage: powershell -NoProfile -File scripts\relaunch.ps1 [-Server http://host:port]
+# -Server runs the app against that server instead of the one on this computer (http://localhost:8080).
+param([string]$Server = "")
 
 $root = Split-Path $PSScriptRoot -Parent
 
@@ -19,4 +21,4 @@ foreach ($p in Get-Process Polylingy -ErrorAction SilentlyContinue) {
 }
 
 Set-Location $root
-& .\gradlew.bat :app:run --console=plain
+if ($Server) { & .\gradlew.bat :app:run --console=plain "-PpolylingyServer=$Server" } else { & .\gradlew.bat :app:run --console=plain }

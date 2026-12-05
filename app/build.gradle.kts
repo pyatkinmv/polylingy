@@ -81,6 +81,11 @@ tasks.withType<Test>().configureEach {
 /** The app version for macOS packages: jpackage there needs a first number of at least 1, so 0.MINOR.PATCH becomes 1.MINOR.PATCH. */
 val macVersion: String = project.version.toString().let { v -> if (v.startsWith("0.")) "1." + v.removePrefix("0.") else v }
 
+// `./gradlew :app:run -PpolylingyServer=http://host:port` runs the app against that server instead of the one on this computer (only this run, never the installer).
+tasks.withType<JavaExec>().configureEach {
+    if (name == "run") providers.gradleProperty("polylingyServer").orNull?.let { systemProperty("polylingy.server", it) }
+}
+
 compose.desktop {
     application {
         mainClass = "com.polylingy.app.MainKt"
