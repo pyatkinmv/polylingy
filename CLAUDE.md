@@ -22,7 +22,7 @@ Versions live in `gradle/libs.versions.toml`.
 | `content/` | Course content, independent of the rest: text markup, theory blocks, exercise types, `validate()`, strict JSON (`ContentJson`) |
 | `content-compose/` | Draws content: `ContentView` (theory blocks), `ExerciseView` (the layers of every exercise, `Framed` for look and aside, a body per type), `ContentTheme`, `ImageLoader`; knows nothing of courses or checking |
 | `core/` | Pure business logic, no UI/SQL/IO: course model and file (`CourseJson`), journal events, checking, course policies, `replay()`, ports, `CourseService` / `StudyService` |
-| `client/` | Storage adapters: SQLite (`LocalStorage`), course import/export with pictures (`CourseLibrary`, used by the installer and tools, not by a button), the catalog and `Library` (what the Library tab shows, adding, updating, removing), sample course; `desktopMain` has zip, picture files, HTTP and the DB in `<Documents>/polylingy` |
+| `client/` | Storage adapters: SQLite (`LocalStorage`), course import/export with pictures (`CourseLibrary`, used by the installer and tools, not by a button), the catalog and `Library` (what the Library tab shows, adding, updating, removing, `updates()` for the arrows on course tiles), sample course; `desktopMain` has zip, picture files, HTTP and the DB in `<Documents>/polylingy` |
 | `app/` | Compose UI: screens, ViewModels, `AppContainer` (manual DI); `desktopMain` has `main()` and native file dialogs |
 
 Dependencies point only towards `core` (and `core` → `content`). Root package: `com.polylingy`.

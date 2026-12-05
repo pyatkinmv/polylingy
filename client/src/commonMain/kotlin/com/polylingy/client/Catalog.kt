@@ -62,6 +62,17 @@ class Library(
     /** Every course of the catalog with what can be done to it. Throws [AccountException] when the catalog can't be reached. */
     fun rows(): List<LibraryRow> = catalog.list().map { LibraryRow(it, actionFor(it)) }.sortedBy { it.entry.name.lowercase() }
 
+    /**
+     * Courses on this device that the library has a newer version of, with that version (for the icon on their tiles). Empty when the
+     * catalog can't be reached: no icon is better than an error on every start. A course that wants a newer app is left out.
+     */
+    fun updates(): Map<Uuid, Int> = try {
+        catalog.list().filter { it.minAppVersion <= appVersion }
+            .mapNotNull { e -> courses.get(e.id)?.takeIf { it.version < e.version }?.let { e.id to e.version } }.toMap()
+    } catch (e: AccountException) {
+        emptyMap()
+    }
+
     private fun actionFor(entry: CatalogEntry): LibraryAction {
         val have = courses.get(entry.id)
         return when {

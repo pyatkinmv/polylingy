@@ -117,6 +117,19 @@ class LibraryTest {
         assertEquals(listOf(com.polylingy.core.sync.MyCourseEntry(id, false, now)), storage.myCourses.all())
     }
 
+    @Test fun updatesNameTheCoursesOnThisDeviceThatTheLibraryHasANewerVersionOf() {
+        val old = Uuid.random(); val same = Uuid.random(); val future = Uuid.random(); val notHere = Uuid.random()
+        publish(old, "Old", 1); publish(same, "Same", 1); publish(future, "Future", 1)
+        library.install(old); library.install(same); library.install(future)
+        publish(old, "Old", 2); publish(future, "Future", 2, minApp = AppVersion(0, 9, 1)); publish(notHere, "Not here", 5)
+        assertEquals(mapOf(old to 2), library.updates(), "only a course that is here, is older and can be read by this app")
+    }
+
+    @Test fun anUnreachableCatalogMeansNoUpdatesRatherThanAnError() {
+        catalog.down = true
+        assertEquals(emptyMap(), library.updates())
+    }
+
     @Test fun aCourseThatIsGoneOrTooNewIsRefused() {
         val gone = Uuid.random()
         assertEquals("The course is no longer in the library", assertFailsWith<IllegalStateException> { library.install(gone) }.message)

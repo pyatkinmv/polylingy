@@ -2,6 +2,9 @@ package com.polylingy.app.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -52,6 +55,24 @@ class LibraryUiTest {
             screenshot("library-added")
             assertEquals("Spanish Basics", container.storage.courses.get(catalog.spanish)!!.name)
             click("My Courses")
+            text("Spanish Basics").assertIsDisplayed()
+        }
+    }
+
+    @Test fun aCourseThatHasANewerVersionInTheLibraryShowsArrowsAndUpdatesOnClick() {
+        val catalog = FakeCatalog()
+        val id = catalog.spanish
+        appTest(
+            seed = { it.seedCourse("""{ "id": "$id", "name": "Spanish Basics", "version": 1, "topics": [ { "title": "Greetings", "exercises": [ { "type": "gaps", "items": [ { "text": "{{Hola}}" } ] } ] } ] }""") },
+            catalogApi = catalog,
+        ) {
+            test.waitUntil(timeoutMillis = 5_000) { test.onAllNodes(hasContentDescription("Update to version 3")).fetchSemanticsNodes().isNotEmpty() }
+            test.onNodeWithContentDescription("Update to version 3").performMouseInput { moveTo(center) }
+            test.waitUntil(timeoutMillis = 5_000) { test.hasText("Version 3 is in the library. Click to update; your progress stays.") }
+            screenshot("course-update-arrows")
+            test.onNodeWithContentDescription("Update to version 3").performClick()
+            test.waitUntil(timeoutMillis = 5_000) { container.storage.courses.get(id)!!.version == 3 }
+            test.waitUntil(timeoutMillis = 5_000) { test.onAllNodes(hasContentDescription("Update to version 3")).fetchSemanticsNodes().isEmpty() }
             text("Spanish Basics").assertIsDisplayed()
         }
     }

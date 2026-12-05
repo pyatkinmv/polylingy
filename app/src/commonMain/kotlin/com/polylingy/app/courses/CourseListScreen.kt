@@ -1,6 +1,11 @@
 package com.polylingy.app.courses
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +74,9 @@ fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (
     val streak by viewModel.streakDays.collectAsState()
     val courses by viewModel.courses.collectAsState()
     val broken by viewModel.broken.collectAsState()
+    val updates by viewModel.updates.collectAsState()
+    val updating by viewModel.updating.collectAsState()
+    val updateFailure by viewModel.updateFailure.collectAsState()
     var dialog by remember { mutableStateOf<CourseDialog?>(null) }
     val close = { dialog = null }
 
@@ -89,6 +98,9 @@ fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (
                     for (row in courses) CourseTile(
                         row,
                         today,
+                        newerVersion = updates[row.course.id],
+                        updating = row.course.id in updating,
+                        onUpdate = { viewModel.update(row.course.id) },
                         onOpen = { onOpen(row.course.id) },
                         onSettings = { onSettings(row.course.id) },
                         onRemove = { dialog = CourseDialog.Remove(row.course.id, row.course.name) },
@@ -114,10 +126,11 @@ fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (
         )
         is CourseDialog.Message -> MessageDialog(d.title, d.text, onDismiss = close)
     }
+    updateFailure?.let { (name, why) -> MessageDialog("Couldn't update \"$name\"", why, onDismiss = viewModel::dismissUpdateFailure) }
 }
 
 @Composable
-private fun CourseTile(row: CourseRow, today: LocalDate, onOpen: () -> Unit, onSettings: () -> Unit, onRemove: () -> Unit) {
+private fun CourseTile(row: CourseRow, today: LocalDate, newerVersion: Int?, updating: Boolean, onUpdate: () -> Unit, onOpen: () -> Unit, onSettings: () -> Unit, onRemove: () -> Unit) {
     val course = row.course
     Tile(onClick = onOpen) {
         CourseMark(course.name, course.markColour())
@@ -127,6 +140,7 @@ private fun CourseTile(row: CourseRow, today: LocalDate, onOpen: () -> Unit, onS
                 Text(it.annotated(), style = MaterialTheme.typography.bodyMedium, color = Look.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        if (newerVersion != null || updating) UpdateBadge(newerVersion, updating, onUpdate)
         CardProgress(row.counts)
         MoreMenu(
             listOf(
@@ -134,6 +148,30 @@ private fun CourseTile(row: CourseRow, today: LocalDate, onOpen: () -> Unit, onS
                 MenuItem("Remove from this device", danger = true, action = onRemove),
             ),
         )
+    }
+}
+
+/**
+ * The arrows on a tile of a course that the library has a newer version of (round 2, D3): a click updates it, its progress stays. The
+ * tooltip opens above, so it never covers the icon.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun UpdateBadge(version: Int?, updating: Boolean, onClick: () -> Unit) {
+    if (updating) {
+        Text("Updating…", color = Look.Muted, fontSize = 13.sp)
+        return
+    }
+    androidx.compose.material3.TooltipBox(
+        positionProvider = androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider(androidx.compose.material3.TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text("Version $version is in the library. Click to update; your progress stays.") } },
+        state = androidx.compose.material3.rememberTooltipState(),
+    ) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(Look.Green.copy(alpha = 0.12f)).clickable(onClick = onClick)
+                .semantics { contentDescription = "Update to version $version" },
+            contentAlignment = Alignment.Center,
+        ) { Text("↻", color = Look.Green, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
     }
 }
 
