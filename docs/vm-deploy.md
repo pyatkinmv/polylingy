@@ -6,9 +6,9 @@ Polylingy's backend and database run on the Google Cloud VM `dictara-main` (proj
 
 | What | Where |
 |---|---|
-| Folder | `/home/polylingy-ci/polylingy`: only `docker-compose.yml` and `.env`; the image comes from `ghcr.io/pyatkinmv/polylingy/backend`. The older `~/polylingy` of the first manual deploy is left in place and unused |
+| Folder | `/home/polylingy-ci/polylingy`: only `docker-compose.yml` and `.env`; the image comes from `ghcr.io/pyatkinmv/polylingy/backend`. The folder of the first manual deploy (`~/polylingy` of `pyatk`) was removed on 2026-12-06 |
 | Compose project | `polylingy`: containers `polylingy-backend-1` (the Spring Boot server) and `polylingy-db-1` (`postgres:16`), volumes `polylingy_dbdata`, `polylingy_files` |
-| Public address | **`https://polylingy.com`**: Cloudflare (domain bought and DNS there, record A `@` → the VM, **Proxied**, SSL mode **Full (strict)**) → Caddy on the VM (a `polylingy.com` block in `/etc/caddy/Caddyfile` passing to `localhost:18080`, its own Let's Encrypt certificate; a backup of the file is `Caddyfile.bak-2026-12-06`) → the backend |
+| Public address | **`https://polylingy.com`**: Cloudflare (domain bought and DNS there, record A `@` → the VM, **Proxied**, SSL mode **Full (strict)**) → Caddy on the VM (a `polylingy.com` block in `/etc/caddy/Caddyfile` passing to `localhost:18080`, its own Let's Encrypt certificate) → the backend |
 | Firewall | nothing of its own: the backend listens only on `127.0.0.1:18080` (`POLYLINGY_BIND=127.0.0.1`), and only Caddy reaches it. The temporary rule `polylingy-backend-18080` and the tag `polylingy-backend` were removed on 2026-12-06 |
 | Settings | `~/polylingy/.env` on the VM, mode 600: `POLYLINGY_DB_USER`, `POLYLINGY_DB_PASSWORD` (generated there, kept nowhere else), `POLYLINGY_PORT=18080`, `POLYLINGY_BIND=127.0.0.1`, `POLYLINGY_DEV_LOGIN=false`, `POLYLINGY_GOOGLE_CLIENT_ID` |
 | Memory limits | backend 384 MB, db 128 MB, no swap beyond the limit, `restart: unless-stopped` (the compose file); measured: about 150 MB and 45 MB at rest |
@@ -31,7 +31,7 @@ Then `curl -X PUT https://polylingy.com/api/v1/publish -H "Authorization: Bearer
 
 ## Update (by hand, if CI is not available)
 
-The folder of the first manual deploy is `~/polylingy` of the user `pyatk`; the running containers belong to the Compose project `polylingy` and are the same from either folder.
+The files are in `/home/polylingy-ci/polylingy` (copy them there with `sudo`); the Compose project is `polylingy`, so the containers and volumes are the same.
 
 
 Never build with Gradle on the VM: it needs more memory than Dictara leaves. Build here, copy, restart there.
