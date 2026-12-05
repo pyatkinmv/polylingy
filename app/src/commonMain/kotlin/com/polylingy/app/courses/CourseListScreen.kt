@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -68,7 +69,7 @@ private sealed interface CourseDialog {
 private const val SHOWN_PROBLEMS = 15
 
 @Composable
-fun CourseListScreen(viewModel: CourseListViewModel, files: CourseFiles, today: LocalDate, onOpen: (Uuid) -> Unit, onSettings: (Uuid) -> Unit, onStatistics: () -> Unit = {}) {
+fun CourseListScreen(viewModel: CourseListViewModel, files: CourseFiles, today: LocalDate, onOpen: (Uuid) -> Unit, onSettings: (Uuid) -> Unit, onStatistics: () -> Unit = {}, onLibrary: () -> Unit = {}) {
     val streak by viewModel.streakDays.collectAsState()
     val courses by viewModel.courses.collectAsState()
     val broken by viewModel.broken.collectAsState()
@@ -79,7 +80,7 @@ fun CourseListScreen(viewModel: CourseListViewModel, files: CourseFiles, today: 
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            AppTabs(AppTab.COURSES, streak, onCourses = {}, onStatistics = onStatistics) {
+            AppTabs(AppTab.COURSES, streak, onCourses = {}, onStatistics = onStatistics, onLibrary = onLibrary) {
                 QuietButton("＋ Import") {
                     val file = files.open() ?: return@QuietButton
                     dialog = when (val outcome = viewModel.import(file)) {
@@ -90,7 +91,12 @@ fun CourseListScreen(viewModel: CourseListViewModel, files: CourseFiles, today: 
                 }
             }
             ScrollPage {
-                Text("Courses", style = MaterialTheme.typography.headlineMedium)
+                Text("My Courses", style = MaterialTheme.typography.headlineMedium)
+                if (courses.isEmpty() && broken.isEmpty()) Column(Modifier.fillMaxWidth().padding(top = 60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("No courses yet", style = MaterialTheme.typography.titleLarge)
+                    Text("Courses come from the Library. Pick one to start.", color = Look.Muted)
+                    androidx.compose.material3.Button(onClick = onLibrary, colors = Look.buttonColors()) { Text("Open the Library") }
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     for (row in courses) CourseTile(
                         row,

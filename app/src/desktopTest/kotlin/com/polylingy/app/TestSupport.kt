@@ -37,4 +37,5 @@ fun testContainer(
     storage: LocalStorage = DesktopStorage.inMemory(),
     accountApi: com.polylingy.client.AccountApi = com.polylingy.client.NoAccountApi,
     serverFor: (String) -> com.polylingy.core.sync.SyncServer = { throw com.polylingy.client.AccountException(true, "The server address isn't set") },
-) = AppContainer(storage, files, MemoryImageStore(), { error("offline") }, CourseArchive, SkiaImageDecoder, clock, Random(7), accountApi = accountApi, serverFor = serverFor)
+    catalogApi: com.polylingy.client.CatalogApi = com.polylingy.client.NoCatalogApi,
+) = AppContainer(storage, files, MemoryImageStore(), { error("offline") }, CourseArchive, SkiaImageDecoder, clock, Random(7), accountApi = accountApi, serverFor = serverFor, catalogApi = catalogApi)

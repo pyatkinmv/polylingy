@@ -17,6 +17,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.polylingy.app.library.LibraryScreen
+import com.polylingy.app.library.LibraryViewModel
 import com.polylingy.app.settings.SettingsScreen
 import com.polylingy.app.settings.SettingsViewModel
 import com.polylingy.app.course.CourseScreen
@@ -56,6 +58,10 @@ internal object CourseListRoute
 /** Extra practice in a course, a unit ([unitId]) or a topic ([topicId]); apart from the plan. */
 @Serializable
 internal data class PracticeRoute(val courseId: String, val unitId: String? = null, val topicId: String? = null)
+
+/** The library of courses on the server, next to the course list. */
+@Serializable
+internal object LibraryRoute
 
 /** The statistics tab, next to the course list. */
 @Serializable
@@ -110,6 +116,12 @@ internal data class SettingsRoute(val courseId: String)
 class Navigator internal constructor(private val nav: NavHostController) {
     fun courses() {
         nav.popBackStack(CourseListRoute, inclusive = false)
+    }
+
+    /** The Library tab; from it, My Courses goes back to the list. */
+    fun library() {
+        log.info { "Opens the library" }
+        nav.navigate(LibraryRoute) { launchSingleTop = true }
     }
 
     /** The statistics tab; from it, Courses goes back to the list. */
@@ -202,7 +214,11 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
                     onOpen = go::course,
                     onSettings = go::settings,
                     onStatistics = go::statistics,
+                    onLibrary = go::library,
                 )
+            }
+            composable<LibraryRoute> {
+                LibraryScreen(viewModel { LibraryViewModel(container.catalog) }, streak = container.statistics.streak(), onCourses = go::courses, onStatistics = go::statistics)
             }
             composable<StatisticsRoute> {
                 StatisticsScreen(viewModel { StatisticsViewModel(container.statistics, container.storage.courses) }, go)

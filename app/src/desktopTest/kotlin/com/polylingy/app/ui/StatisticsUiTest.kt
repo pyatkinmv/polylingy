@@ -105,7 +105,7 @@ class StatisticsUiTest {
         test.waitForIdle()
         test.onAllNodesWithTag("activity-tip").assertCountEquals(0)
 
-        clickTab("Courses")
+        clickTab("My Courses")
         text("English Usage Exercises").assertIsDisplayed()
     }
 

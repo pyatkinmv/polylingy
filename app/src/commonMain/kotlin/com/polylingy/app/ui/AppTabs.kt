@@ -31,7 +31,7 @@ import com.polylingy.app.account.AccountButton
 import com.polylingy.app.account.LocalAccount
 
 /** The two top-level screens of the app. */
-enum class AppTab(val title: String) { COURSES("Courses"), STATISTICS("Statistics") }
+enum class AppTab(val title: String) { COURSES("My Courses"), LIBRARY("Library"), STATISTICS("Statistics") }
 
 private val StreakBg = Color(0xFFF6E8DA)
 private val StreakInk = Color(0xFF9A4B12)
@@ -41,7 +41,7 @@ private val StreakInk = Color(0xFF9A4B12)
  * answers (a click on it opens the statistics) and the screen's own [actions] at the right.
  */
 @Composable
-fun AppTabs(selected: AppTab, streak: Int, onCourses: () -> Unit, onStatistics: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+fun AppTabs(selected: AppTab, streak: Int, onCourses: () -> Unit, onStatistics: () -> Unit, onLibrary: () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
     Column {
         Row(
             Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 32.dp),
@@ -49,7 +49,7 @@ fun AppTabs(selected: AppTab, streak: Int, onCourses: () -> Unit, onStatistics: 
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Text("Polylingy", color = Look.Green, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-            for (tab in AppTab.entries) Tab(tab.title, tab == selected, if (tab == AppTab.COURSES) onCourses else onStatistics)
+            for (tab in AppTab.entries) Tab(tab.title, tab == selected, when (tab) { AppTab.COURSES -> onCourses; AppTab.LIBRARY -> onLibrary; AppTab.STATISTICS -> onStatistics })
             Box(Modifier.weight(1f))
             if (streak > 0) StreakChip(streak, onStatistics)
             LocalAccount.current?.let { AccountButton(it) }

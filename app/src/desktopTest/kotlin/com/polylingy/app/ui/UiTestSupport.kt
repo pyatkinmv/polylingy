@@ -57,13 +57,14 @@ fun appTest(
     buildNote: String? = null,
     accountApi: com.polylingy.client.AccountApi = com.polylingy.client.NoAccountApi,
     serverFor: (String) -> com.polylingy.core.sync.SyncServer = { throw com.polylingy.client.AccountException(true, "The server address isn't set") },
+    catalogApi: com.polylingy.client.CatalogApi = com.polylingy.client.NoCatalogApi,
     block: AppHarness.() -> Unit,
 ) =
     runDesktopComposeUiTest(width = width, height = height) {
         val clock = MovableClock()
         val files = FakeFiles()
         storage().use { storage ->
-            val container = testContainer(clock, files, storage, accountApi, serverFor)
+            val container = testContainer(clock, files, storage, accountApi, serverFor, catalogApi)
             seed(container)
             setContent { App(container, com.polylingy.app.DesktopText, buildNote = buildNote) }
             AppHarness(this, container, clock, files).block()

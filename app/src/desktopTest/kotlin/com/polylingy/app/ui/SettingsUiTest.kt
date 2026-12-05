@@ -105,7 +105,7 @@ class SettingsUiTest {
         text("Save").assertIsNotEnabled()
         screenshot("settings")
         click("Cancel")
-        test.onAllNodesWithText("Courses")[0].assertIsDisplayed()
+        test.onAllNodesWithText("My Courses")[0].assertIsDisplayed()
 
         click("Irregular verbs")
         click("Study settings")

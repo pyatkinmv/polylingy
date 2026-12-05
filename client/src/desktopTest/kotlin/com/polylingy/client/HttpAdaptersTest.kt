@@ -136,4 +136,47 @@ class HttpAdaptersTest {
         assertTrue(assertFailsWith<AccountException> { api.devices("tok") }.unreachable)
         api.close()
     }
+
+    @Test fun theCatalogListIsReadPageByPage() {
+        val other = Uuid.random()
+        var page = 0
+        answer = {
+            page++
+            if (page == 1) json("""{"courses":[{"id":"$id","name":"A","version":2,"minAppVersion":"0.8.11"}],"next":"$id"}""")
+            else json("""{"courses":[{"id":"$other","name":"B","version":1,"minAppVersion":"0.9.0"}],"next":null}""")
+        }
+        HttpCatalogApi(base).use { api ->
+            assertEquals(listOf("A", "B"), api.list().map { it.name })
+        }
+        assertTrue(requests.last().contains("after=$id"), requests.last())
+    }
+
+    @Test fun aCatalogCourseItsFilesAndTheErrorsOfTheCatalog() {
+        HttpCatalogApi(base).use { api ->
+            answer = { json("""{"id":"$id","name":"X","version":3,"hash":"h","minAppVersion":"0.9.0","json":"{}"}""") }
+            assertEquals(3, api.course(id)!!.version)
+            answer = { 404 to ByteArray(0) }
+            assertNull(api.course(id))
+            assertTrue(api.files(id) {}.isEmpty())
+            answer = { 500 to "x".toByteArray() }
+            assertTrue(assertFailsWith<AccountException> { api.course(id) }.unreachable)
+            assertTrue(assertFailsWith<AccountException> { api.files(id) {} }.unreachable)
+            assertTrue(assertFailsWith<AccountException> { api.list() }.unreachable)
+            answer = { 403 to "x".toByteArray() }
+            assertEquals(false, assertFailsWith<AccountException> { api.course(id) }.unreachable)
+        }
+    }
+
+    @Test fun theFilesOfACourseComeOutOfItsArchiveWithProgress() {
+        val zip = CourseArchive.zip("{}", mapOf("images/a.png" to byteArrayOf(1, 2, 3)))
+        answer = { 200 to zip }
+        val seen = mutableListOf<Float>()
+        HttpCatalogApi(base).use { api -> assertContentEquals(byteArrayOf(1, 2, 3), api.files(id) { seen += it }.getValue("images/a.png")) }
+        assertTrue(seen.isEmpty() || seen.last() <= 1f)
+    }
+
+    @Test fun anUnreachableCatalogIsReportedAsSuch() {
+        val dead = HttpCatalogApi("http://127.0.0.1:1")
+        dead.use { assertTrue(assertFailsWith<AccountException> { it.list() }.unreachable) }
+    }
 }

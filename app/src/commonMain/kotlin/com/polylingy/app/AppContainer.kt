@@ -7,6 +7,9 @@ import com.polylingy.content.CourseStyle
 import androidx.compose.ui.graphics.ImageBitmap
 import com.polylingy.app.account.AccountController
 import com.polylingy.client.Account
+import com.polylingy.client.CatalogApi
+import com.polylingy.client.NoCatalogApi
+import com.polylingy.client.Library
 import com.polylingy.client.AccountApi
 import com.polylingy.client.AccountException
 import com.polylingy.client.LibraryCourseInstaller
@@ -101,6 +104,7 @@ class AppContainer(
     /** The server's sign-in and sessions, and how to talk to it as a signed-in learner; without a server address both say so. */
     accountApi: AccountApi = NoAccountApi,
     serverFor: (token: String) -> SyncServer = { throw AccountException(unreachable = true, "The server address isn't set") },
+    catalogApi: CatalogApi = NoCatalogApi,
 ) {
     val courseService = CourseService(storage.courses, storage.courseSettings, clock, AppVersion.parse(APP_VERSION))
     val library = CourseLibrary(storage.courses, courseService, images, fetcher, archives, clock)
@@ -119,6 +123,12 @@ class AppContainer(
         { clock.now().instant },
     )
     val accountController = AccountController(account, scope)
+
+    /** The library of courses on the server (the Library tab): what can be added or updated, and doing it. */
+    val catalog = Library(
+        catalogApi, storage.courses, LibraryCourseInstaller(storage.courses, library), storage.myCourses, AppVersion.parse(APP_VERSION),
+        signedIn = { account.current() != null }, now = { clock.now().instant },
+    )
 
     /** Sounds of one course for the content views; a missing one is logged and stays silent. One player per course. */
     fun audio(courseId: Uuid): AudioPlayer = players.getOrPut(courseId) {
