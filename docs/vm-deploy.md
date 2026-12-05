@@ -47,7 +47,7 @@ gcloud compute ssh dictara-main @z --command 'cd ~/polylingy && docker compose u
 
 Check: `https://polylingy.com/api/v1/health` answers `{"status":"ok",…}`, and `free -m` on the VM still shows memory available.
 
-The app runs against it with `scripts/relaunch.ps1 -Server https://polylingy.com` (or `./gradlew :app:run -PpolylingyServer=…`, or `-Dpolylingy.server=…`). The installed app still has no server address.
+The app runs against it with `scripts/relaunch.ps1 -Server https://polylingy.com` (or `./gradlew :app:run -PpolylingyServer=…`, or `-Dpolylingy.server=…`). The installed app talks to `https://polylingy.com` by itself (`PUBLIC_SERVER` in `Main.kt`, since 0.9.0).
 
 ## Things to keep in mind
 

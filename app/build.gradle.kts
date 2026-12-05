@@ -103,8 +103,8 @@ compose.desktop {
             packageVersion = project.version.toString()
             description = "Spaced-repetition language learning"
             vendor = "Polylingy"
-            // From ./gradlew :app:suggestRuntimeModules; java.desktop is always included.
-            modules("java.instrument", "java.net.http", "java.sql", "jdk.unsupported", "java.naming")
+            // From ./gradlew :app:suggestRuntimeModules (run it when a library is added); java.desktop is always included. jdk.httpserver is the loopback server of the Google sign-in: without it the installed app fails with ClassNotFoundException on sign-in.
+            modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.httpserver", "jdk.unsupported")
 
             windows {
                 iconFile = project.file("icons/polylingy.ico")
