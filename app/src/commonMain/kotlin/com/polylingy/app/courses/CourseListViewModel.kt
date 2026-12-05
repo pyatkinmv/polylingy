@@ -56,6 +56,11 @@ class CourseListViewModel(
     /** Courses of the list that the library has a newer version of (id to that version); found in the background, empty while offline. */
     val updates: StateFlow<Map<Uuid, Int>> = _updates.asStateFlow()
 
+    private val _gone = MutableStateFlow<Set<Uuid>>(emptySet())
+
+    /** Courses that came from the library and are no longer in it; they stay here with their progress. */
+    val gone: StateFlow<Set<Uuid>> = _gone.asStateFlow()
+
     private val _updating = MutableStateFlow<Set<Uuid>>(emptySet())
 
     /** Courses being updated now. */
@@ -100,7 +105,7 @@ class CourseListViewModel(
         _courses.value = load()
         _broken.value = brokenCourses()
         _streak.value = streak()
-        if (findUpdates) scope.launch { _updates.value = library.updates() }
+        if (findUpdates) scope.launch { library.status().let { _updates.value = it.updates; _gone.value = it.gone } }
     }
 
     private fun load() = repository.all().sortedBy { it.createdAt }.map { course ->

@@ -77,6 +77,24 @@ class LibraryUiTest {
         }
     }
 
+    @Test fun aCourseThatLeftTheLibraryShowsAnExclamationMarkAndStaysWithItsProgress() {
+        val catalog = FakeCatalog()
+        val gone = Uuid.random()
+        appTest(
+            seed = {
+                it.seedCourse("""{ "id": "$gone", "name": "Old Course", "topics": [ { "title": "T", "exercises": [ { "type": "gaps", "items": [ { "text": "{{x}}" } ] } ] } ] }""")
+                it.storage.myCourses.put(com.polylingy.core.sync.MyCourseEntry(gone, true, it.clock.now().instant))
+            },
+            catalogApi = catalog,
+        ) {
+            test.waitUntil(timeoutMillis = 5_000) { test.onAllNodes(hasContentDescription("No longer in the library")).fetchSemanticsNodes().isNotEmpty() }
+            test.onNodeWithContentDescription("No longer in the library").performMouseInput { moveTo(center) }
+            test.waitUntil(timeoutMillis = 5_000) { test.hasText("No longer in the library. It stays on this device, your progress is kept.") }
+            screenshot("course-gone-from-library")
+            text("Old Course").assertIsDisplayed()
+        }
+    }
+
     @Test fun aCourseNeedingANewerAppSaysSo() {
         appTest(catalogApi = FakeCatalog()) {
             click("Library")

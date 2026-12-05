@@ -44,6 +44,12 @@ sealed interface LibraryAction {
     data object NeedsNewerApp : LibraryAction
 }
 
+/**
+ * [updates]: courses on this device that the library has a newer version of (a course that wants a newer app is left out), with that
+ * version. [gone]: courses that came from the library and are no longer in it; they stay on the device with their progress (I2).
+ */
+data class LibraryStatus(val updates: Map<Uuid, Int> = emptyMap(), val gone: Set<Uuid> = emptySet())
+
 data class LibraryRow(val entry: CatalogEntry, val action: LibraryAction)
 
 /**
@@ -56,21 +62,24 @@ class Library(
     private val installer: LibraryCourseInstaller,
     private val myCourses: MyCoursesStore,
     private val appVersion: AppVersion,
-    private val signedIn: () -> Boolean,
     private val now: () -> Instant,
 ) {
     /** Every course of the catalog with what can be done to it. Throws [AccountException] when the catalog can't be reached. */
     fun rows(): List<LibraryRow> = catalog.list().map { LibraryRow(it, actionFor(it)) }.sortedBy { it.entry.name.lowercase() }
 
     /**
-     * Courses on this device that the library has a newer version of, with that version (for the icon on their tiles). Empty when the
-     * catalog can't be reached: no icon is better than an error on every start. A course that wants a newer app is left out.
+     * What the library says about the courses on this device, for the icons on their tiles. Nothing when the catalog can't be reached:
+     * no icon is better than an error on every start.
      */
-    fun updates(): Map<Uuid, Int> = try {
-        catalog.list().filter { it.minAppVersion <= appVersion }
-            .mapNotNull { e -> courses.get(e.id)?.takeIf { it.version < e.version }?.let { e.id to e.version } }.toMap()
+    fun status(): LibraryStatus = try {
+        val entries = catalog.list()
+        LibraryStatus(
+            updates = entries.filter { it.minAppVersion <= appVersion }
+                .mapNotNull { e -> courses.get(e.id)?.takeIf { it.version < e.version }?.let { e.id to e.version } }.toMap(),
+            gone = myCourses.all().filter { it.present && it.courseId !in entries.map { e -> e.id }.toSet() && courses.get(it.courseId) != null }.map { it.courseId }.toSet(),
+        )
     } catch (e: AccountException) {
-        emptyMap()
+        LibraryStatus()
     }
 
     private fun actionFor(entry: CatalogEntry): LibraryAction {
@@ -92,7 +101,7 @@ class Library(
         check(published.minAppVersion <= appVersion) { "The course needs a newer version of the app" }
         val files = catalog.files(id, progress)
         installer.install(published, files)
-        if (signedIn()) myCourses.put(MyCourseEntry(id, present = true, changedAt = now()))
+        myCourses.put(MyCourseEntry(id, present = true, changedAt = now()))
         progress(1f)
     }
 
@@ -102,6 +111,6 @@ class Library(
      */
     fun remove(id: Uuid) {
         installer.remove(id)
-        if (signedIn()) myCourses.put(MyCourseEntry(id, present = false, changedAt = now()))
+        myCourses.put(MyCourseEntry(id, present = false, changedAt = now()))
     }
 }

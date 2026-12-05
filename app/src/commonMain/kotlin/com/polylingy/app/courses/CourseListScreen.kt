@@ -76,6 +76,7 @@ fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (
     val broken by viewModel.broken.collectAsState()
     val updates by viewModel.updates.collectAsState()
     val updating by viewModel.updating.collectAsState()
+    val gone by viewModel.gone.collectAsState()
     val updateFailure by viewModel.updateFailure.collectAsState()
     var dialog by remember { mutableStateOf<CourseDialog?>(null) }
     val close = { dialog = null }
@@ -100,6 +101,7 @@ fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (
                         today,
                         newerVersion = updates[row.course.id],
                         updating = row.course.id in updating,
+                        gone = row.course.id in gone,
                         onUpdate = { viewModel.update(row.course.id) },
                         onOpen = { onOpen(row.course.id) },
                         onSettings = { onSettings(row.course.id) },
@@ -130,7 +132,7 @@ fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (
 }
 
 @Composable
-private fun CourseTile(row: CourseRow, today: LocalDate, newerVersion: Int?, updating: Boolean, onUpdate: () -> Unit, onOpen: () -> Unit, onSettings: () -> Unit, onRemove: () -> Unit) {
+private fun CourseTile(row: CourseRow, today: LocalDate, newerVersion: Int?, updating: Boolean, gone: Boolean, onUpdate: () -> Unit, onOpen: () -> Unit, onSettings: () -> Unit, onRemove: () -> Unit) {
     val course = row.course
     Tile(onClick = onOpen) {
         CourseMark(course.name, course.markColour())
@@ -140,7 +142,7 @@ private fun CourseTile(row: CourseRow, today: LocalDate, newerVersion: Int?, upd
                 Text(it.annotated(), style = MaterialTheme.typography.bodyMedium, color = Look.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (newerVersion != null || updating) UpdateBadge(newerVersion, updating, onUpdate)
+        if (newerVersion != null || updating) UpdateBadge(newerVersion, updating, onUpdate) else if (gone) GoneBadge()
         CardProgress(row.counts)
         MoreMenu(
             listOf(
@@ -172,6 +174,22 @@ private fun UpdateBadge(version: Int?, updating: Boolean, onClick: () -> Unit) {
                 .semantics { contentDescription = "Update to version $version" },
             contentAlignment = Alignment.Center,
         ) { Text("↻", color = Look.Green, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+    }
+}
+
+/** A course that came from the library and isn't in it any more (round 4, I2): it stays here with its progress. The tooltip opens above the "!". */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun GoneBadge() {
+    androidx.compose.material3.TooltipBox(
+        positionProvider = androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider(androidx.compose.material3.TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text("No longer in the library. It stays on this device, your progress is kept.") } },
+        state = androidx.compose.material3.rememberTooltipState(),
+    ) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(Look.WarnBg).semantics { contentDescription = "No longer in the library" },
+            contentAlignment = Alignment.Center,
+        ) { Text("!", color = Look.Warn, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
     }
 }
 

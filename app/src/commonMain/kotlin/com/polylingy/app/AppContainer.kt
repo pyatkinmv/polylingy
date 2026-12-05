@@ -114,7 +114,7 @@ class AppContainer(
     /** The library of courses on the server (the Library tab): what can be added or updated, and doing it. */
     val catalog = Library(
         catalogApi, storage.courses, LibraryCourseInstaller(storage.courses, library), storage.myCourses, AppVersion.parse(APP_VERSION),
-        signedIn = { account.current() != null }, now = { clock.now().instant },
+        now = { clock.now().instant },
     )
 
     /** Sounds of one course for the content views; a missing one is logged and stays silent. One player per course. */
