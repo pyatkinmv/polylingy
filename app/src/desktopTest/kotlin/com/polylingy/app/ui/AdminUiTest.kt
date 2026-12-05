@@ -61,4 +61,28 @@ class AdminUiTest {
         screenshot("admin-key")
         assertEquals(0, container.storage.journal.all().size)
     }
+
+    @Test fun theMenuOfACourseOpensItsWholeAdminPage() = appTest(seed, height = 1400) {
+        menu("Admin")
+        // both units, their theory and every exercise, one under another
+        text("Present continuous").assertIsDisplayed()
+        text("Happening now").assertIsDisplayed()
+        text("Things happening now").assertIsDisplayed()
+        text("Present simple").assertIsDisplayed()
+        text("Habits").assertIsDisplayed()
+        screenshot("admin-course")
+        // the same page as an answer-checking place: nothing is recorded
+        test.onAllNodesWithText("Check")[0].assertIsDisplayed()
+        assertEquals(0, container.storage.journal.all().size)
+    }
+
+    @Test fun theCoursePageHasAnAdminButtonAndAFlatCourseListsItsTopics() = appTest(
+        seed = { it.seedCourse("""{ "name": "Flat", "topics": [ { "title": "Greetings", "exercises": [ { "type": "gaps", "items": [ { "text": "{{Hola}}" } ] } ] } ] }""") },
+        height = 900,
+    ) {
+        click("Flat")
+        click("Admin")
+        text("Greetings").assertIsDisplayed()
+        text("Check").assertIsDisplayed()
+    }
 }

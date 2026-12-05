@@ -70,7 +70,7 @@ private sealed interface CourseDialog {
 private const val SHOWN_PROBLEMS = 15
 
 @Composable
-fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (Uuid) -> Unit, onSettings: (Uuid) -> Unit, onStatistics: () -> Unit = {}, onLibrary: () -> Unit = {}) {
+fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (Uuid) -> Unit, onSettings: (Uuid) -> Unit, onAdmin: (Uuid) -> Unit = {}, onStatistics: () -> Unit = {}, onLibrary: () -> Unit = {}) {
     val streak by viewModel.streakDays.collectAsState()
     val courses by viewModel.courses.collectAsState()
     val broken by viewModel.broken.collectAsState()
@@ -105,6 +105,7 @@ fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (
                         onUpdate = { viewModel.update(row.course.id) },
                         onOpen = { onOpen(row.course.id) },
                         onSettings = { onSettings(row.course.id) },
+                        onAdmin = { onAdmin(row.course.id) },
                         onRemove = { dialog = CourseDialog.Remove(row.course.id, row.course.name) },
                     )
                     for (course in broken) BrokenTile(
@@ -132,7 +133,7 @@ fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (
 }
 
 @Composable
-private fun CourseTile(row: CourseRow, today: LocalDate, newerVersion: Int?, updating: Boolean, gone: Boolean, onUpdate: () -> Unit, onOpen: () -> Unit, onSettings: () -> Unit, onRemove: () -> Unit) {
+private fun CourseTile(row: CourseRow, today: LocalDate, newerVersion: Int?, updating: Boolean, gone: Boolean, onUpdate: () -> Unit, onOpen: () -> Unit, onSettings: () -> Unit, onAdmin: () -> Unit, onRemove: () -> Unit) {
     val course = row.course
     Tile(onClick = onOpen) {
         CourseMark(course.name, course.markColour())
@@ -146,6 +147,7 @@ private fun CourseTile(row: CourseRow, today: LocalDate, newerVersion: Int?, upd
         CardProgress(row.counts)
         MoreMenu(
             listOf(
+                MenuItem("Admin", action = onAdmin),
                 MenuItem("Study settings…", action = onSettings),
                 MenuItem("Remove from this device", danger = true, action = onRemove),
             ),

@@ -87,6 +87,7 @@ fun CourseScreen(viewModel: CourseViewModel, clock: Clock, go: Navigator) {
 
     Column(Modifier.fillMaxSize()) {
         TopBar(listOf("My Courses" to go::courses, course.name to null)) {
+            AdminButton(Look.Green) { go.admin(course.id) }
             QuietButton("Study settings") { go.settings(course.id) }
         }
         ScrollPage {
