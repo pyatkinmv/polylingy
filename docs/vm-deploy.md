@@ -1,12 +1,12 @@
 # The backend on the shared virtual machine (manual deploy)
 
-Polylingy's backend and database run on the Google Cloud VM `dictara-main` (project `gen-lang-client-0721625814`, zone `europe-west4-a`, e2-small, 2 GB), next to Dictara. Dictara is never touched: it has its own folder (`~/dictara`), its own Compose project (`dictara`) and its own CI. A CI deploy for Polylingy, made like Dictara's, is planned and not built (`docs/server-and-sync.md`).
+Polylingy's backend and database run on the Google Cloud VM `dictara-main` (project `gen-lang-client-0721625814`, zone `europe-west4-a`, e2-small, 2 GB), next to Dictara. Dictara is never touched: it has its own folder (`~/dictara`), its own Compose project (`dictara`) and its own CI. Polylingy has its own CI deploy, made like Dictara's (below).
 
 ## What is where
 
 | What | Where |
 |---|---|
-| Folder | `~/polylingy` (files: `docker-compose.yml`, `server/Dockerfile`, `server/build/libs/server.jar`, `.env`) |
+| Folder | `/home/polylingy-ci/polylingy`: only `docker-compose.yml` and `.env`; the image comes from `ghcr.io/pyatkinmv/polylingy/backend`. The older `~/polylingy` of the first manual deploy is left in place and unused |
 | Compose project | `polylingy`: containers `polylingy-backend-1` (the Spring Boot server) and `polylingy-db-1` (`postgres:16`), volumes `polylingy_dbdata`, `polylingy_files` |
 | Public address | **`https://polylingy.com`**: Cloudflare (domain bought and DNS there, record A `@` → the VM, **Proxied**, SSL mode **Full (strict)**) → Caddy on the VM (a `polylingy.com` block in `/etc/caddy/Caddyfile` passing to `localhost:18080`, its own Let's Encrypt certificate; a backup of the file is `Caddyfile.bak-2026-12-06`) → the backend |
 | Firewall | nothing of its own: the backend listens only on `127.0.0.1:18080` (`POLYLINGY_BIND=127.0.0.1`), and only Caddy reaches it. The temporary rule `polylingy-backend-18080` and the tag `polylingy-backend` were removed on 2026-12-06 |
@@ -15,7 +15,14 @@ Polylingy's backend and database run on the Google Cloud VM `dictara-main` (proj
 
 Ports used by Dictara on the host: 22, 80, 443, 2019, 3000, 3100, 5432, 8080, 9090, 9091, 9100, 20201, 20202, 5355. Polylingy takes 18080 (below the range 32768–60999 that Linux uses for outgoing connections) and publishes its database only on `127.0.0.1:55432`.
 
-## Update (by hand)
+## Automatic deploy (GitHub Actions)
+
+`.github/workflows/ci.yml`: every push to `master` runs the tests (`test`); then `build-image` builds `:server:bootJar` and pushes the image to `ghcr.io/pyatkinmv/polylingy/backend` (tags `latest` and the commit) when the server or what it depends on changed; then `deploy` goes by SSH to the VM as the user **`polylingy-ci`** (group `docker`, no sudo, its own key), downloads `docker-compose.yml` of that commit, logs in to ghcr with the job's token, `docker compose pull backend && up -d backend`, logs out, waits for `/api/v1/health` and prunes dangling images. The database container is not touched. Secrets of the repository: `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY` (the key is only for this user; to revoke it delete its line in `/home/polylingy-ci/.ssh/authorized_keys`). A change of `.env` is still made by hand on the VM. `:server:checkDeploy` (version against `docs/released-app-version`) is not part of the gate yet.
+
+## Update (by hand, if CI is not available)
+
+The folder of the first manual deploy is `~/polylingy` of the user `pyatk`; the running containers belong to the Compose project `polylingy` and are the same from either folder.
+
 
 Never build with Gradle on the VM: it needs more memory than Dictara leaves. Build here, copy, restart there.
 

@@ -26,6 +26,8 @@ services:
 
   backend:
     build: ./server
+    # The name the image has in the registry: `up --build` builds and tags it here, the VM `pull`s the one that CI built and pushed.
+    image: ghcr.io/pyatkinmv/polylingy/backend:latest
     mem_limit: ${POLYLINGY_SERVER_MEM:-384m}
     memswap_limit: ${POLYLINGY_SERVER_MEM:-384m}
     restart: unless-stopped
