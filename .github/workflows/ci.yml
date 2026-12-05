@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+# A newer push to the same branch makes the running check of the older one pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      # The Gradle build itself runs on this JDK; the code is compiled for JDK 25 (the toolchain in the build).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Everything: content, content-compose, core, client (Kover gate of 90 %), app (the UI tests draw screens without a window,
+      # hence a virtual display), the server and the tests that start the whole stack in Docker Compose (Docker is on the runner).
+      - name: ./gradlew check
+        run: xvfb-run --auto-servernum ./gradlew check --console=plain --continue
+
+      # The screenshots of the UI tests are for the eyes; keep them for a look at what a failed run drew.
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: app/build/screenshots
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            **/build/reports/tests
+            **/build/test-results
+          retention-days: 7

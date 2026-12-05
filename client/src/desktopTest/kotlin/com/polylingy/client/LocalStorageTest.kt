@@ -199,7 +199,10 @@ class LocalStorageTest {
             System.setProperty("jpackage.app-path", "C:/Polylingy/Polylingy.exe")
             assertTrue(DesktopStorage.isInstalled())
             assertEquals(DesktopStorage.INSTALLED_DIR, DesktopStorage.defaultDataDir().fileName.toString())
-            assertTrue(!DesktopStorage.defaultDataDir().startsWith(DesktopStorage.documents()), "the installed app's database is not in Documents (OneDrive)")
+            // Only where Documents is a folder of its own (Windows, macOS): on Linux the system gives the home folder for it, and everything is inside.
+            if (DesktopStorage.documents() != java.nio.file.Path.of(System.getProperty("user.home"))) {
+                assertTrue(!DesktopStorage.defaultDataDir().startsWith(DesktopStorage.documents()), "the installed app's database is not in Documents (OneDrive)")
+            }
             assertEquals(DesktopStorage.MIRROR_DIR, DesktopStorage.backupMirror()!!.fileName.toString())
             System.setProperty("polylingy.dataDir", tempDir.resolve("elsewhere").toString())
             assertNull(DesktopStorage.backupMirror(), "a chosen folder keeps everything inside itself")
