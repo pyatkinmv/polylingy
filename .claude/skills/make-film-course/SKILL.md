@@ -1,6 +1,6 @@
 ---
 name: make-film-course
-description: Make or extend a film course for the Polylingy app (one unit per film; topics are 3–4 close words or phrases of the film's transcript; theory page plus 10–15 click-only exercises per topic). A self-contained kit - candidates from a transcript, topics, theory, exercises, pictures and sound, isolated review, install without losing progress. Use when the user wants a course from a film, a video or any transcript, or wants to add a film to the existing course Movies English.
+description: Make or extend a film course for the Polylingy app (one unit per film; topics are 3–4 close words or phrases of the film's transcript; theory page plus 10–15 click-only exercises per topic). A self-contained kit - candidates from a transcript, topics, theory, exercises, pictures and sound, isolated review, publishing to the server's catalog without losing progress. Use when the user wants a course from a film, a video or any transcript, or wants to add a film to the existing course Movies English.
 ---
 
 # Film course kit

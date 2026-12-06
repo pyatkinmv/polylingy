@@ -1,19 +1,53 @@
-# Environment: install, update, keys, platforms
+# Environment: publish, update, keys, platforms
+
+## Where a course lives now
+
+Courses are kept **on the server** (`https://polylingy.com`), not in a learner's folder. The installed app (0.9.0 and later) starts with no courses; a learner signs in with Google, opens the **Library** tab and adds a course from the catalog. A course reaches the app only by being **published** to the catalog; there is no import button and no importing into the installed app's database (that path is for tools run from sources).
+
+- The catalog is open for reading: `GET /api/v1/catalog/courses` (list with `id`, `name`, `version`), `GET /api/v1/catalog/courses/<id>/download` (the whole zip). No sign-in needed.
+- Each publication is a new `version` (1, 2, 3 …) and keeps its own archive in the bucket (`courses/<slug>/v<N>.zip`).
+- Progress of a learner is the journal of answers, tied to the ids of topics and exercises, and syncs with the account. It does not live in the course file.
 
 ## What the kit needs from the Polylingy repository
 
-The scripts of the kit are independent. Four things need the app's repository (a checkout of Polylingy; set `POLYLINGY_ROOT` to it, or run from inside it):
+The scripts of the kit are independent. These need the app's repository (a checkout of Polylingy; set `POLYLINGY_ROOT` to it, or run from inside it):
 
 | Need | Command (from the repository root) |
 |---|---|
-| Check a course file exactly as the importer does | `./gradlew :client:checkCourse -Pcourse=<absolute path to .json or .zip>` |
-| Import or update a course in the app's database | `./gradlew :client:importCourse -Pupdate=<course id> -Pcourse=<absolute path>` |
-| Screenshots of real pages, heights of the theory | `FilmShotsUiTest` (run by `shots.py` and `check_course.py --full`) |
+| Check a course file exactly as the server reads it | `./gradlew :client:checkCourse -Pcourse=<absolute path to .json or .zip>` |
+| Sign in for publishing (once per machine) | `./gradlew :client:signIn -Pserver=https://polylingy.com` (Google sign-in in the browser; writes `publisher-session.txt` into the data folder and never prints it) |
+| Screenshots of real pages, heights of the theory | `FilmShotsUiTest` (run by `shots.py` and `check_course.py --full`); it runs the app **from sources**, on the development data |
 | Start the app from sources | `scripts/relaunch.ps1` (Windows), `scripts/relaunch.sh` (macOS) |
 
-Gradle runs with the repository root as its working directory, so **give `-Pcourse` an absolute path**. On Windows use `gradlew.bat` in PowerShell or `./gradlew` in Git Bash; on macOS and Linux `./gradlew`. A JDK is provisioned by Gradle (the version is in the repository's `gradle/libs.versions.toml`).
+`:client:importCourse` still exists but writes into the database of a run from sources; it does not change what the installed app shows. Use it only to look at a course in a development build.
 
-## Where the app keeps its data
+Gradle runs with the repository root as its working directory, so **give `-Pcourse` an absolute path**. On Windows use `gradlew.bat` in PowerShell or `./gradlew` in Git Bash; on macOS and Linux `./gradlew`. A JDK is provisioned by Gradle (the version is in `gradle/libs.versions.toml`).
+
+## Publishing: the right and the session
+
+- Publishing is a right of an account: the flag `users.can_publish` (false by default). It is set by hand in the server's database (`docs/vm-deploy.md`, "Publishing courses to the catalog"). Without it the server answers 403. A new person or a new Google account must be given the flag before they publish.
+- The session of `signIn` appears in the app's list of devices as "curl"; ending it there ends publishing from that machine.
+- Only the owner of a course (the account that first published its `id`) may publish a new version of it.
+- **Windows note:** a process started from the Claude desktop app (Store build) may see a virtual copy of `%LOCALAPPDATA%`. If `signIn` was run from there, pass the real path of the session file with `--session`, or run the command in your own terminal.
+
+## Update a course (the safe order)
+
+1. **Base.** `python -X utf8 $KIT/scripts/fetch_course.py "Movies English" --out base.zip` downloads the course as the server holds it and prints its units, their ids, topic counts and the server version. Never build the base from a local database or from an old zip in Downloads: the server's archive is the truth.
+2. **Add the unit.** In the new film's folder: `python -X utf8 $KIT/scripts/add_unit.py /path/to/base.zip` writes `course_next.zip`. It keeps every id of the old units, adds the new unit and says how many ids are kept and whether any are lost (a lost id means lost progress on it).
+3. **Check.** `./gradlew :client:checkCourse -Pcourse=<abs path>/course_next.zip`, and `check_course.py`.
+4. **Publish.** `python -X utf8 $KIT/scripts/publish.py course_next.zip --dry` first, then without `--dry`. Answers:
+   - `201`: a new version, numbered by the server. The `version` inside the file is ignored; do not edit it.
+   - `200`: the same content as the last version, nothing changed (safe to repeat).
+   - `409 confirmation-required`: ids that learners' progress relies on are missing. Read the list; if it is not meant, fix the file. If it is meant, repeat with `--code <code>` (one use, one hour, for this file only).
+   - `422 invalid-course`: the file does not read; the problems are listed with paths. Fix them in the generator.
+   - `403`: no `can_publish`; `401`: the session ended, sign in again; `413`: over 400 MB.
+   A file over 100 MB cannot pass Cloudflare: send it with `curl --resolve polylingy.com:443:<IP of the server>` (`docs/vm-deploy.md`).
+5. **See it in the app.** In the installed app (signed in with the same Google account) the course tile in "My Courses" shows an update arrow; after updating, the version on the course page ("v<N>") is the new one and the progress of every topic and exercise that kept its id is intact. Say what you saw.
+6. **The installed program** is a build of its own date and needs a new installer for new features of the app (`./gradlew :app:releaseMsi` / `:app:releaseDmg`); courses do not need it, except that `minAppVersion` (set by the server) may require a newer app.
+
+If a unit goes in with a **renamed** topic, that topic starts from zero (its id comes from its title); `add_unit.py` reports it as lost ids.
+
+## Where the app keeps its data (for checks from sources)
 
 | System | Installed app | Run from sources |
 |---|---|---|
@@ -21,36 +55,7 @@ Gradle runs with the repository root as its working directory, so **give `-Pcour
 | macOS | `~/Library/Application Support/Polylingy data` | `~/Documents/polylingy` |
 | any | `-Dpolylingy.dataDir=<folder>` overrides both | |
 
-The folder holds `polylingy.db` (courses, settings, the journal of answers), `backups/`, `images/<course id>/` and `logs/`. The app is built and checked on Windows; the macOS port follows the same layout. The path of the installed data contains a space: quote it.
-
-**Importing into the installed app's data** (not into the development data): the `importCourse` task opens the development folder by default, so point it at the installed one.
-
-- bash / zsh (macOS, Git Bash):
-  ```bash
-  JAVA_TOOL_OPTIONS="\"-Dpolylingy.dataDir=$HOME/Library/Application Support/Polylingy data\"" ./gradlew :client:importCourse -Pupdate=<course id> -Pcourse=/abs/path/course_next.zip
-  ```
-  The inner quotes keep the space in the path (the JVM splits this variable on spaces). In Git Bash on Windows the value is `"\"-Dpolylingy.dataDir=C:\Users\<user>\AppData\Local\Polylingy data\""`. The Windows forms were run; the macOS form was not.
-- PowerShell:
-  ```powershell
-  $env:JAVA_TOOL_OPTIONS = '"-Dpolylingy.dataDir=C:\Users\<user>\AppData\Local\Polylingy data"'
-  .\gradlew.bat :client:importCourse "-Pupdate=<course id>" "-Pcourse=C:\abs\path\course_next.zip"
-  Remove-Item Env:JAVA_TOOL_OPTIONS
-  ```
-
-## Update an installed course (the safe order)
-
-1. **Version**: the new course file needs the same course `id` and a `version` higher than the installed one (`extract_ids.py` prints it; the app shows it in the course menu).
-2. **Close the app**: only Polylingy's own processes (`Polylingy.exe` / `Polylingy.app`, or `java` whose command line has `com.polylingy.app.MainKt`). Never stop other processes.
-3. **Back up** `polylingy.db` to `backups/polylingy-before-v<N>.db` in the data folder.
-4. **Import** with `-Pupdate=<course id>` (above). The result line says the version and the number of topics. The update keeps the progress of every topic and exercise that keeps its id and replaces the content.
-5. **Start the app** and say which version is running. From sources: `scripts/relaunch.ps1` (Windows; when the execution policy blocks it: `Start-Process powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','scripts\relaunch.ps1'`) or `scripts/relaunch.sh` (macOS). It closes any running Polylingy, builds and starts the current code on the data folder you pointed to; the window title says "(from sources)".
-6. The installed program (`Polylingy.exe` / `.app`) is a build of its own date: it lacks newer features of the app until a new installer is built (`./gradlew :app:releaseMsi` / `:app:releaseDmg`). The course data is the same for both.
-
-If a unit goes in with a **renamed** topic, that topic starts from zero; check the list of titles against the installed course before importing.
-
-## Reading the ids of the installed course
-
-`python $KIT/scripts/extract_ids.py "Movies English" [data dir]` reads the database read-only and writes `current_db_course.json` (the course as the app holds it). It is the base for `add_unit.py`: export or rebuild the zip of the course so far, with its images and sound, and pass it as `base.zip`.
+The folder holds `polylingy.db` (courses, settings, the journal of answers), `backups/`, `images/<course id>/` and `logs/`. Do not write into the installed app's folder from a script. Quote the path (it contains a space). `extract_ids.py` reads that database read-only if a copy of a learner's course is ever needed; for building a unit use `fetch_course.py`.
 
 ## Keys (`.env` in the film's folder or a parent; never printed or committed)
 

@@ -12,8 +12,9 @@ A course is one JSON document (`course.json`, alone or inside a zip together wit
                              "exercises": [ { "type": "choice", … } ] } ] } ] }
 ```
 
-- `version` of the course: whole number; the app accepts an update of an installed course (same course `id`) only with a **higher** version. Raise it by 1 on every update.
-- Ids are UUIDs and must stay stable (`01-workflow.md`, phase 1). The course `id` comes from the installed course (`extract_ids.py`).
+- `version` of the course: the server numbers it when the course is published (previous + 1); the number inside the file is ignored, do not edit it. `minAppVersion` is also set by the server and is not written in the JSON.
+- The file has no `formatVersion`; a field that the app's code does not know is a reading error (the server answers 422 with the path).
+- Ids are UUIDs and must stay stable (`01-workflow.md`, phase 1). The course `id` and the ids of the old units come from the course on the server (`fetch_course.py`).
 - Every `{{…}}` variant is at most 60 characters.
 
 ## Text markup (inside any `text`, `translation`, option, explanation)
@@ -52,4 +53,4 @@ Every exercise has `type`, `instruction`, `explanation` (a `blocks` object with 
 
 ## Checks
 
-`python check_course.py unit.json topic_plan.json` (the kit) checks form and rules; the app's own check is `./gradlew :client:checkCourse -Pcourse=<file>` from the repository (`08-environment.md`).
+`python check_course.py unit.json topic_plan.json` (the kit) checks form and rules; the server reads a published file with the same code as `./gradlew :client:checkCourse -Pcourse=<file>` from the repository (`08-environment.md`): run it before every publication.

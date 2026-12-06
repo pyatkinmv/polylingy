@@ -10,7 +10,8 @@ This folder is self-contained: copy it to another machine or project and start f
 
 | Need | For | Notes |
 |---|---|---|
-| The Polylingy repository (it holds the app) | importing a course, checking a course file, screenshots of the real pages | Gradle tasks `:client:importCourse`, `:client:checkCourse`, test `FilmShotsUiTest`; see `08-environment.md`. Everything else in the kit runs without it |
+| The Polylingy repository (it holds the app) | checking a course file, signing in for publishing, screenshots of the real pages | Gradle tasks `:client:checkCourse`, `:client:signIn`, test `FilmShotsUiTest`; see `08-environment.md`. Everything else in the kit runs without it |
+| An account with the right to publish (`can_publish`) and a session of `signIn` | publishing to the catalog at `https://polylingy.com` | the flag is set by hand in the server's database; see `08-environment.md` |
 | Python 3.10+ with `pillow`, `cmudict`, `spacy` (+ model `en_core_web_md`), `nltk` (WordNet data), `wordfreq`, `scikit-learn`, `numpy` | scripts | `pip install -r scripts/requirements.txt` |
 | A transcript of the film as a text file | the whole path | one line of speech per line; the user supplies it |
 | Gemini API key (`GEMINI_API_TOKEN` in a `.env` file) | pictures | optional; paid |
@@ -30,7 +31,7 @@ This folder is self-contained: copy it to another machine or project and start f
 | `05-media.md` | pictures (Gemini), schemes (by code), sound (ElevenLabs): when, how, checks | phases 5–6 |
 | `06-review.md` | review by isolated readers: two rounds, the prompt, the usual defects, triage | phases 8–9 |
 | `07-course-format.md` | the part of the course file format that film courses use: blocks, exercises, markup, ids | when writing or reading JSON |
-| `08-environment.md` | install, backup, update by id, relaunch, Windows / macOS / Linux, keys | phases 0 and 10 |
+| `08-environment.md` | where courses live (the server), publishing, update, Windows / macOS / Linux, keys | phases 0 and 10 |
 | `history.md` | why the rules are what they are (numbers, rejected variants); not needed to work | when a rule is questioned |
 | `calibration/` | two worked films: the words the user picked, the topics built from them, decisions | phases 2–4 (calibrate against it) |
 | `example/` | two finished courses (`course.json`: first film, 13 topics; `silence-of-the-lambs.json`: second film, 37 topics) without picture and sound files | reference for every block and exercise |
@@ -55,7 +56,7 @@ This folder is self-contained: copy it to another machine or project and start f
 | 7 look | `shots.py`, `crop.py`, `compare.py`, `measure.py`, `subset3.py` | screenshots through the real app, cutting, before/after |
 | 8 review | `dump_review.py`, `dump_course.py`, `student_view.py` | text for reviewers |
 | 9 fixes | `fixlib.py` | exact replacement in the generator |
-| 10 install | `add_unit.py`, `extract_ids.py` | add the unit to the course so far, read ids of an installed course |
+| 10 publish | `fetch_course.py`, `add_unit.py`, `publish.py` | download the course as the server holds it, add the unit (old ids kept, lost ids listed), send it to the catalog (`extract_ids.py` reads a local database and is only a fallback) |
 
 Working files of one film live in a folder of its own (for example `film-<name>/`) outside the kit: transcript, readers' tables, generator, pictures, audio, the zip.
 Scripts take paths from the current folder; run them from that folder.

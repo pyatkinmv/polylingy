@@ -1,4 +1,4 @@
-# Workflow: from a transcript to an installed unit
+# Workflow: from a transcript to a published unit
 
 Run the phases in order. Each phase says what it takes, what it gives, and how to know it is finished. Paths are relative to the film's own folder (`film-<name>/`);
 `KIT` is the folder of this kit (`export KIT=<path>` in bash, `$KIT = "<path>"` in PowerShell). Commands are shown in bash; the PowerShell form differs only in the variable syntax.
@@ -19,12 +19,12 @@ Run the phases in order. Each phase says what it takes, what it gives, and how t
 
 - Make the film's folder; put `transcript.txt` in it (lines numbered in the order of the file; keep the text verbatim: quotes are checked against it).
 - Install Python packages (`pip install -r $KIT/scripts/requirements.txt`; `python -m spacy download en_core_web_md`); put keys into `.env` in the folder or a parent.
-- Check `08-environment.md`: the Polylingy repository is reachable, and say which course the unit goes into (its id and the installed version; the first film starts a new course).
+- Check `08-environment.md`: the Polylingy repository is reachable, the account has `can_publish` and a session (`signIn`), and say which course the unit goes into (its id and its version on the server; the first film starts a new course).
 
 ## Phase 1: the course so far
 
-- Updating an installed course: read its ids (`extract_ids.py`, read-only on the database) and keep the exported zip as `base.zip`. The new unit is **added**; old units are not touched.
-- The unit id is `uuid5(NAMESPACE_URL, "polylingy/movies-english/<slug>")` with a fixed slug; topic id = `uuid5(unit id, topic title)`; exercise id = `uuid5(topic id, exercise key)` (`film_lib.ekey`). Never change the slug after the first install.
+- Updating a course: `python -X utf8 $KIT/scripts/fetch_course.py "Movies English" --out base.zip` downloads the course as the server holds it (open catalog, no sign-in) and prints its units and ids. That zip is the truth: never build the base from a local database or an old file. The new unit is **added**; old units are not touched.
+- The unit id is `uuid5(NAMESPACE_URL, "polylingy/movies-english/<slug>")` with a fixed slug; topic id = `uuid5(unit id, topic title)`; exercise id = `uuid5(topic id, exercise key)` (`film_lib.ekey`). Never change the slug after the first publication. The slug is the film's title in lower-case Latin words joined by hyphens, with a leading "the" kept: `the-silence-of-the-lambs`, `dune-part-one`, `one-flew-over-the-cuckoos-nest`, `the-green-mile` give exactly the ids of units 2–5 of the course on the server. The first film's unit has a random id from before this rule: it comes from the server's zip, never recomputed.
 
 ## Phase 2: candidates (`02-selection.md`)
 
@@ -58,7 +58,7 @@ Run the phases in order. Each phase says what it takes, what it gives, and how t
 ## Phase 7: checks and a look
 
 - `python -X utf8 $KIT/scripts/check_course.py unit.json topic_plan.json` (form, rules, quotes, plan).
-- `... --full`: opens every topic in the real app and measures the height of its theory (750–1400 px); needs the repository and `unit.zip` next to `unit.json`. Run it before every install.
+- `... --full`: opens every topic in the real app and measures the height of its theory (750–1400 px); needs the repository and `unit.zip` next to `unit.json`. Run it before every publication.
 - `python $KIT/scripts/shots.py theory 1 2 3` writes screenshots to `shots/`; open the PNGs yourself and also send the interesting ones to the user.
 - `./gradlew :client:checkCourse -Pcourse=<zip>` (from the repository): the app's own import check.
 
@@ -70,10 +70,11 @@ Run the phases in order. Each phase says what it takes, what it gives, and how t
 
 - Fix in the generator only (`fixlib.py`: `R(old, new)` replaces exactly one place, `G` all places). Rebuild, check, run round 2 with new reviewers. Stop when what is left is taste.
 
-## Phase 10: add and install (`08-environment.md`)
+## Phase 10: add, publish, update in the app (`08-environment.md`)
 
-- `python $KIT/scripts/add_unit.py <version> base.zip` → `course_next.zip` (units of the course so far + this unit, pictures and sound of all; `version` higher than the installed one).
-- Close the app, back up the database, import with `-Pupdate=<course id>`, start the app, say the version now running.
+- `python -X utf8 $KIT/scripts/add_unit.py base.zip` → `course_next.zip` (units of the course so far + this unit, pictures and sound of all). It sets no version (the server does) and says whether any id of the course so far is lost.
+- `./gradlew :client:checkCourse -Pcourse=<abs>/course_next.zip`; then `python -X utf8 $KIT/scripts/publish.py course_next.zip --dry`, then without `--dry`. A `409` is a list of lost ids: stop and read it; repeat with `--code` only if the loss is meant.
+- In the installed app (the same Google account): the course tile shows an update arrow; update, open the new unit, say the version shown on the course page and that the old progress is still there.
 
 ## Phase 11: close the film
 

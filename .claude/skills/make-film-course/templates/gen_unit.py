@@ -16,7 +16,7 @@ from film_lib import *  # noqa: E402,F401,F403
 import film_lib  # noqa: E402
 
 UNIT_TITLE = "Film Title (1999)"          # the title with the year
-UNIT_SLUG = "film-title"                  # the unit id is a uuid5 of this: never change it after the first install
+UNIT_SLUG = "film-title"                  # the unit id is a uuid5 of this: never change it after the first publication; the film's title in lower-case Latin words joined by hyphens, keeping a leading "the" (the-green-mile)
 UNIT_ID = str(uuid.uuid5(uuid.NAMESPACE_URL, "polylingy/movies-english/" + UNIT_SLUG))
 NEWS = lambda head, src: {"type": "newspaper", "headline": head, "source": src}  # noqa: E731
 

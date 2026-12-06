@@ -40,11 +40,14 @@ Not needed to work. Read it when a rule is questioned, and add to it when a new 
 
 ## Review and updates
 
+- **Courses live on the server (since app 0.9.0).** The installed app has no import; a course reaches it through the catalog (Library). Importing into the installed app's folder caused two data folders (a Store build of the desktop client sees a virtual copy of `%LOCALAPPDATA%`) and a "lost" course; hence the rule: the base of an update is the server's archive (`fetch_course.py`) and the way in is `publish.py`.
+- **State on 2026-12-06:** Movies English on the server is version 2 with five units: *You Can See Everything* (38 topics; its unit id is a random UUID from before the slug rule), *The Silence of the Lambs* (37), *Dune: Part One* (42), *One Flew Over the Cuckoo's Nest* (38), *The Green Mile* (45): 200 topics, 2884 exercises. Units 3–5 were made on another machine in other sessions with the same kit; their unit ids equal `uuid5(NAMESPACE_URL, "polylingy/movies-english/<slug>")` for the slugs `dune-part-one`, `one-flew-over-the-cuckoos-nest`, `the-green-mile` (checked), and the slug of unit 2 is `the-silence-of-the-lambs`. The generators of units 1 and 3–5 are not in the kit; only the finished units are on the server. The example in `example/course.json` (13 topics) is an earlier build of the first film.
+
 - **Two rounds**: the first round of the second film found two right answers, false "only/always" statements, IPA and spelling faults; the second still found real defects (coax can flatter, kidnap needs no ransom, nemesis is also the standard word for a hero's chief enemy). A third round would find taste.
 - **Dropped**: *roll the dice / take a gamble* (two rounds: the phrases cannot be told apart by meaning). **Rebuilt**: *stink of the lamp / rube / bumpkin* became *rube / bumpkin / hick* (the film's phrase is not English vocabulary).
 - **Kept although doubtful**: buildings (*barn / chapel / orphanage / dispensary*) and body parts: the words are not confusable, the exercises are plain vocabulary with pictures.
 - **Reviewers redesign**: their proposals about topics, order and look are proposals, not defects.
 - **Quotes**: a reviewer called a real film line wrong twice; always check the transcript first.
-- **Renaming a topic after the first install resets its progress** (ids come from titles). The same holds for rewriting the sentence of an exercise.
+- **Renaming a topic after the first publication resets its progress** (ids come from titles). The same holds for rewriting the sentence of an exercise.
 - **Spelling**: the second unit was converted to American spelling after review; the first unit was written earlier and has not been checked.
 - **Unit 2 sound**: three exercises per topic; unit 1 has the first only.
