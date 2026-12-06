@@ -87,12 +87,31 @@ sealed interface SyncResult {
     data object SignedOutElsewhere : SyncResult
 
     data class Failed(val reason: String) : SyncResult
+
+    /**
+     * Somebody else signed in, but this computer holds [unsent] answers of [previousEmail] that never reached the server. Nothing was
+     * changed; the person chooses between those answers ([Account.signInAgainAsPrevious]) and the new account ([Account.discardAndContinue]).
+     */
+    data class OtherAccount(val previousEmail: String, val unsent: Int) : SyncResult
+}
+
+/** How signing out ended. */
+sealed interface SignOutResult {
+    /** Everything was saved to the account and this computer is cleared. */
+    data object Done : SignOutResult
+
+    /** [unsent] answers can't be saved now ([reason] says why), so nothing was cleared. */
+    data class Blocked(val unsent: Int, val reason: SyncResult) : SignOutResult
+
+    /** The session had ended already (signed out elsewhere): the data stays here and the sign-in screen asks to sign in again. */
+    data object SessionEnded : SignOutResult
 }
 
 /**
  * The learner's account on this device (docs/i4-design-decisions.md): signing in and out, the session kept in the installation's
- * settings, and syncing. Calls block; the app runs them off the screen's thread. Signing out leaves every course and answer here (D19);
- * signing in as another person first forgets what tied the device to the previous one.
+ * settings, and syncing. Calls block; the app runs them off the screen's thread. Signing in is required (docs/server-and-sync.md, D38):
+ * signing out saves everything to the account and clears this computer; a session that ended elsewhere leaves the data here until the
+ * person signs in again; signing in as another person clears the previous person's data, unless it holds answers never sent (asks first).
  */
 class Account(
     private val storage: LocalStorage,
@@ -101,7 +120,12 @@ class Account(
     private val engineFor: (SyncServer) -> SyncEngine,
     private val clock: () -> Instant,
     private val deviceName: String = "This computer",
+    /** Told which courses are about to be cleared, to remove what belongs to them outside the database (the pictures). */
+    private val beforeWipe: (courseIds: List<Uuid>) -> Unit = {},
 ) {
+    /** Somebody else's session that signed in while this computer held the previous person's unsent answers; waits for the person's choice. */
+    private var held: AccountSession? = null
+
     /** Who is signed in, or null. */
     fun current(): AccountSession? {
         val token = storage.setting(TOKEN) ?: return null
@@ -120,13 +144,51 @@ class Account(
     private fun signedIn(session: AccountSession): SyncResult {
         val previous = storage.setting(USER)
         if (previous != null && previous != session.userId) {
-            log.info { "Another person signs in on this device: forgetting what tied it to the previous account" }
-            storage.forgetAccount()
+            val unsent = storage.unsentCount()
+            if (unsent > 0) {
+                log.info { "Another person signs in while $unsent answers of the previous one are unsent: asking" }
+                held = session
+                return SyncResult.OtherAccount(storage.setting(EMAIL) ?: "", unsent)
+            }
+            log.info { "Another person signs in on this device: clearing the previous person's data" }
+            wipe()
         }
+        return enter(session)
+    }
+
+    private fun enter(session: AccountSession): SyncResult {
+        held = null
         storage.saveSetting(USER, session.userId)
         storage.saveSetting(EMAIL, session.email)
         storage.saveSetting(TOKEN, session.token)
         return run { it.signIn() }
+    }
+
+    /** The person chose the new account: the previous one's unsent answers are deleted and the sign-in goes on. */
+    fun discardAndContinue(): SyncResult {
+        val session = held ?: return SyncResult.Failed("Nothing to continue")
+        wipe()
+        return enter(session)
+    }
+
+    /** The person chose to sign in as the previous account instead: the other session is ended and nothing changed. */
+    fun signInAgainAsPrevious() {
+        held?.let { other -> runCatching { api.devices(other.token).firstOrNull { it.current }?.let { api.revoke(other.token, it.id) } } }
+        held = null
+    }
+
+    /** The sign-in screen's "start over": deletes what this computer holds of a session that ended (answers never sent included). */
+    fun discardLocalData() = wipe()
+
+    /** Who the sign-in screen asks to sign in as: the account whose data is on this computer without a session, or null. */
+    fun previousEmail(): String? = if (storage.setting(TOKEN) == null) storage.setting(EMAIL)?.takeIf { it.isNotEmpty() } else null
+
+    /** How many answers wait to be saved to the account. */
+    fun unsent(): Int = storage.unsentCount()
+
+    private fun wipe() {
+        beforeWipe(storage.courses.all().map { it.id })
+        storage.wipe()
     }
 
     /** A regular sync; [SyncResult.Failed] when nobody is signed in. */
@@ -164,11 +226,28 @@ class Account(
         }
     }
 
-    /** Signs out of this device only; courses and answers stay (D19). The server is told if it can be reached. */
-    fun signOut() {
-        val token = storage.setting(TOKEN)
-        if (token != null) runCatching { api.devices(token).firstOrNull { it.current }?.let { api.revoke(token, it.id) } }
-        signOutHere()
+    /**
+     * Signs out of this device: everything is saved to the account first (a sync), then the session ends and this computer is cleared.
+     * When saving is not possible nothing is cleared: the answers are the learner's and a wipe cannot be undone.
+     */
+    fun signOut(): SignOutResult = leave { token -> runCatching { api.devices(token).firstOrNull { it.current }?.let { api.revoke(token, it.id) } } }
+
+    /** Ends every session of the learner, this one too, the same way: first saves, then clears. */
+    fun signOutEverywhere(): SignOutResult = leave { token -> api.signOutEverywhere(token) }
+
+    private fun leave(endSessions: (token: String) -> Unit): SignOutResult {
+        val token = storage.setting(TOKEN) ?: return SignOutResult.SessionEnded
+        val result = sync()
+        if (result == SyncResult.SignedOutElsewhere) return SignOutResult.SessionEnded
+        val unsent = storage.unsentCount()
+        if (result !is SyncResult.Synced || unsent > 0) return SignOutResult.Blocked(unsent, result)
+        try {
+            endSessions(token)
+        } catch (e: Exception) {
+            return SignOutResult.Blocked(0, SyncResult.Offline(e.message ?: "No connection"))
+        }
+        wipe()
+        return SignOutResult.Done
     }
 
     private fun signOutHere() = storage.clearSetting(TOKEN)
@@ -176,12 +255,6 @@ class Account(
     fun devices(): List<DeviceSession> = api.devices(requireNotNull(storage.setting(TOKEN)) { "Not signed in" })
 
     fun revokeDevice(id: String) = api.revoke(requireNotNull(storage.setting(TOKEN)) { "Not signed in" }, id)
-
-    /** Ends every session of the learner, this one too. */
-    fun signOutEverywhere() {
-        api.signOutEverywhere(requireNotNull(storage.setting(TOKEN)) { "Not signed in" })
-        signOutHere()
-    }
 
     private companion object {
         const val TOKEN = "account_token"

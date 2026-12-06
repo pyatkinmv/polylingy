@@ -35,23 +35,32 @@ class LocalStorage(private val driver: SqlDriver) : AutoCloseable {
     private val courseRepository = SqlCourseRepository(db)
     val courses: CourseRepository = courseRepository
     val courseSettings: CourseSettingsRepository = SqlCourseSettings(db)
-    val journal: SyncJournal = SqlEventLog(db)
+    private val eventLog = SqlEventLog(db)
+    val journal: SyncJournal = eventLog
 
     /** Where this device got to in the server's journal, and the learner's list of courses (sync, docs/server-and-sync.md). */
     val syncState: SyncState = SqlSyncState(db)
     val myCourses: MyCoursesStore = SqlMyCourses(db)
 
+    /** How many answers were written here and are not yet known to the server. */
+    fun unsentCount(): Int = db.journalEventQueries.countUnsent().executeAsOne().toInt()
+
     /**
-     * Forgets everything that ties this device to an account (signing in as another person): the place in the server's journal is lost,
-     * every event counts as not yet sent, held events and the list of courses go. Journal events and courses stay: they are the learner's.
+     * Clears the installation of everything the learner owns: courses, settings, the journal, held events, the list of courses and every
+     * setting but the device id and the window's place (so the session, the cursor and the account go). Signing out does it, once the
+     * server has everything. The files of the courses' pictures are the caller's.
      */
-    fun forgetAccount() {
+    fun wipe() {
         db.transaction {
-            db.settingQueries.deleteByKey(SqlSyncState.CURSOR)
-            db.journalEventQueries.markAllUnsent()
+            db.journalEventQueries.deleteAll()
             db.heldEventQueries.deleteAll()
             db.myCourseQueries.deleteAll()
+            db.courseDocumentQueries.deleteAll()
+            db.courseSettingsQueries.deleteAll()
+            db.settingQueries.deleteAllBut(KEPT_SETTINGS)
         }
+        eventLog.forgetCache()
+        courseRepository.forgetCache()
     }
 
     /** Stored courses this version can't read; [courses] leaves them out. Removing one goes through [courses] as usual. */
@@ -74,6 +83,9 @@ class LocalStorage(private val driver: SqlDriver) : AutoCloseable {
 
     private companion object {
         const val DEVICE_ID = "device_id"
+
+        /** What outlives a wipe: this installation's id and the window's place (see `Main.kt`). */
+        val KEPT_SETTINGS = listOf(DEVICE_ID, "window")
     }
 }
 
@@ -118,6 +130,8 @@ internal class SqlCourseRepository(private val db: PolylingyDb) : CourseReposito
         db.courseDocumentQueries.upsert(course.id.toString(), course.version.toLong(), course.updatedAt.toString(), body, (course.minAppVersion ?: AppVersion.ZERO).toString())
         decoded.remove(course.id.toString())
     }
+
+    @Synchronized fun forgetCache() = decoded.clear()
 
     @Synchronized override fun delete(id: Uuid) {
         db.courseDocumentQueries.deleteById(id.toString())
@@ -171,6 +185,8 @@ internal class SqlEventLog(private val db: PolylingyDb) : SyncJournal {
         )
         cache?.putIfAbsent(event.eventId, event)
     }
+
+    @Synchronized fun forgetCache() { cache = null }
 
     override fun unsent(limit: Int): List<EventEnvelope> =
         db.journalEventQueries.selectUnsent(limit.toLong()).executeAsList().map { PolylingyJson.decodeFromString(EventEnvelope.serializer(), it) }

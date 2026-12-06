@@ -22,3 +22,6 @@ INSERT OR REPLACE INTO course_document(id, course_version, updated_at, body, min
 
 deleteById:
 DELETE FROM course_document WHERE id = ?;
+
+deleteAll:
+DELETE FROM course_document;

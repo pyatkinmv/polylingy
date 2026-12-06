@@ -8,6 +8,7 @@ import com.polylingy.core.sync.RawEvent
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -64,15 +65,21 @@ class SyncStorageTest {
         assertEquals(listOf(MyCourseEntry(id, false, at.instant + kotlin.time.Duration.parse("1h"))), storage.myCourses.all())
     }
 
-    @Test fun forgettingTheAccountKeepsTheJournalAndTheCoursesButSendsEverythingAgain() {
+    @Test fun wipingClearsWhatTheLearnerOwnsAndKeepsTheDeviceAndTheWindow() {
+        val id = storage.deviceId
         val sent = event(); storage.journal.append(sent); storage.journal.markSent(listOf(sent.eventId))
+        storage.journal.append(event())
         storage.syncState.saveCursor(9)
         storage.journal.hold(listOf(RawEvent.of(event())))
         storage.myCourses.put(MyCourseEntry(Uuid.random(), true, at.instant))
-        storage.forgetAccount()
+        storage.saveSetting("account_token", "t"); storage.saveSetting("window", "1,2,3,4,0")
+        assertEquals(1, storage.unsentCount())
+        storage.wipe()
         assertEquals(0L, storage.syncState.cursor())
-        assertTrue(storage.myCourses.all().isEmpty() && storage.journal.held().isEmpty())
-        assertEquals(1, storage.journal.all().size)
-        assertEquals(listOf(sent.eventId), storage.journal.unsent(10).map { it.eventId })
+        assertTrue(storage.myCourses.all().isEmpty() && storage.journal.held().isEmpty() && storage.journal.all().isEmpty())
+        assertEquals(0, storage.unsentCount())
+        assertNull(storage.setting("account_token"))
+        assertEquals("1,2,3,4,0", storage.setting("window"))
+        assertEquals(id, storage.deviceId)
     }
 }

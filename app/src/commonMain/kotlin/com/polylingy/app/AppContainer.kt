@@ -95,6 +95,8 @@ class AppContainer(
     catalogApi: CatalogApi = NoCatalogApi,
     /** Google's sign-in; none while the app has no Google client. */
     googleSignIn: GoogleSignIn? = null,
+    /** Whether the app asks to sign in before anything else (docs/server-and-sync.md, D38); off only where there is no server to sign in to. */
+    val signInRequired: Boolean = accountApi !== NoAccountApi,
 ) {
     val courseService = CourseService(storage.courses, storage.courseSettings, clock, AppVersion.parse(APP_VERSION))
     val library = CourseLibrary(storage.courses, courseService, images, fetcher, archives, clock)
@@ -111,6 +113,7 @@ class AppContainer(
             SyncEngine(server, storage.journal, storage.syncState, storage.myCourses, storage.courses, storage.courseSettings, LibraryCourseInstaller(storage.courses, library), clock, AppVersion.parse(APP_VERSION))
         },
         { clock.now().instant },
+        beforeWipe = { ids -> ids.forEach(images::deleteCourse) },
     )
     val accountController = AccountController(account, scope, google = googleSignIn)
 
