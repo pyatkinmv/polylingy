@@ -12,7 +12,7 @@ Structural checks (always; gen.py runs them and writes no zip when they fail):
   * every topic that is not `legacy` has `why` (`legacy` topics, made before the check, are exempt from `why` and from the skeleton count only) in the plan: why these blocks (at least 25 characters).
 --full also measures the height of the theory of every topic with the real app (FilmShotsUiTest, window 832 wide, answers shown) and requires 750-1400 px.
 
-topic_plan.json: {"<topic title>": {"why": "...", "visual_reason": "...", "warning_reason": "...", "no_film_reason": "...", "legacy": true}}
+topic_plan.json: {"<topic title>": {"why": "...", "visual_reason": "...", "warning_reason": "...", "scale_axis": "what one thing the axis measures", "no_film_reason": "...", "legacy": true}}
 """
 import json
 import os
@@ -86,6 +86,9 @@ def structural(course, plan):
             errors.append(f"{name}: two blocks with a table in a row")
         if not p.get("legacy") and "image" in labels and (p.get("visual_kind") not in ("picture", "scheme") or len(p.get("visual_why", "")) < 15):
             errors.append(f"{name}: the plan needs visual_kind ('picture' or 'scheme') and visual_why (the answers to the two questions of SKILL.md)")
+        for b in blocks:
+            if b["type"] == "image" and re.search(r"scale|dial", b.get("alt", ""), re.I) and not p.get("legacy") and len(p.get("scale_axis", "")) < 8:
+                errors.append(f"{name}: the picture is a scale, but the plan has no scale_axis (what ONE thing the axis measures; all words must lie on it, see 03-topics-theory.md)")
         if not p.get("legacy") and len(p.get("why", "")) < 25:
             errors.append(f"{name}: no 'why' in the plan (why these blocks, at least 25 characters)")
         errors_all.extend(errors)

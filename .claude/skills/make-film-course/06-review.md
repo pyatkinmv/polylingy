@@ -11,6 +11,8 @@
 5. **Matching and sorting**: can another pairing, group or order be defended? Is one item in two groups?
 6. **The theory against the exercises**: does the theory say what the exercises need?
 
+7. **Scales** (the description of a picture that says "a scale from … to …"): what single thing does the axis measure, and does every word of the topic lie on it? If not, say it as a defect of the scheme: it is a content question, not a look.
+
 Not a reviewer's business: the choice of topics, the look, the pictures, the order. If they say so, it is a proposal, not a defect. Reviewers cannot judge pictures, schemes or sound: the author looks at those in screenshots. A reviewer's "picture description is cut off" is an artifact of the dump.
 
 ## Steps

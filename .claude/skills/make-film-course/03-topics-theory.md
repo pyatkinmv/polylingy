@@ -21,6 +21,8 @@ Asked of every topic; the answers go into the plan as `visual_kind` and `visual_
 1. Can a recognisable scene or object be named for **every** word, one a viewer understands without a caption? If yes, generate pictures (a row with a caption under each).
 2. Does the picture show the **difference** between the words? If the words differ by an attitude, an order, a scale, a register or who does what to whom (a timeline of a case, a scale of strength, roles, formal and informal), a picture shows a scene but not the difference: draw a scheme or a table.
 
+**The axis test for a scale scheme.** A scale (an arrow with the words on it) is allowed only when **one** thing is measured and **every** word lies on it: size, intensity, formal to casual, warm to insulting. Write that thing in one line in the plan (`scale_axis`: "formal to casual", "how big"). If the words differ in what they mean (a weak body, a coward, an easy mark), in the sentence pattern they take (*vastly better*, *by far the best*) or in who says them to whom, there is no axis: use a row of pictures, a table, or small dialogues. Two words that sit almost in the same place, or a label that has to say "also …", mean the same: not a scale. Three scales of the Dune unit (*pushover / weakling / wimp*, *warfare / battle / hostilities*, *hell of a / tidy / hefty*) were stretched this way and redrawn.
+
 A scheme whose shapes imitate objects (squares for pieces, dots for amounts) is a sign that pictures were needed. People may be generated when the scene needs them, as faceless types in the same flat style; never a real person, a celebrity or a character of the film. Details: `05-media.md`.
 
 ## Height and look
