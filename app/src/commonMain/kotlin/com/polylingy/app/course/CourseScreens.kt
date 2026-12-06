@@ -141,13 +141,12 @@ fun UnitScreen(viewModel: CourseViewModel, unitId: Uuid, clock: Clock, go: Navig
     val today = clock.now().localDate
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(listOf("My Courses" to go::courses, course.name to { go.backToCourse(course.id) }, "Unit ${index + 1}" to null)) {
+        TopBar(listOf("My Courses" to go::courses, course.name to { go.backToCourse(course.id) }, unit.unit.title to null)) {
             if (unit.unit.theory != null) TheoryButton(Look.Green) { go.theory(course.id, unitId) }
             AdminButton(Look.Green) { go.admin(course.id, unitId) }
         }
         ScrollPage {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Kicker("Unit ${index + 1}")
                 Text(unit.unit.title, style = MaterialTheme.typography.headlineMedium)
                 unit.unit.subtitle?.let { InlineText(it, style = MaterialTheme.typography.bodyLarge.copy(color = Look.Muted)) }
             }
@@ -181,7 +180,7 @@ fun TopicScreen(viewModel: CourseViewModel, topicId: Uuid, clock: Clock, go: Nav
         val crumbs = buildList {
             add("My Courses" to go::courses)
             add(course.name to { go.backToCourse(course.id) })
-            if (unit != null) add("Unit ${unitIndex + 1}" to { go.backToUnit(course.id, unit.id) })
+            if (unit != null) add(unit.title to { go.backToUnit(course.id, unit.id) })
             add(topic.topic.title to null)
         }
         TopBar(crumbs) {

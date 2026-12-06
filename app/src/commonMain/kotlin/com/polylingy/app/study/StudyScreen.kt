@@ -64,7 +64,7 @@ fun StudyScreen(viewModel: StudyViewModel, images: ImageLoader, today: LocalDate
         val crumbs = buildList {
             add("Courses" to go::courses)
             if (course != null) add(course.name to { go.backToCourse(course.id) })
-            if (course != null && unit != null) add("Unit ${unitIndex + 1}" to { go.backToUnit(course.id, unit.id) })
+            if (course != null && unit != null) add(unit.title to { go.backToUnit(course.id, unit.id) })
             exercise?.let { add(it.next.topic.title to null) }
         }
         TopBar(crumbs) {

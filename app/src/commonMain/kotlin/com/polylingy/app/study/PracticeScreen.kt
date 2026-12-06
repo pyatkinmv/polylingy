@@ -51,7 +51,7 @@ fun PracticeScreen(viewModel: PracticeViewModel, images: ImageLoader, today: Loc
         val crumbs = buildList {
             add("Courses" to go::courses)
             if (course != null) add(course.name to { go.backToCourse(course.id) })
-            if (course != null && unit != null) add("Unit ${unitIndex + 1}" to { go.backToUnit(course.id, unit.id) })
+            if (course != null && unit != null) add(unit.title to { go.backToUnit(course.id, unit.id) })
             add("Practice" to null)
         }
         TopBar(crumbs) { if (ui is PracticeUi.Exercise) QuietButton("Finish") { viewModel.finish() } }
