@@ -6,6 +6,8 @@ import com.polylingy.core.content.Course
 import com.polylingy.core.content.CourseFormatException
 import com.polylingy.core.content.CourseJson
 import com.polylingy.core.content.CourseService
+import com.polylingy.core.content.MAX_COVER_BYTES
+import com.polylingy.core.content.covers
 import com.polylingy.core.content.media
 import com.polylingy.core.ports.Clock
 import com.polylingy.core.ports.CourseRepository
@@ -50,7 +52,10 @@ fun CourseSource.check(now: kotlin.time.Instant): ImportResult {
     val missing = read.course.media().filter { (_, src) -> !src.isUrl && src !in files }.map { (at, src) ->
         Problem(at, if (files.isEmpty()) "\"$src\" needs a zip archive with that file, or an https:// URL" else "the archive has no file \"$src\"")
     }
-    if (missing.isNotEmpty()) throw CourseFormatException(missing)
+    val tooBig = read.course.covers().mapNotNull { (at, src) ->
+        files[src]?.takeIf { it.size > MAX_COVER_BYTES }?.let { Problem(at, "\"$src\" is ${it.size / 1024} KB, a cover is at most ${MAX_COVER_BYTES / 1024} KB") }
+    }
+    if (missing.isNotEmpty() || tooBig.isNotEmpty()) throw CourseFormatException(missing + tooBig)
     return ImportResult(read.course, read.warnings)
 }
 

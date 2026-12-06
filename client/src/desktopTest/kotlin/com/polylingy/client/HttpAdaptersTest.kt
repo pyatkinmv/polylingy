@@ -153,6 +153,21 @@ class HttpAdaptersTest {
         assertTrue(requests.last().contains("after=$id"), requests.last())
     }
 
+    @Test fun theCoversOfManyCoursesComeInOneRequestAndTheListNamesThem() {
+        val name = "b".repeat(64) + ".png"; val other = Uuid.random()
+        answer = { json("""{"courses":[{"id":"$id","name":"A","version":2,"minAppVersion":"0.9.3","cover":"$name"},{"id":"$other","name":"B","version":1,"minAppVersion":"0.9.3","cover":null}],"next":null}""") }
+        HttpCatalogApi(base).use { api ->
+            assertEquals(listOf(name, null), api.list().map { it.cover })
+            answer = { json("""{"$id":{"cover":"$name","data":"${Base64.getEncoder().encodeToString(byteArrayOf(7, 8, 9))}"}}""") }
+            val covers = api.covers(listOf(id, other))
+            assertTrue(requests.last().startsWith("GET /api/v1/catalog/covers?ids=$id,$other "), requests.last())
+            assertContentEquals(byteArrayOf(7, 8, 9), covers.getValue(id).bytes)
+            assertEquals(name, covers.getValue(id).name)
+            answer = { 500 to "x".toByteArray() }
+            assertTrue(assertFailsWith<AccountException> { api.covers(listOf(id)) }.unreachable)
+        }
+    }
+
     @Test fun aCatalogCourseItsFilesAndTheErrorsOfTheCatalog() {
         HttpCatalogApi(base).use { api ->
             answer = { json("""{"id":"$id","name":"X","version":3,"hash":"h","minAppVersion":"0.9.0","json":"{}"}""") }

@@ -1,5 +1,6 @@
 package com.polylingy.app.library
 
+import com.polylingy.app.ui.LocalCoverImages
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,7 +79,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, streak: Int, onCourses: () -> Uni
 @Composable
 private fun LibraryTile(row: LibraryRow, progress: Float?, failure: String?, onInstall: () -> Unit, onNeedsApp: () -> Unit) {
     Tile(onClick = null) {
-        CourseMark(row.entry.name, accentOf(row.entry.id))
+        CourseMark(row.entry.name, accentOf(row.entry.id), LocalCoverImages.current.ofCatalog(row.entry))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(row.entry.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(

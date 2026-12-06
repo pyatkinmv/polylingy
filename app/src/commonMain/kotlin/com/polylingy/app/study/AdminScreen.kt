@@ -99,7 +99,6 @@ fun AdminScreen(course: Course, unitId: Uuid?, topicId: Uuid?, study: StudyServi
             PageItem {
                 HorizontalDivider(color = Look.Line)
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Kicker("Unit ${(sec.number ?: 0) + 1}")
                     Text(sec.unit.title, style = MaterialTheme.typography.headlineSmall)
                     sec.unit.subtitle?.let { InlineText(it, style = MaterialTheme.typography.bodyLarge.copy(color = Look.Muted)) }
                 }
@@ -181,7 +180,7 @@ fun AdminScreen(course: Course, unitId: Uuid?, topicId: Uuid?, study: StudyServi
             buildList {
                 add("My Courses" to go::courses)
                 if (unit != null) add(course.name to { go.backToCourse(course.id) }) else add(course.name to { go.back() })
-                if (unit != null) add("Unit ${index + 1}" to { go.backToUnit(course.id, unit.id) })
+                if (unit != null) add(unit.title to { go.backToUnit(course.id, unit.id) })
                 if (single != null) add(single.title to { go.back() })
                 add("Admin" to null)
             },
@@ -205,7 +204,7 @@ fun AdminScreen(course: Course, unitId: Uuid?, topicId: Uuid?, study: StudyServi
                                     course.description?.let { InlineText(it, style = MaterialTheme.typography.bodyLarge.copy(color = Look.Muted)) }
                                     Text("The whole course on one page: the theory and every exercise of every unit. Answers are checked but not recorded: no progress changes.", color = Look.Faint, fontSize = 13.sp)
                                 } else {
-                                    Kicker(if (single != null) "Admin · Unit ${index + 1} · Topic ${unit.topics.indexOf(single) + 1} · ${single.exercises.size} ${if (single.exercises.size == 1) "exercise" else "exercises"}" else "Admin · Unit ${index + 1}")
+                                    Kicker(if (single != null) "Admin · Topic ${unit.topics.indexOf(single) + 1} · ${single.exercises.size} ${if (single.exercises.size == 1) "exercise" else "exercises"}" else "Admin")
                                     Text(single?.title ?: unit.title, style = MaterialTheme.typography.headlineMedium)
                                     if (single == null) unit.subtitle?.let { InlineText(it, style = MaterialTheme.typography.bodyLarge.copy(color = Look.Muted)) }
                                     Text(

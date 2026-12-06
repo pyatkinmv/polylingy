@@ -31,7 +31,7 @@ class CourseLinks(private val course: Course) {
         link.section?.let { sections[it]?.name }
             ?: link.unit?.let { id ->
                 val index = course.units.indexOfFirst { it.id == id }
-                if (index < 0) null else "Unit ${index + 1} · ${course.units[index].title}"
+                if (index < 0) null else course.units[index].title
             }
     }
 

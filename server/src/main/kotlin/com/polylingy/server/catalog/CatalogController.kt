@@ -21,12 +21,36 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
 
-data class CatalogEntryWire(val id: UUID, val name: String, val version: Int, val hash: String, val minAppVersion: String, val publishedAt: Instant)
+data class CatalogEntryWire(val id: UUID, val name: String, val version: Int, val hash: String, val minAppVersion: String, val publishedAt: Instant, val cover: String? = null)
 data class CatalogPageWire(val courses: List<CatalogEntryWire>, val next: UUID?)
 data class CatalogCourseWire(val id: UUID, val name: String, val version: Int, val hash: String, val minAppVersion: String, val publishedAt: Instant, val json: String)
 data class PublishWire(val courseId: UUID, val version: Int, val status: String)
 
-private fun CatalogEntry.wire() = CatalogEntryWire(id, name, version, hash, minAppVersion, publishedAt)
+private fun CatalogEntry.wire() = CatalogEntryWire(id, name, version, hash, minAppVersion, publishedAt, cover)
+
+/** A cover as it travels: its file name (made of its hash, so it never changes) and its bytes in base64. */
+data class CoverWire(val cover: String, val data: String)
+
+/** The cover of a course, kept in the store under the hash of its bytes. */
+class StoredCover(val name: String, val bytes: ByteArray)
+
+/**
+ * The covers of many courses in one answer (D40): the client asks for the ids whose cover it does not have yet, at most [MAX_IDS] at a time,
+ * and keeps what it gets under the file name. Open to everyone, like the catalog.
+ */
+@RestController
+@RequestMapping("/api/v1/catalog/covers")
+class CoversController(private val catalog: CatalogService) {
+    @GetMapping
+    fun covers(@RequestParam ids: List<UUID>): Map<UUID, CoverWire> {
+        if (ids.size !in 1..MAX_IDS) throw ApiException(HttpStatus.BAD_REQUEST, "invalid-ids", "ids is from 1 to $MAX_IDS course ids")
+        return catalog.covers(ids).mapValues { (_, c) -> CoverWire(c.name, java.util.Base64.getEncoder().encodeToString(c.bytes)) }
+    }
+
+    companion object {
+        const val MAX_IDS = 50
+    }
+}
 
 /** What a client of the catalog sees: open to everyone, only public courses (docs/server-i3-plan.md, section 4). */
 @RestController

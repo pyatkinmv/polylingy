@@ -110,6 +110,32 @@ class CourseJsonTest {
             .replace("\"name\": \"X\"", "\"name\": \" \", \"description\": \"{{x}}\", \"theme\": { \"accent\": \"green\" }")),
     )
 
+    @Test fun coversAreFilesOfTheArchiveAndCountAsMedia() {
+        val withCovers = CourseSamples.units
+            .replace("\"description\":", "\"cover\": \"images/logo.PNG\", \"description\":")
+            .replace("\"subtitle\": \"I am doing\",", "\"subtitle\": \"I am doing\", \"cover\": \"images/unit-1.webp\",")
+        val course = read(withCovers).course
+        assertEquals("images/logo.PNG", course.cover)
+        assertEquals("images/unit-1.webp", course.units.single().cover)
+        assertEquals(listOf("images/logo.PNG", "images/unit-1.webp"), course.covers().map { it.second })
+        assertTrue(course.media().map { it.second }.containsAll(listOf("images/logo.PNG", "images/unit-1.webp")))
+        // Whatever is written is written back: the course file carries them.
+        assertEquals(course.cover, read(CourseJson.write(course)).course.cover)
+        assertNull(read(CourseSamples.units).course.cover)
+    }
+
+    @Test fun badCoversAreFound() = assertEquals(
+        listOf(
+            "cover: must be a file of the archive under images/, e.g. images/cover.png",
+            "units[0].cover: must be a png, jpg or webp file",
+        ),
+        problems(
+            CourseSamples.units
+                .replace("\"description\":", "\"cover\": \"https://example.com/a.png\", \"description\":")
+                .replace("\"subtitle\": \"I am doing\",", "\"subtitle\": \"I am doing\", \"cover\": \"images/unit-1.gif\","),
+        ),
+    )
+
     @Test fun nameAtMostFiftyCharacters() = assertEquals(
         listOf("name: is longer than 50 characters"),
         problems(flatWithExercise("""{ "type": "gaps", "items": [ { "text": "{{a}}" } ] }""").replace("\"X\"", "\"${"x".repeat(51)}\"")),

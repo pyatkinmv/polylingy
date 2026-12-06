@@ -82,6 +82,11 @@
         "description": {
           "$ref": "#/$defs/inline"
         },
+        "cover": {
+          "description": "The course's picture on its tile: a file of the archive under images/ (png, jpg or webp, at most 250 KB). Without it the tile shows the initials of the name.",
+          "type": "string",
+          "pattern": "^images/.+\\.(png|jpe?g|webp)$"
+        },
         "createdAt": {
           "$ref": "#/$defs/instant"
         },
@@ -154,6 +159,11 @@
         },
         "subtitle": {
           "$ref": "#/$defs/inline"
+        },
+        "cover": {
+          "description": "The unit's picture on its tile, like the course's cover (seen inside an installed course).",
+          "type": "string",
+          "pattern": "^images/.+\\.(png|jpe?g|webp)$"
         },
         "theory": {
           "$ref": "#/$defs/content"

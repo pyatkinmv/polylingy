@@ -22,6 +22,9 @@ class CourseArchive private constructor(val json: String, private val zip: ZipFi
 
     private var counted = 0L
 
+    /** A small file of the archive whole, or null when it is missing; at most [limit] + 1 bytes are read, so a bigger one shows by its size. */
+    fun readSmall(name: String, limit: Int): ByteArray? = entries[name]?.let { entry -> zip!!.getInputStream(entry).use { it.readNBytes(limit + 1) } }
+
     /** Calls [block] with every file, in the order of their names, and its bytes as a stream; stops with [ArchiveTooLarge] when what is read adds up to too much. */
     fun forEachFile(block: (name: String, bytes: InputStream) -> Unit) {
         counted = 0
