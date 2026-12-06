@@ -127,6 +127,17 @@ class CatalogApiTest {
         assertEquals(404, call("GET", "/catalog/courses/$id/download?version=3").statusCode())
     }
 
+    @Test fun aBigPictureTravelsThereAndBackByteForByte() {
+        val author = Author(); val id = UUID.randomUUID()
+        val big = kotlin.random.Random(3).nextBytes(20 * 1024 * 1024)
+        assertEquals(201, author.publish(zip(course(id, "Big Picture", picture = "images/big.bin"), mapOf("images/big.bin" to big))).statusCode())
+        val download = call("GET", "/catalog/courses/$id/download")
+        assertEquals(200, download.statusCode())
+        assertEquals(download.body().size.toString(), download.headers().firstValue("Content-Length").get())
+        assertTrue(unzip(download.body()).getValue("images/big.bin").contentEquals(big))
+        assertEquals(200, author.publish(zip(course(id, "Big Picture", picture = "images/big.bin"), mapOf("images/big.bin" to big))).statusCode(), "the same again is unchanged")
+    }
+
     @Test fun twoCoursesWithTheSameNameGetDifferentSlugsAndSoDifferentFiles() {
         val author = Author(); val a = UUID.randomUUID(); val b = UUID.randomUUID()
         author.publish(course(a, "Same Name")); author.publish(course(b, "Same Name"))

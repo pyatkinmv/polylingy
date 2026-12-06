@@ -31,6 +31,14 @@ class GcsFileStoreTest {
         }
     }
 
+    @Test fun aFileIsReadAsAStreamWithItsSize() {
+        store.put("courses/spanish/v3.zip", byteArrayOf(1, 2, 3, 4))
+        val file = store.open("courses/spanish/v3.zip")!!
+        assertEquals(4L, file.size)
+        assertContentEquals(byteArrayOf(1, 2, 3, 4), file.stream.use { it.readBytes() })
+        assertNull(store.open("courses/none/v3.zip"))
+    }
+
     @Test fun aMissingKeyIsNullAndNotThere() {
         assertNull(store.get("courses/none/v1.zip"))
         assertFalse(store.exists("courses/none/v1.zip"))

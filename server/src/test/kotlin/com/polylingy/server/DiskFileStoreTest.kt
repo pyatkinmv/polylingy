@@ -20,5 +20,8 @@ class DiskFileStoreTest {
         assertContentEquals(byteArrayOf(7, 8, 9), store.get("courses/x/v1.zip"))
         assertTrue(store.exists("courses/x/v1.zip"))
         assertNull(store.get("none"))
+        val opened = store.open("courses/x/v1.zip")!!
+        assertContentEquals(byteArrayOf(7, 8, 9), opened.stream.use { it.readBytes() })
+        assertNull(store.open("none"))
     }
 }

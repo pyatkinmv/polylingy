@@ -24,6 +24,32 @@ import java.util.UUID
 import kotlin.uuid.toJavaUuid
 import kotlin.uuid.toKotlinUuid
 
+/** A course archive being read: its file name for the download, its [size] and the bytes as a [stream] the caller closes. */
+class CourseDownload(val fileName: String, val size: Long, val stream: java.io.InputStream)
+
+/**
+ * The hash of a file the way the first version of the server made it: of the text that the bytes make read as Latin-1, taken as UTF-8
+ * (so every byte from 0x80 up becomes two). Made as a stream, so a file of 100 MB is never held; what it gives is the same, and so courses
+ * published before still show as "unchanged" when the same file comes again.
+ */
+internal fun latin1Hash(bytes: java.io.InputStream): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val input = ByteArray(64 * 1024)
+    val out = ByteArray(input.size * 2)
+    while (true) {
+        val n = bytes.read(input)
+        if (n < 0) break
+        var o = 0
+        for (i in 0 until n) {
+            val c = input[i].toInt() and 0xFF
+            if (c < 0x80) out[o++] = c.toByte()
+            else { out[o++] = (0xC0 or (c shr 6)).toByte(); out[o++] = (0x80 or (c and 0x3F)).toByte() }
+        }
+        digest.update(out, 0, o)
+    }
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(digest.digest())
+}
+
 /** A course as the catalog lists it. */
 data class CatalogEntry(val id: UUID, val name: String, val version: Int, val hash: String, val minAppVersion: String, val publishedAt: Instant)
 
@@ -83,16 +109,16 @@ class CatalogService(
                WHERE $VISIBLE AND c.id = :id""",
         ).param("id", id).query { rs, _ -> CatalogCourse(entry(rs), rs.getString("slug"), rs.getString("body")) }.optional().orElse(null)
 
-    /** The whole course as a zip (the latest version, or [version]) and the file name it is offered under, or null (also for a version that has no file: published before D39). */
-    fun download(id: UUID, version: Int? = null): Pair<String, ByteArray>? {
+    /** The whole course as a zip (the latest version, or [version]) read as a stream, or null (also for a version that has no file: published before D39). */
+    fun download(id: UUID, version: Int? = null): CourseDownload? {
         get(id) ?: return null
         val row = db.sql(
             """SELECT c.slug, v.version, v.file_key FROM courses c JOIN course_versions v ON v.course_id = c.id
                WHERE c.id = :id AND v.version = COALESCE(:version, (SELECT max(version) FROM course_versions WHERE course_id = c.id))""",
         ).param("id", id).param("version", version, java.sql.Types.INTEGER)
             .query { rs, _ -> Triple(rs.getString("slug"), rs.getInt("version"), rs.getString("file_key")) }.optional().orElse(null) ?: return null
-        val bytes = files.get(row.third ?: return null) ?: return null
-        return "${row.first}_v${row.second}.zip" to bytes
+        val file = files.open(row.third ?: return null) ?: return null
+        return CourseDownload("${row.first}_v${row.second}.zip", file.size, file.stream)
     }
 
     private fun entry(rs: java.sql.ResultSet) = CatalogEntry(
@@ -103,12 +129,22 @@ class CatalogService(
     // publishing
 
     @Transactional
-    fun publish(userId: UUID, upload: ByteArray, code: String?): PublishResult {
+    fun publish(userId: UUID, upload: java.nio.file.Path, code: String?): PublishResult {
         val archive = try {
-            CourseArchive.read(upload)
+            CourseArchive.open(upload)
         } catch (e: ArchiveTooLarge) {
             throw ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "too-large", e.message!!)
         } ?: throw invalid(listOf("the archive has no ${CourseArchive.COURSE_FILE}"))
+        try {
+            return publish(userId, archive, code)
+        } catch (e: ArchiveTooLarge) {
+            throw ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "too-large", e.message!!)
+        } finally {
+            archive.close()
+        }
+    }
+
+    private fun publish(userId: UUID, archive: CourseArchive, code: String?): PublishResult {
         val course = readStrictly(archive)
         val id = course.id.toJavaUuid()
 
@@ -167,7 +203,7 @@ class CatalogService(
         } catch (e: CourseFormatException) {
             throw invalid(e.problems.map(Problem::toString))
         }
-        val missing = course.media().filter { (_, src) -> !src.startsWith("https://") && !src.startsWith("http://") && src !in archive.files }
+        val missing = course.media().filter { (_, src) -> !src.startsWith("https://") && !src.startsWith("http://") && src !in archive.fileNames }
         if (missing.isNotEmpty()) throw invalid(missing.map { (at, src) -> "$at: the archive has no file \"$src\"" })
         return course
     }
@@ -179,7 +215,8 @@ class CatalogService(
     private fun contentHash(course: Course, archive: CourseArchive): String {
         val epoch = kotlin.time.Instant.fromEpochSeconds(0)
         val document = CourseJson.write(course.copy(version = 1, createdAt = epoch, updatedAt = epoch, minAppVersion = null))
-        val fileHashes = archive.files.toSortedMap().map { (name, bytes) -> "$name:${hash(String(bytes, Charsets.ISO_8859_1))}" }
+        val fileHashes = ArrayList<String>()
+        archive.forEachFile { name, bytes -> fileHashes += "$name:${latin1Hash(bytes)}" }
         return hash(document + "\n" + fileHashes.joinToString("\n"))
     }
 

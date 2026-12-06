@@ -28,6 +28,8 @@ Publishing is a right of the account: `users.can_publish` (default `false`), set
 docker compose exec -T db psql -U "$POLYLINGY_DB_USER" polylingy -c "UPDATE users SET can_publish = true WHERE id = (SELECT user_id FROM user_identities WHERE email = '<the author's e-mail>')"
 ```
 
+The server takes a course of up to 400 MB and holds none of it in memory (it goes to a temporary file, is read as a stream and sent to the bucket from a file). Cloudflare, which polylingy.com is behind, refuses a request over 100 MB (413 from Cloudflare, tested 2026-12-06): a bigger course is sent to the server directly by adding `--resolve polylingy.com:443:<the IP of the VM>` to the curl command (the certificate of the VM is for polylingy.com).
+
 Then `curl -X PUT https://polylingy.com/api/v1/publish -H "Authorization: Bearer $(cat publisher-session.txt)" --data-binary @course.zip`. The session of `signIn` is a device named "curl" in the app's list; ending it there (or "sign out everywhere") ends publishing too.
 
 ## The bucket for the files of courses (once)

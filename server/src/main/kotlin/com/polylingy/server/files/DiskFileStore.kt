@@ -1,6 +1,7 @@
 package com.polylingy.server.files
 
 import com.polylingy.server.files.api.FileStore
+import com.polylingy.server.files.api.StoredFile
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression
 import org.springframework.stereotype.Component
@@ -45,6 +46,9 @@ class DiskFileStore(@Value("\${polylingy.files.dir:./data/files}") dir: String) 
     }
 
     override fun get(key: String): ByteArray? = path(key).takeIf(Files::isRegularFile)?.let(Files::readAllBytes)
+
+    override fun open(key: String): StoredFile? =
+        path(key).takeIf(Files::isRegularFile)?.let { StoredFile(Files.size(it), Files.newInputStream(it)) }
 
     override fun exists(key: String) = Files.isRegularFile(path(key))
 }
