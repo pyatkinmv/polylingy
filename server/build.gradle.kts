@@ -22,10 +22,13 @@ dependencies {
     implementation(libs.spring.boot.starter.flyway)
     implementation(libs.flyway.postgresql)
     runtimeOnly(libs.postgresql)
+    implementation(libs.google.cloud.storage)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.boot.testcontainers)
     testImplementation(libs.testcontainers.postgresql)
+    // LocalStorageHelper: a Storage in memory, so GcsFileStore is tried without a bucket.
+    testImplementation(libs.google.cloud.nio)
     testImplementation(libs.testcontainers.junit)
     testImplementation(kotlin("test"))
     // The contract tests of core (core/src/commonTest/.../sync), run here against the real server over HTTP.

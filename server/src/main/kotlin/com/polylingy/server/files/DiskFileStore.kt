@@ -2,13 +2,15 @@ package com.polylingy.server.files
 
 import com.polylingy.server.files.api.FileStore
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression
 import org.springframework.stereotype.Component
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
-/** [FileStore] on a folder (`polylingy.files.dir`; a Docker volume on the server). A file is written whole and then moved into place, so a reader never sees half of it. */
+/** [FileStore] on a folder (`polylingy.files.dir`) when no bucket is set: tests and a run from the sources. A file is written whole and then moved into place, so a reader never sees half of it. */
 @Component
+@ConditionalOnExpression("'\${polylingy.files.bucket:}'.isEmpty()")
 class DiskFileStore(@Value("\${polylingy.files.dir:./data/files}") dir: String) : FileStore {
     private val root: Path = Path.of(dir).toAbsolutePath().normalize()
 

@@ -20,3 +20,6 @@ polylingy:
     dev-login: ${POLYLINGY_DEV_LOGIN:false}
   files:
     dir: ${POLYLINGY_FILES_DIR:./data/files}
+    # With a bucket the files go there (key: the JSON of the service account that may touch only this bucket); without, to the folder above.
+    bucket: ${POLYLINGY_FILES_BUCKET:}
+    gcs-key: ${POLYLINGY_FILES_GCS_KEY:}

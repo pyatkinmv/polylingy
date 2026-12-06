@@ -83,11 +83,20 @@ class CatalogService(
                WHERE $VISIBLE AND c.id = :id""",
         ).param("id", id).query { rs, _ -> CatalogCourse(entry(rs), rs.getString("slug"), rs.getString("body")) }.optional().orElse(null)
 
-    /** The whole course as a zip and the file name it is offered under, or null. */
-    fun download(id: UUID): Pair<String, ByteArray>? {
+    /**
+     * The whole course as a zip (the latest version, or [version]) and the file name it is offered under, or null. A version published before
+     * the versions had files of their own has none, except the last, which is still under the old key.
+     */
+    fun download(id: UUID, version: Int? = null): Pair<String, ByteArray>? {
         val course = get(id) ?: return null
-        val bytes = files.get(archiveKey(id)) ?: return null
-        return "${course.slug}_v${course.entry.version}.zip" to bytes
+        val row = db.sql(
+            """SELECT c.slug, v.version, v.file_key FROM courses c JOIN course_versions v ON v.course_id = c.id
+               WHERE c.id = :id AND v.version = COALESCE(:version, (SELECT max(version) FROM course_versions WHERE course_id = c.id))""",
+        ).param("id", id).param("version", version, java.sql.Types.INTEGER)
+            .query { rs, _ -> Triple(rs.getString("slug"), rs.getInt("version"), rs.getString("file_key")) }.optional().orElse(null) ?: return null
+        val key = row.third ?: if (row.second == course.entry.version) legacyKey(id) else return null
+        val bytes = files.get(key) ?: return null
+        return "${row.first}_v${row.second}.zip" to bytes
     }
 
     private fun entry(rs: java.sql.ResultSet) = CatalogEntry(
@@ -125,10 +134,11 @@ class CatalogService(
 
         val version = (last?.version ?: 0) + 1
         val stamped = CourseJson.write(course.copy(version = version, updatedAt = now(), minAppVersion = appVersion))
-        db.sql("INSERT INTO course_versions(course_id, version, hash, min_app_version, body) VALUES (:id, :v, :h, :m, :b)")
-            .param("id", id).param("v", version).param("h", contentHash).param("m", appVersion.toString()).param("b", stamped).update()
-        db.sql("UPDATE courses SET name = :n, slug = :s WHERE id = :id").param("n", course.name).param("s", slug(course.name)).param("id", id).update()
-        files.put(archiveKey(id), archive.zip(stamped))
+        val key = versionKey(slugOf(id), version)
+        db.sql("INSERT INTO course_versions(course_id, version, hash, min_app_version, body, file_key) VALUES (:id, :v, :h, :m, :b, :k)")
+            .param("id", id).param("v", version).param("h", contentHash).param("m", appVersion.toString()).param("b", stamped).param("k", key).update()
+        db.sql("UPDATE courses SET name = :n WHERE id = :id").param("n", course.name).param("id", id).update()
+        files.put(key, archive.zip(stamped))
         return PublishResult.Published(id, version)
     }
 
@@ -173,7 +183,7 @@ class CatalogService(
     /** Takes (creating when new) the row of the course and holds it for the transaction; owner and deletion mark, or null if it is gone. */
     private fun lock(id: UUID, userId: UUID, course: Course): Pair<UUID, java.sql.Timestamp?>? {
         db.sql("INSERT INTO courses(id, slug, name, owner_user_id) VALUES (:id, :s, :n, :u) ON CONFLICT (id) DO NOTHING")
-            .param("id", id).param("s", slug(course.name)).param("n", course.name).param("u", userId).update()
+            .param("id", id).param("s", freeSlug(slug(course.name))).param("n", course.name).param("u", userId).update()
         return db.sql("SELECT owner_user_id, deleted_at FROM courses WHERE id = :id FOR UPDATE").param("id", id)
             .query { rs, _ -> UUID.fromString(rs.getString("owner_user_id")) to rs.getTimestamp("deleted_at") }.optional().orElse(null)
     }
@@ -200,7 +210,18 @@ class CatalogService(
         ).param("h", hash(code)).param("u", userId).param("c", courseId).param("k", kind).param("ch", contentHash)
             .param("now", java.sql.Timestamp.from(clock.instant())).update() > 0
 
-    private fun archiveKey(id: UUID) = "courses/$id/latest.zip"
+    /** Where the archive of a version lives: readable, and never changed after it was written (D39). */
+    private fun versionKey(slug: String, version: Int) = "courses/$slug/v$version.zip"
+
+    /** Where the one archive of a course was kept before versions had files of their own. */
+    private fun legacyKey(id: UUID) = "courses/$id/latest.zip"
+
+    /** The slug is given once, at the first publication, and stays whatever the course is called later: the paths of its files hold it. */
+    private fun slugOf(id: UUID): String = db.sql("SELECT slug FROM courses WHERE id = :id").param("id", id).query(String::class.java).single()
+
+    private fun freeSlug(base: String): String =
+        generateSequence(1) { it + 1 }.map { if (it == 1) base else "${base}_$it" }
+            .first { candidate -> db.sql("SELECT count(*) FROM courses WHERE slug = :s").param("s", candidate).query(Int::class.java).single() == 0 }
 
     private fun slug(name: String) = name.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "_").trim('_').ifEmpty { "course" }.take(60)
 
