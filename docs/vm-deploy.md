@@ -41,7 +41,7 @@ gcloud storage buckets add-iam-policy-binding gs://gen-lang-client-0721625814-po
 gcloud iam service-accounts keys create polylingy-files-key.json --iam-account=polylingy-files@gen-lang-client-0721625814.iam.gserviceaccount.com
 ```
 
-Then in `~/polylingy/.env` on the VM (mode 600): `POLYLINGY_FILES_BUCKET=gen-lang-client-0721625814-polylingy` and `POLYLINGY_FILES_GCS_KEY='<the key file as one line>'`; `docker compose up -d backend`. The archives published before (`courses/<id>/latest.zip` in the volume) are copied once to the same keys in the bucket (`docker cp polylingy-backend-1:/data/files/courses .`, then `gcloud storage cp -r courses gs://gen-lang-client-0721625814-polylingy/`); the server still reads them there until the course is published again, which writes `courses/<slug>/v<N>.zip`.
+Then in `~/polylingy/.env` on the VM (mode 600): `POLYLINGY_FILES_BUCKET=gen-lang-client-0721625814-polylingy` and `POLYLINGY_FILES_GCS_KEY='<the key file as one line>'`; `docker compose up -d backend`. The archives published before this existed (`courses/<id>/latest.zip` in the volume) were copied once to `courses/<slug>/v<N>.zip` in the bucket and their `file_key` was set in the database (2026-12-06); a new course needs nothing of this.
 
 ## Update (by hand, if CI is not available)
 
