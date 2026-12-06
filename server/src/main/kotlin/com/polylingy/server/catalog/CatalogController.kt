@@ -45,8 +45,8 @@ class CatalogController(private val catalog: CatalogService) {
     }
 
     @GetMapping("/{id}/download")
-    fun download(@PathVariable id: UUID): ResponseEntity<ByteArray> {
-        val (name, bytes) = catalog.download(id) ?: throw notFound(id)
+    fun download(@PathVariable id: UUID, @RequestParam(required = false) version: Int?): ResponseEntity<ByteArray> {
+        val (name, bytes) = catalog.download(id, version) ?: throw notFound(id)
         return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/zip"))
             .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name).build().toString()).body(bytes)
     }

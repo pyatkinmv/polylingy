@@ -52,7 +52,7 @@ class HttpSyncCatalogContractTest : SyncCatalogContractTest() {
     override fun publish(course: PublishedCourse) {
         val owner = UUID.randomUUID()
         db.sql("INSERT INTO users(id) VALUES (:id)").param("id", owner).update()
-        db.sql("INSERT INTO courses(id, slug, name, owner_user_id) VALUES (:id, 'c', 'c', :o)").param("id", UUID.fromString(course.id.toString())).param("o", owner).update()
+        db.sql("INSERT INTO courses(id, slug, name, owner_user_id) VALUES (:id, :s, 'c', :o)").param("id", UUID.fromString(course.id.toString())).param("s", "c_${course.id}").param("o", owner).update()
         db.sql("INSERT INTO course_versions(course_id, version, hash, min_app_version, body) VALUES (:id, :v, :h, :m, :b)")
             .param("id", UUID.fromString(course.id.toString())).param("v", course.version).param("h", course.hash).param("m", course.minAppVersion.toString()).param("b", course.json).update()
     }

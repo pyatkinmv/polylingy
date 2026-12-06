@@ -109,8 +109,31 @@ class CatalogApiTest {
         assertTrue(text(call("GET", "/catalog/courses?limit=200")).contains(id.toString()))
         val download = call("GET", "/catalog/courses/$id/download")
         assertEquals("application/zip", download.headers().firstValue("Content-Type").get())
-        assertTrue(download.headers().firstValue("Content-Disposition").get().contains("spanish_2_v2.zip"))
+        assertTrue(download.headers().firstValue("Content-Disposition").get().contains("spanish_v2.zip"), "the slug stays what the first publication gave, whatever the course is called later")
         assertEquals(listOf("course.json"), unzip(download.body()).keys.toList())
+    }
+
+    @Test fun everyVersionKeepsItsOwnWholeArchiveAndCanBeDownloaded() {
+        val author = Author(); val id = UUID.randomUUID()
+        author.publish(zip(course(id, "Versions Kept", picture = "images/a.png"), mapOf("images/a.png" to byteArrayOf(1))))
+        author.publish(zip(course(id, "Versions Kept", picture = "images/a.png"), mapOf("images/a.png" to byteArrayOf(2))))
+        val first = call("GET", "/catalog/courses/$id/download?version=1")
+        assertEquals(200, first.statusCode())
+        assertTrue(first.headers().firstValue("Content-Disposition").get().contains("versions_kept_v1.zip"))
+        assertEquals(listOf<Byte>(1), unzip(first.body()).getValue("images/a.png").toList(), "the picture of version 1, not of the latest")
+        val latest = call("GET", "/catalog/courses/$id/download")
+        assertTrue(latest.headers().firstValue("Content-Disposition").get().contains("versions_kept_v2.zip"))
+        assertEquals(listOf<Byte>(2), unzip(latest.body()).getValue("images/a.png").toList())
+        assertEquals(404, call("GET", "/catalog/courses/$id/download?version=3").statusCode())
+    }
+
+    @Test fun twoCoursesWithTheSameNameGetDifferentSlugsAndSoDifferentFiles() {
+        val author = Author(); val a = UUID.randomUUID(); val b = UUID.randomUUID()
+        author.publish(course(a, "Same Name")); author.publish(course(b, "Same Name"))
+        val nameA = call("GET", "/catalog/courses/$a/download").headers().firstValue("Content-Disposition").get()
+        val nameB = call("GET", "/catalog/courses/$b/download").headers().firstValue("Content-Disposition").get()
+        assertNotEquals(nameA, nameB)
+        assertTrue(nameB.contains("same_name_") && nameB.contains("_v1.zip"), nameB)
     }
 
     @Test fun picturesTravelInTheArchiveAndAMissingOneIsRefused() {

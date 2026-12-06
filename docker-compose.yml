@@ -40,6 +40,9 @@ services:
       POLYLINGY_DB_PASSWORD: ${POLYLINGY_DB_PASSWORD:-polylingy}
       POLYLINGY_DEV_LOGIN: ${POLYLINGY_DEV_LOGIN:-false}
       POLYLINGY_AUTH_GOOGLE_CLIENT_ID: ${POLYLINGY_GOOGLE_CLIENT_ID:-}
+      # The files of courses: in the bucket when it is named (D39), on the volume below otherwise.
+      POLYLINGY_FILES_BUCKET: ${POLYLINGY_FILES_BUCKET:-}
+      POLYLINGY_FILES_GCS_KEY: ${POLYLINGY_FILES_GCS_KEY:-}
     volumes:
       - files:/data/files
     ports:
