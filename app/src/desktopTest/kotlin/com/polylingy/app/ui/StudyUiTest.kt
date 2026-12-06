@@ -56,7 +56,8 @@ class StudyUiTest {
         screenshot("course")
 
         click("Present continuous")
-        text("Unit 1").assertIsDisplayed()
+        // The unit is named by its title (in the crumbs and the heading), never by its number.
+        text("Unit 1").assertDoesNotExist()
         screenshot("unit")
 
         click("Continue →")

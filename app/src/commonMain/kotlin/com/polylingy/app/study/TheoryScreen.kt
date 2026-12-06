@@ -59,7 +59,7 @@ fun TheoryScreen(
             listOf(
                 "Courses" to go::courses,
                 course.name to { go.backToCourse(course.id) },
-                "Unit ${index + 1}" to { go.backToUnit(course.id, unit.id) },
+                unit.title to { go.backToUnit(course.id, unit.id) },
                 "Theory" to null,
             ),
         ) {
