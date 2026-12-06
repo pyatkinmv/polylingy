@@ -7,7 +7,6 @@ import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.onDownload
 import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -70,9 +69,14 @@ class HttpCatalogApi(private val baseUrl: String) : CatalogApi, AutoCloseable {
     }
 
     override fun files(id: Uuid, progress: (Float) -> Unit): Map<String, ByteArray> {
-        val (status, bytes) = get("/$id/download", progress) { it.bodyAsBytes() }
+        // The archive goes to a temporary file as it comes and its files are read from there one by one: a course may be 400 MB.
+        val (status, file) = get("/$id/download", progress) { if (it.status.value < 400) CourseFilesOnDisk.download(it) else null }
         if (status == 404) return emptyMap()
         if (status >= 400) throw AccountException(unreachable = status >= 500, "HTTP $status while downloading the course")
-        return CourseArchive.read("$id.zip", bytes).files
+        return try {
+            CourseFilesOnDisk.open(file!!)
+        } catch (e: java.io.IOException) {
+            throw AccountException(unreachable = false, "The course file from the server is not a readable zip: ${e.message}")
+        }
     }
 }
