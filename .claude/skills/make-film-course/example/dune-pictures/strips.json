@@ -1,0 +1,306 @@
+{
+ "dune_desert_pics": [
+  [
+   "scattered",
+   "scattered",
+   "spread all over"
+  ],
+  [
+   "scant",
+   "scant",
+   "too little"
+  ],
+  [
+   "parched",
+   "parched",
+   "very dry"
+  ],
+  [
+   "sparse",
+   "sparse",
+   "few and far apart"
+  ]
+ ],
+ "dune_break_pics": [
+  [
+   "shatter",
+   "shatter",
+   "break into many pieces"
+  ],
+  [
+   "chip",
+   "chip",
+   "a small piece comes off"
+  ],
+  [
+   "crack",
+   "crack",
+   "a line, still in one piece"
+  ]
+ ],
+ "dune_flight_pics": [
+  [
+   "dock",
+   "dock",
+   "join a station or craft"
+  ],
+  [
+   "land",
+   "land",
+   "come down onto the ground"
+  ],
+  [
+   "takeoff",
+   "take off",
+   "leave the ground"
+  ]
+ ],
+ "dune_smoke_pics": [
+  [
+   "plume",
+   "plume",
+   "a tall column that rises"
+  ],
+  [
+   "cloud",
+   "cloud",
+   "a wide mass in the air"
+  ],
+  [
+   "puff",
+   "puff",
+   "a small quick burst"
+  ]
+ ],
+ "dune_machines_pics": [
+  [
+   "harvester",
+   "harvester",
+   "gathers crops"
+  ],
+  [
+   "crawler",
+   "crawler",
+   "moves on tracks"
+  ],
+  [
+   "silo",
+   "silo",
+   "a tall store for grain"
+  ],
+  [
+   "beacon",
+   "beacon",
+   "a light that guides or warns"
+  ]
+ ],
+ "dune_border_pics": [
+  [
+   "breach",
+   "breach",
+   "break through a wall"
+  ],
+  [
+   "trespass",
+   "trespass",
+   "enter where you may not"
+  ],
+  [
+   "encroach",
+   "encroach",
+   "move in bit by bit"
+  ]
+ ],
+ "dune_watchers_pics": [
+  [
+   "spotter",
+   "spotter",
+   "watches for one thing from the air"
+  ],
+  [
+   "scout",
+   "scout",
+   "goes ahead to find out"
+  ],
+  [
+   "lookout",
+   "lookout",
+   "stays at a post, watching"
+  ]
+ ],
+ "dune_select_pics": [
+  [
+   "sift",
+   "sift",
+   "separate by passing through"
+  ],
+  [
+   "winnow",
+   "winnow",
+   "cut a list down to the best"
+  ],
+  [
+   "vet",
+   "vet",
+   "check before accepting"
+  ]
+ ],
+ "dune_watch_pics": [
+  [
+   "oversee",
+   "oversee",
+   "watch the whole thing from above"
+  ],
+  [
+   "supervise",
+   "supervise",
+   "watch and guide people closely"
+  ],
+  [
+   "man",
+   "man",
+   "be at a post and work it"
+  ]
+ ],
+ "dune_place_pics": [
+  [
+   "exile",
+   "exile",
+   "sent away from home"
+  ],
+  [
+   "asylum",
+   "asylum",
+   "protection from another state"
+  ],
+  [
+   "sanctuary",
+   "sanctuary",
+   "a safe place to hide"
+  ],
+  [
+   "fief",
+   "fief",
+   "land given by a ruler"
+  ]
+ ],
+ "dune_enemies_pics": [
+  [
+   "traitor",
+   "traitor",
+   "turns against his own side"
+  ],
+  [
+   "smuggler",
+   "smuggler",
+   "moves goods across a border in secret"
+  ],
+  [
+   "spy",
+   "spy",
+   "gathers secrets for an enemy"
+  ]
+ ],
+ "dune_breakdown_pics": [
+  [
+   "cripple",
+   "cripple",
+   "damage badly"
+  ],
+  [
+   "jam",
+   "jam",
+   "block a signal"
+  ],
+  [
+   "disable",
+   "disable",
+   "make it stop working"
+  ]
+ ],
+ "dune_start_pics": [
+  [
+   "setoff",
+   "set off",
+   "make it go off"
+  ],
+  [
+   "trigger",
+   "trigger",
+   "cause it to start"
+  ],
+  [
+   "activate",
+   "activate",
+   "switch a system on"
+  ]
+ ],
+ "dune_make_pics": [
+  [
+   "makedo",
+   "make do",
+   "manage with what you have"
+  ],
+  [
+   "makeitout",
+   "make it out",
+   "get out alive"
+  ],
+  [
+   "makeitthrough",
+   "make it through",
+   "survive to the end"
+  ]
+ ],
+ "dune_court_pics": [
+  [
+   "testify",
+   "testify",
+   "speak in court as a witness"
+  ],
+  [
+   "bearwitness",
+   "bear witness",
+   "show or say it is true"
+  ],
+  [
+   "courtmartial",
+   "court-martial",
+   "a military court"
+  ]
+ ],
+ "dune_danger_pics": [
+  [
+   "brace",
+   "brace yourself",
+   "get ready for a hit"
+  ],
+  [
+   "still",
+   "be still",
+   "don't move at all"
+  ],
+  [
+   "hold",
+   "hold",
+   "stop and wait"
+  ]
+ ],
+ "dune_path_pics": [
+  [
+   "passage",
+   "passage",
+   "a way through"
+  ],
+  [
+   "crossing",
+   "crossing",
+   "going across to the other side"
+  ],
+  [
+   "transit",
+   "transit",
+   "carrying people on the way"
+  ]
+ ]
+}

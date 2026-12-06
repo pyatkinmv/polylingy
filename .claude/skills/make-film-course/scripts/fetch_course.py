@@ -36,6 +36,7 @@ c = hit[0]
 data = get("%s/api/v1/catalog/courses/%s/download" % (server, c["id"])).read()
 open(out, "wb").write(data)
 course = json.loads(zipfile.ZipFile(out).read("course.json"))
+open(out + ".version", "w").write("%s %s" % (c["id"], c["version"]))  # publish.py refuses to publish over a newer version
 print("%s  id %s  server version %s  (the file says %s)  -> %s, %.1f MB" % (c["name"], c["id"], c["version"], course.get("version"), out, len(data) / 1e6))
 for u in course["units"]:
     print("  unit %-45s id %s  topics %d" % (u["title"], u["id"], len(u["topics"])))
