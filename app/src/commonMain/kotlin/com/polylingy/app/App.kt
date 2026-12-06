@@ -1,5 +1,6 @@
 package com.polylingy.app
 
+import com.polylingy.app.ui.LocalCoverImages
 import com.polylingy.app.account.LocalAccount
 import com.polylingy.app.account.LocalDevSignIn
 import com.polylingy.app.account.SyncNotice
@@ -182,7 +183,7 @@ class Navigator internal constructor(private val nav: NavHostController) {
 @Composable
 fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs: (() -> Unit)? = null, buildNote: String? = null, devSignIn: Boolean = false) {
     AppTheme(text) {
-      CompositionLocalProvider(LocalBuildNote provides buildNote, LocalDevSignIn provides devSignIn, LocalAccount provides container.accountController, LocalNow provides { container.clock.now().instant }) {
+      CompositionLocalProvider(LocalBuildNote provides buildNote, LocalDevSignIn provides devSignIn, LocalAccount provides container.accountController, LocalNow provides { container.clock.now().instant }, LocalCoverImages provides container.coverImages) {
         val error by ErrorReport.latest.collectAsState()
         error?.let { ErrorDialog(it.message, it.count, onOpenLogs, onDismiss = ErrorReport::dismiss) }
         val account = container.accountController
@@ -209,7 +210,7 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
                   )
               }
               composable<LibraryRoute> {
-                  LibraryScreen(viewModel { LibraryViewModel(container.catalog) }, streak = container.statistics.streak(), onCourses = go::courses, onStatistics = go::statistics)
+                  LibraryScreen(viewModel { LibraryViewModel(container.catalog, prepareCovers = container.coverImages::prepare) }, streak = container.statistics.streak(), onCourses = go::courses, onStatistics = go::statistics)
               }
               composable<StatisticsRoute> {
                   StatisticsScreen(viewModel { StatisticsViewModel(container.statistics, container.storage.courses) }, go)

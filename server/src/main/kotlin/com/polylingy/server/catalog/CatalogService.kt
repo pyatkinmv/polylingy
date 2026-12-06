@@ -5,6 +5,8 @@ import com.polylingy.core.content.AppVersion
 import com.polylingy.core.content.Course
 import com.polylingy.core.content.CourseFormatException
 import com.polylingy.core.content.CourseJson
+import com.polylingy.core.content.MAX_COVER_BYTES
+import com.polylingy.core.content.covers
 import com.polylingy.core.content.ids
 import com.polylingy.core.content.media
 import com.polylingy.server.files.api.FileStore
@@ -51,7 +53,7 @@ internal fun latin1Hash(bytes: java.io.InputStream): String {
 }
 
 /** A course as the catalog lists it. */
-data class CatalogEntry(val id: UUID, val name: String, val version: Int, val hash: String, val minAppVersion: String, val publishedAt: Instant)
+data class CatalogEntry(val id: UUID, val name: String, val version: Int, val hash: String, val minAppVersion: String, val publishedAt: Instant, val cover: String? = null)
 
 /** The latest version of a course with its document ([json] is `course.json` exactly as the server stored it). */
 data class CatalogCourse(val entry: CatalogEntry, val slug: String, val json: String)
@@ -95,7 +97,7 @@ class CatalogService(
 
     fun list(after: UUID?, limit: Int): CatalogPage {
         val rows = db.sql(
-            """SELECT c.id, c.name, v.version, v.hash, v.min_app_version, v.published_at
+            """SELECT c.id, c.name, v.version, v.hash, v.min_app_version, v.published_at, v.cover
                FROM courses c JOIN course_versions v ON v.course_id = c.id AND v.version = (SELECT max(version) FROM course_versions WHERE course_id = c.id)
                WHERE $VISIBLE AND (CAST(:after AS uuid) IS NULL OR c.id > CAST(:after AS uuid)) ORDER BY c.id LIMIT :limit""",
         ).param("after", after, java.sql.Types.OTHER).param("limit", limit + 1).query { rs, _ -> entry(rs) }.list()
@@ -104,7 +106,7 @@ class CatalogService(
 
     fun get(id: UUID): CatalogCourse? =
         db.sql(
-            """SELECT c.id, c.name, c.slug, v.version, v.hash, v.min_app_version, v.published_at, v.body
+            """SELECT c.id, c.name, c.slug, v.version, v.hash, v.min_app_version, v.published_at, v.cover, v.body
                FROM courses c JOIN course_versions v ON v.course_id = c.id AND v.version = (SELECT max(version) FROM course_versions WHERE course_id = c.id)
                WHERE $VISIBLE AND c.id = :id""",
         ).param("id", id).query { rs, _ -> CatalogCourse(entry(rs), rs.getString("slug"), rs.getString("body")) }.optional().orElse(null)
@@ -123,8 +125,18 @@ class CatalogService(
 
     private fun entry(rs: java.sql.ResultSet) = CatalogEntry(
         UUID.fromString(rs.getString("id")), rs.getString("name"), rs.getInt("version"), rs.getString("hash"),
-        rs.getString("min_app_version"), rs.getTimestamp("published_at").toInstant(),
+        rs.getString("min_app_version"), rs.getTimestamp("published_at").toInstant(), rs.getString("cover"),
     )
+
+    /** The covers of these courses (their latest versions): course id to the file name and its bytes; a course with no cover is left out. */
+    fun covers(ids: List<UUID>): Map<UUID, StoredCover> {
+        if (ids.isEmpty()) return emptyMap()
+        val rows = db.sql(
+            """SELECT c.id, v.cover FROM courses c JOIN course_versions v ON v.course_id = c.id AND v.version = (SELECT max(version) FROM course_versions WHERE course_id = c.id)
+               WHERE $VISIBLE AND v.cover IS NOT NULL AND c.id IN (:ids)""",
+        ).param("ids", ids).query { rs, _ -> UUID.fromString(rs.getString("id")) to rs.getString("cover") }.list()
+        return rows.mapNotNull { (id, name) -> files.get(coverKey(name))?.let { id to StoredCover(name, it) } }.toMap()
+    }
 
     // publishing
 
@@ -167,8 +179,9 @@ class CatalogService(
         val version = (last?.version ?: 0) + 1
         val stamped = CourseJson.write(course.copy(version = version, updatedAt = now(), minAppVersion = appVersion))
         val key = versionKey(slugOf(id), version)
-        db.sql("INSERT INTO course_versions(course_id, version, hash, min_app_version, body, file_key) VALUES (:id, :v, :h, :m, :b, :k)")
-            .param("id", id).param("v", version).param("h", contentHash).param("m", appVersion.toString()).param("b", stamped).param("k", key).update()
+        val cover = storeCover(course, archive)
+        db.sql("INSERT INTO course_versions(course_id, version, hash, min_app_version, body, file_key, cover) VALUES (:id, :v, :h, :m, :b, :k, :c)")
+            .param("id", id).param("v", version).param("h", contentHash).param("m", appVersion.toString()).param("b", stamped).param("k", key).param("c", cover).update()
         db.sql("UPDATE courses SET name = :n WHERE id = :id").param("n", course.name).param("id", id).update()
         // The archive is written to a file and sent from it: held in memory it took more than the heap of the server has (a course of 40 MB).
         val temp = java.nio.file.Files.createTempFile(TEMP_PREFIX, TEMP_SUFFIX)
@@ -205,8 +218,24 @@ class CatalogService(
         }
         val missing = course.media().filter { (_, src) -> !src.startsWith("https://") && !src.startsWith("http://") && src !in archive.fileNames }
         if (missing.isNotEmpty()) throw invalid(missing.map { (at, src) -> "$at: the archive has no file \"$src\"" })
+        val tooBig = course.covers().filter { (_, src) -> (archive.readSmall(src, MAX_COVER_BYTES)?.size ?: 0) > MAX_COVER_BYTES }
+        if (tooBig.isNotEmpty()) throw invalid(tooBig.map { (at, src) -> "$at: \"$src\" is bigger than ${MAX_COVER_BYTES / 1024} KB, a cover is at most that" })
         return course
     }
+
+    /**
+     * Puts the cover of the course (not of its units: they are seen only inside the course, from its own archive) into the store under the hash of
+     * its bytes, unless it is there already, and returns its file name; null for a course with no cover.
+     */
+    private fun storeCover(course: Course, archive: CourseArchive): String? {
+        val src = course.cover ?: return null
+        val bytes = archive.readSmall(src, MAX_COVER_BYTES) ?: return null
+        val name = hexHash(bytes) + "." + src.substringAfterLast('.').lowercase()
+        if (!files.exists(coverKey(name))) files.put(coverKey(name), bytes)
+        return name
+    }
+
+    private fun hexHash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun invalid(problems: List<String>) =
         ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid-course", "The course can't be read: ${problems.size} problem(s)", mapOf("problems" to problems.take(MAX_PROBLEMS)))
@@ -251,6 +280,8 @@ class CatalogService(
             .param("now", java.sql.Timestamp.from(clock.instant())).update() > 0
 
     /** Where the archive of a version lives: readable, and never changed after it was written (D39). */
+    private fun coverKey(name: String) = "covers/$name"
+
     private fun versionKey(slug: String, version: Int) = "courses/$slug/v$version.zip"
 
     /** The slug is given once, at the first publication, and stays whatever the course is called later: the paths of its files hold it. */

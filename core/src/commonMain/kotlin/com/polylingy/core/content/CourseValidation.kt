@@ -31,6 +31,8 @@ fun Course.validate(): List<Problem> = buildList {
     }
     if (version < 1) error(root / "version", "must be a whole number from 1 up")
     description?.let { addAll(it.validate(root / "description")) }
+    cover?.let { coverProblem(it)?.let { message -> error(root / "cover", message) } }
+    units.forEachIndexed { u, unit -> unit.cover?.let { coverProblem(it)?.let { message -> error((root / "units")[u] / "cover", message) } } }
     theme?.accent?.let { if (!Accent.matches(it)) error(root / "theme" / "accent", "must be a colour like #2F6B5E") }
     if (extraKeys.size > MAX_EXTRA_KEYS) error(root / "extraKeys", "has more than $MAX_EXTRA_KEYS keys")
     extraKeys.forEachIndexed { i, key ->
@@ -104,6 +106,15 @@ fun Course.validate(): List<Problem> = buildList {
     }
 }
 
+/** What is wrong with the way a cover is written, or null: a file of the archive under images/, in a format every screen can draw. */
+private fun coverProblem(src: String): String? = when {
+    !src.startsWith("images/") || src.length <= "images/".length -> "must be a file of the archive under images/, e.g. images/cover.png"
+    CoverExtensions.none { src.lowercase().endsWith(it) } -> "must be a png, jpg or webp file"
+    else -> null
+}
+
+private val CoverExtensions = listOf(".png", ".jpg", ".jpeg", ".webp")
+
 /** Every picture of the course — theory, explanations, exercises — with the path of its `src`. */
 fun Course.images(): List<Pair<Path, Image>> = buildList {
     fun topic(topic: Topic, at: Path) {
@@ -133,4 +144,11 @@ fun Course.audios(): List<Pair<Path, String>> = buildList {
 }
 
 /** Every file the course refers to — pictures and sounds — with the path of its `src`: what import stores and export packs. */
-fun Course.media(): List<Pair<Path, String>> = images().map { (at, image) -> at to image.src } + audios()
+fun Course.media(): List<Pair<Path, String>> =
+    images().map { (at, image) -> at to image.src } + audios() + covers()
+
+/** The covers of the course and of its units with their paths: files like the others, stored and packed with them. */
+fun Course.covers(): List<Pair<Path, String>> = buildList {
+    cover?.let { add(Path.ROOT / "cover" to it) }
+    units.forEachIndexed { u, unit -> unit.cover?.let { add((Path.ROOT / "units")[u] / "cover" to it) } }
+}

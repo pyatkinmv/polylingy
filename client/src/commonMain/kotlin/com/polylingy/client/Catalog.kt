@@ -9,12 +9,16 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /** A course of the library as the catalog lists it. */
-data class CatalogEntry(val id: Uuid, val name: String, val version: Int, val minAppVersion: AppVersion)
+/** [cover]: the file name of its picture (see [CoverLibrary]), null when the course has none. */
+data class CatalogEntry(val id: Uuid, val name: String, val version: Int, val minAppVersion: AppVersion, val cover: String? = null)
 
 /** The public catalog of courses: open to everyone, no account needed (D18, D23). Implemented over HTTP on desktops. */
 interface CatalogApi {
     /** Every course of the library. Throws [AccountException] when the server can't be reached. */
     fun list(): List<CatalogEntry>
+
+    /** The covers of these courses (at most [CoverLibrary.BATCH] ids); a course with none is left out. */
+    fun covers(ids: List<Uuid>): Map<Uuid, CoverImage> = emptyMap()
 
     /** The course as published, or null when the catalog has none with this id any more. */
     fun course(id: Uuid): PublishedCourse?

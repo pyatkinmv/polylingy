@@ -1,5 +1,8 @@
 package com.polylingy.app.course
 
+import com.polylingy.app.ui.CourseMark
+import com.polylingy.app.ui.MarkSize
+import com.polylingy.app.ui.LocalCoverImages
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -103,9 +106,13 @@ fun CourseScreen(viewModel: CourseViewModel, clock: Clock, go: Navigator) {
             if (course.units.isNotEmpty()) {
                 ListTitle("Units")
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // With covers, the units that have none keep their number in a column as wide as a cover, so the titles stay in line.
+                    val anyCover = p.units.any { it.unit.cover != null }
                     p.units.forEachIndexed { i, unit ->
                         Tile(onClick = { go.unit(course.id, unit.unit.id) }) {
-                            Text("${i + 1}", Modifier.width(28.dp), color = Look.Faint, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                            val cover = LocalCoverImages.current.ofUnit(course.id, unit.unit)
+                            if (cover != null) CourseMark(unit.unit.title, accent, cover)
+                            else Text("${i + 1}", Modifier.width(if (anyCover) MarkSize else 28.dp), color = Look.Faint, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, textAlign = if (anyCover) androidx.compose.ui.text.style.TextAlign.Center else null)
                             Column(Modifier.weight(1f)) {
                                 Text(unit.unit.title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                                 unit.unit.subtitle?.let { InlineText(it, style = MaterialTheme.typography.bodyMedium.copy(color = Look.Muted)) }

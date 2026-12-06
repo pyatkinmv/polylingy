@@ -63,10 +63,11 @@ class CatalogApiTest {
     private val exerciseA = UUID.randomUUID()
     private val exerciseB = UUID.randomUUID()
 
-    private fun course(id: UUID, name: String = "Course", answer: String = "x", withB: Boolean = true, picture: String? = null): ByteArray {
+    private fun course(id: UUID, name: String = "Course", answer: String = "x", withB: Boolean = true, picture: String? = null, cover: String? = null): ByteArray {
+        val coverField = cover?.let { """"cover": "$it",""" } ?: ""
         val aside = picture?.let { """"aside": { "image": { "src": "$it", "alt": "a picture" } },""" } ?: ""
         val b = if (withB) """, { "id": "$topicB", "title": "B", "exercises": [ { "id": "$exerciseB", "type": "gaps", "items": [ { "text": "{{y}}" } ] } ] }""" else ""
-        return """{ "id": "$id", "name": "$name",
+        return """{ "id": "$id", "name": "$name", $coverField
             "topics": [ { "id": "$topicA", "title": "A", "exercises": [ { "id": "$exerciseA", "type": "gaps", $aside "items": [ { "text": "{{$answer}}" } ] } ] } $b ] }""".toByteArray()
     }
 
@@ -159,6 +160,38 @@ class CatalogApiTest {
         assertEquals(listOf<Byte>(1, 2, 3), files.getValue("images/a.png").toList())
         assertEquals(200, author.publish(zip(course(id, picture = "images/a.png"), mapOf("images/a.png" to byteArrayOf(1, 2, 3)))).statusCode(), "the same again")
         assertEquals(201, author.publish(zip(course(id, picture = "images/a.png"), mapOf("images/a.png" to byteArrayOf(9)))).statusCode(), "another picture is another version")
+    }
+
+    @Test fun aCoverIsKeptOnceByItsHashListedAndServedInABatch() {
+        val author = Author(); val id = UUID.randomUUID(); val other = UUID.randomUUID()
+        val png = ByteArray(3000) { (it * 7).toByte() }
+        assertEquals(201, author.publish(zip(course(id, cover = "images/my-logo.png"), mapOf("images/my-logo.png" to png))).statusCode())
+        assertEquals(201, author.publish(zip(course(other), emptyMap())).statusCode())
+        val coverOf = { Regex(""""id":"$id".*?"cover":"([^"]+)"""").find(text(call("GET", "/catalog/courses")))!!.groupValues[1] }
+        val name = coverOf()
+        assertTrue(name.endsWith(".png") && name.length > 20, name)
+        // A new version with the same picture keeps the very same file: nothing is stored twice.
+        assertEquals(201, author.publish(zip(course(id, answer = "z", cover = "images/my-logo.png"), mapOf("images/my-logo.png" to png))).statusCode())
+        assertEquals(name, coverOf())
+        val batch = call("GET", "/catalog/covers?ids=$id,$other,${UUID.randomUUID()}")
+        assertEquals(200, batch.statusCode(), text(batch))
+        assertTrue(text(batch).contains(name))
+        assertTrue(text(batch).contains(java.util.Base64.getEncoder().encodeToString(png)))
+        assertTrue(!text(batch).contains(other.toString()), "a course without a cover is left out")
+        // Another picture is another file.
+        val other2 = ByteArray(3000) { it.toByte() }
+        assertEquals(201, author.publish(zip(course(id, answer = "q", cover = "images/other.webp"), mapOf("images/other.webp" to other2))).statusCode())
+        assertTrue(coverOf() != name && coverOf().endsWith(".webp"))
+    }
+
+    @Test fun aCoverMustBeInTheArchiveAndSmallAndTheBatchHasALimit() {
+        val author = Author(); val id = UUID.randomUUID()
+        val missing = author.publish(zip(course(id, cover = "images/none.png")))
+        assertEquals(422, missing.statusCode()); assertTrue(text(missing).contains("images/none.png"), text(missing))
+        val big = author.publish(zip(course(id, cover = "images/big.png"), mapOf("images/big.png" to ByteArray(251 * 1024))))
+        assertEquals(422, big.statusCode()); assertTrue(text(big).contains("250 KB"), text(big))
+        assertEquals(400, call("GET", "/catalog/covers?ids=" + List(51) { UUID.randomUUID() }.joinToString(",")).statusCode())
+        assertEquals(400, call("GET", "/catalog/covers").statusCode())
     }
 
     @Test fun aFileThatDoesNotReadIsRefusedWithTheListOfProblemsAndNothingIsStored() {

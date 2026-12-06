@@ -133,6 +133,7 @@ components:
         hash: { type: string }
         minAppVersion: { type: string, example: "0.8.11" }
         publishedAt: { type: string, format: date-time }
+        cover: { type: string, nullable: true, description: "File name of the course's cover (the hash of its bytes and an extension), the key of `/catalog/covers`; null when the course has none." }
     CatalogPage:
       type: object
       properties:
@@ -326,6 +327,16 @@ paths:
       responses:
         "200": { description: The archive., content: { application/zip: { schema: { type: string, format: binary } } } }
         "404": { $ref: "#/components/responses/Problem" }
+  /catalog/covers:
+    get:
+      summary: The covers of up to 50 courses in one answer. Open to everyone.
+      description: |
+        `ids` are course ids, comma separated. The answer is an object by course id with the file name of the cover and its bytes in base64; a course with no cover (or not in the catalog) is left out. A name never changes its picture, so a client keeps what it has by name and asks only for the rest.
+      parameters:
+        - { name: ids, in: query, required: true, schema: { type: array, items: { type: string, format: uuid }, minItems: 1, maxItems: 50 }, style: form, explode: false }
+      responses:
+        "200": { description: The covers., content: { application/json: { schema: { type: object, additionalProperties: { type: object, properties: { cover: { type: string }, data: { type: string, format: byte } } } } } } }
+        "400": { $ref: "#/components/responses/Problem" }
   /publish:
     put:
       summary: Publish or update a course; the body is the zip (or a bare course.json), at most 400 MB.

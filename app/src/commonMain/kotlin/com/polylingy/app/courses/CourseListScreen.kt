@@ -1,5 +1,6 @@
 package com.polylingy.app.courses
 
+import com.polylingy.app.ui.LocalCoverImages
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
@@ -136,7 +137,7 @@ fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (
 private fun CourseTile(row: CourseRow, today: LocalDate, newerVersion: Int?, updating: Boolean, gone: Boolean, onUpdate: () -> Unit, onOpen: () -> Unit, onSettings: () -> Unit, onAdmin: () -> Unit, onRemove: () -> Unit) {
     val course = row.course
     Tile(onClick = onOpen) {
-        CourseMark(course.name, course.markColour())
+        CourseMark(course.name, course.markColour(), LocalCoverImages.current.ofCourse(course))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(course.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             course.description?.let {

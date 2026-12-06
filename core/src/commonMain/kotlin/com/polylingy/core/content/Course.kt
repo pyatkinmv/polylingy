@@ -13,6 +13,9 @@ import kotlin.uuid.Uuid
 const val MAX_EXTRA_KEYS = 12
 const val MAX_EXTRA_KEY_LENGTH = 8
 
+/** A cover (of a course or a unit) is a small picture: at most this many bytes (docs/content-format.md). */
+const val MAX_COVER_BYTES = 250 * 1024
+
 /**
  * A course is a versioned document: it is always saved and synced as a whole, in the same JSON as the course file.
  * On conflict the higher [version] wins; [updatedAt] breaks ties. A course has either [units] or [topics].
@@ -22,6 +25,12 @@ data class Course(
     val id: Uuid,
     val name: String,
     val description: Inline? = null,
+    /**
+     * The course's picture on its tile, a file of the archive (`images/…`, png, jpg or webp, at most [MAX_COVER_BYTES]); its name is the author's,
+     * nothing is looked for by a fixed name. Without it the tile shows the initials of the name. The server takes it out of the archive when the
+     * course is published, so the library shows it before the course is downloaded.
+     */
+    val cover: String? = null,
     val createdAt: Instant,
     /**
      * The version of the course's content: 1 for the first, and one more with every change of the document, whether made in the app
@@ -61,6 +70,8 @@ data class CourseUnit(
     val id: Uuid,
     val title: String,
     val subtitle: Inline? = null,
+    /** The unit's picture on its tile, like [Course.cover]; only seen inside an installed course. */
+    val cover: String? = null,
     val theory: Content? = null,
     val topics: List<Topic>,
 )

@@ -1,5 +1,6 @@
 package com.polylingy.app.library
 
+import com.polylingy.client.CatalogEntry
 import androidx.lifecycle.ViewModel
 import com.polylingy.client.Library
 import com.polylingy.client.LibraryRow
@@ -31,7 +32,12 @@ data class LibraryUi(
     val failures: Map<Uuid, String> = emptyMap(),
 )
 
-class LibraryViewModel(private val library: Library, private val io: CoroutineDispatcher = Dispatchers.IO) : ViewModel() {
+class LibraryViewModel(
+    private val library: Library,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** Fetches the covers of the courses shown (off the screen's thread); they appear on the tiles as they come. */
+    private val prepareCovers: (List<CatalogEntry>) -> Unit = {},
+) : ViewModel() {
     // Its own scope: the desktop has no Main dispatcher, and the state flow takes updates from any thread.
     private val scope = CoroutineScope(SupervisorJob() + io)
 
@@ -46,6 +52,7 @@ class LibraryViewModel(private val library: Library, private val io: CoroutineDi
             try {
                 val rows = withContext(io) { library.rows() }
                 _state.update { it.copy(loading = false, rows = rows) }
+                withContext(io) { runCatching { prepareCovers(rows.map { it.entry }) } }
             } catch (e: Exception) {
                 log.info(e) { "The library couldn't be loaded" }
                 _state.update { it.copy(loading = false, rows = emptyList(), error = e.message ?: "Can't load the library") }

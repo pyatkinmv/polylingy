@@ -50,11 +50,29 @@ class HttpCatalogApi(private val baseUrl: String) : CatalogApi, AutoCloseable {
                 CatalogEntry(
                     Uuid.parse(e.getValue("id").jsonPrimitive.content), e.getValue("name").jsonPrimitive.content,
                     e.getValue("version").jsonPrimitive.content.toInt(), AppVersion.parse(e.getValue("minAppVersion").jsonPrimitive.content),
+                    e["cover"]?.takeIf { c -> c !is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.content,
                 )
             }
             after = page["next"]?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.content
         } while (after != null)
         return all
+    }
+
+    override fun covers(ids: List<Uuid>): Map<Uuid, CoverImage> {
+        if (ids.isEmpty()) return emptyMap()
+        val (status, text) = try {
+            runBlocking {
+                val response = http.get("$baseUrl/api/v1/catalog/covers?ids=${ids.joinToString(",")}")
+                response.status.value to response.bodyAsText()
+            }
+        } catch (e: Exception) {
+            throw AccountException(unreachable = true, "Can't reach the server: ${e.message ?: e::class.simpleName}")
+        }
+        if (status >= 400) throw AccountException(unreachable = status >= 500, "HTTP $status")
+        return Json.parseToJsonElement(text).jsonObject.entries.associate { (id, v) ->
+            val c = v.jsonObject
+            Uuid.parse(id) to CoverImage(c.getValue("cover").jsonPrimitive.content, java.util.Base64.getDecoder().decode(c.getValue("data").jsonPrimitive.content))
+        }
     }
 
     override fun course(id: Uuid): PublishedCourse? {

@@ -1,5 +1,8 @@
 package com.polylingy.app.ui
 
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.foundation.Image
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import com.polylingy.content.compose.ContentColors
@@ -280,13 +283,20 @@ fun Tile(
     }
 }
 
-/** The course's mark: its initials on its own soft colour. */
+/** The course's mark: its [cover] when it has one, otherwise its initials on its own soft colour. */
 @Composable
-fun CourseMark(name: String, accent: Color) {
-    Box(Modifier.size(42.dp).background(accent.copy(alpha = 0.12f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+fun CourseMark(name: String, accent: Color, cover: ImageBitmap? = null) {
+    if (cover != null) {
+        Image(cover, contentDescription = name, modifier = Modifier.size(MarkSize).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+        return
+    }
+    Box(Modifier.size(MarkSize).background(accent.copy(alpha = 0.12f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
         Text(initials(name), color = accent, fontWeight = FontWeight.Bold)
     }
 }
+
+/** The side of the square mark of a course or a unit. */
+val MarkSize = 48.dp
 
 fun initials(name: String): String =
     name.split(' ', '-').filter { it.isNotBlank() && it.first().isLetterOrDigit() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" }

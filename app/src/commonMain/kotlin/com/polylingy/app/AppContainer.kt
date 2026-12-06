@@ -1,5 +1,9 @@
 package com.polylingy.app
 
+import com.polylingy.app.ui.CoverImages
+import com.polylingy.client.MemoryCoverStore
+import com.polylingy.client.CoverStore
+import com.polylingy.client.CoverLibrary
 import com.polylingy.core.content.DisplaySpec
 import com.polylingy.content.compose.Palettes
 import com.polylingy.content.compose.ContentColors
@@ -97,11 +101,16 @@ class AppContainer(
     googleSignIn: GoogleSignIn? = null,
     /** Whether the app asks to sign in before anything else (docs/server-and-sync.md, D38); off only where there is no server to sign in to. */
     val signInRequired: Boolean = accountApi !== NoAccountApi,
+    /** Where the covers of the library are kept on this device. */
+    coverStore: CoverStore = MemoryCoverStore(),
 ) {
     val courseService = CourseService(storage.courses, storage.courseSettings, clock, AppVersion.parse(APP_VERSION))
     val library = CourseLibrary(storage.courses, courseService, images, fetcher, archives, clock)
     val study = StudyService(storage.courses, storage.courseSettings, storage.journal, clock, storage.deviceId, random)
     val statistics = StatisticsService(storage.courses, storage.courseSettings, storage.journal, clock, study, random)
+
+    /** The pictures on the tiles of courses, units and of the library. */
+    val coverImages = CoverImages(CoverLibrary(catalogApi, coverStore), decoder) { id, src -> library.image(id, src) }
 
     private val players = mutableMapOf<Uuid, AudioPlayer>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
