@@ -35,13 +35,13 @@ path = args[0]
 size = os.path.getsize(path)
 if size > 100_000_000:
     raise SystemExit("%.0f MB: over the 100 MB Cloudflare limit; send with curl --resolve (see docs/vm-deploy.md)" % (size / 1e6))
-if dry:
-    raise SystemExit("dry run: %s, %.1f MB, would PUT to %s/api/v1/publish" % (path, size / 1e6, server))
 if base and not force:
     cid, bv = (open(base).read() if os.path.exists(base) else base).split()
     now = [c for c in json.load(urllib.request.urlopen(urllib.request.Request(server + "/api/v1/catalog/courses", headers={"User-Agent": "film-course-kit"})))["courses"] if c["id"] == cid]
     if now and now[0]["version"] != int(bv):
         raise SystemExit("the server is on version %s but this file was built on version %s: someone published in between (covers? text?). Download the newer course (fetch_course.py), apply your change to it, and publish that. --force overrides." % (now[0]["version"], bv))
+if dry:
+    raise SystemExit("dry run: %s, %.1f MB, would PUT to %s/api/v1/publish" % (path, size / 1e6, server))
 if not session:
     cands = ["publisher-session.txt", os.path.join(os.path.expanduser("~"), "Documents", "polylingy", "publisher-session.txt"),
              os.path.join(os.path.expanduser("~"), "OneDrive", "Documents", "polylingy", "publisher-session.txt")]

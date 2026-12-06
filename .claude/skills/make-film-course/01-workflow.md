@@ -73,7 +73,7 @@ Run the phases in order. Each phase says what it takes, what it gives, and how t
 ## Phase 10: add, publish, update in the app (`08-environment.md`)
 
 - `python -X utf8 $KIT/scripts/add_unit.py base.zip` → `course_next.zip` (units of the course so far + this unit, pictures and sound of all). It sets no version (the server does) and says whether any id of the course so far is lost.
-- `./gradlew :client:checkCourse -Pcourse=<abs>/course_next.zip`; then `python -X utf8 $KIT/scripts/publish.py course_next.zip --dry`, then without `--dry`. A `409` is a list of lost ids: stop and read it; repeat with `--code` only if the loss is meant.
+- `./gradlew :client:checkCourse -Pcourse=<abs>/course_next.zip`; then `python -X utf8 $KIT/scripts/publish.py course_next.zip --base base.zip.version --dry`, then without `--dry`. A `409` is a list of lost ids: stop and read it; repeat with `--code` only if the loss is meant.
 - In the installed app (the same Google account): the course tile shows an update arrow; update, open the new unit, say the version shown on the course page and that the old progress is still there.
 
 ## Phase 11: close the film
