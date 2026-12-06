@@ -20,6 +20,17 @@ class GcsFileStoreTest {
         assertTrue(store.exists("courses/spanish/v1.zip"))
     }
 
+    @Test fun aFileCanBePutWithoutHoldingItInMemory() {
+        val file = java.nio.file.Files.createTempFile("gcs-test", ".bin")
+        try {
+            java.nio.file.Files.write(file, byteArrayOf(4, 5, 6))
+            store.put("courses/spanish/v2.zip", file)
+            assertContentEquals(byteArrayOf(4, 5, 6), store.get("courses/spanish/v2.zip"))
+        } finally {
+            java.nio.file.Files.deleteIfExists(file)
+        }
+    }
+
     @Test fun aMissingKeyIsNullAndNotThere() {
         assertNull(store.get("courses/none/v1.zip"))
         assertFalse(store.exists("courses/none/v1.zip"))

@@ -22,7 +22,16 @@ class GcsFileStore(private val bucket: String, private val storage: Storage) : F
         storage.create(BlobInfo.newBuilder(id(key)).setContentType("application/octet-stream").build(), bytes)
     }
 
+    override fun put(key: String, file: java.nio.file.Path) {
+        storage.createFrom(BlobInfo.newBuilder(id(key)).setContentType("application/octet-stream").build(), file, UPLOAD_BUFFER_BYTES)
+    }
+
     override fun get(key: String): ByteArray? = storage.get(id(key))?.getContent()
+
+    private companion object {
+        /** What one upload may hold in memory: the client's default is 15 MiB per upload, which is a lot for a server of 384 MB. A multiple of 256 KiB, as a resumable upload wants. */
+        const val UPLOAD_BUFFER_BYTES = 2 * 1024 * 1024
+    }
 
     override fun exists(key: String) = storage.get(id(key)) != null
 }
