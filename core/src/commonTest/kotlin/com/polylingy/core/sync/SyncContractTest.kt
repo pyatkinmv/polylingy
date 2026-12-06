@@ -7,6 +7,7 @@ import com.polylingy.core.content.Preset
 import com.polylingy.core.content.RulesSpec
 import com.polylingy.core.course
 import com.polylingy.core.journal.ZonedInstant
+import com.polylingy.core.ports.SETTINGS_SEED_AT
 import com.polylingy.core.topic
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -84,6 +85,19 @@ abstract class SyncContractTest : SyncContractSupport() {
             assertEquals(RulesSpec(Preset.SM2).resolved(), phone.settings.get(course.id))
             assertEquals(t(11).instant, laptop.settings.updatedAt(course.id))
         }
+    }
+
+    @Test fun s04bSettingsGivenWhenACourseIsAddedAreNoChoiceOfTheLearner() {
+        val srv = newServer()
+        val laptop = Device(srv, t(12)).also { it.add(course, t(9).instant) }
+        val phone = Device(srv, t(12)).also { it.add(course, t(9).instant) }
+        laptop.settings.save(course.id, RulesSpec(Preset.QUICK).resolved(), t(10).instant)
+        phone.settings.save(course.id, RulesSpec(Preset.SM2).resolved(), SETTINGS_SEED_AT)   // the defaults the phone gave the course when it was added
+        phone.engine.sync()
+        assertTrue(srv.open(SYNC_PROTOCOL_VERSION, t(12).instant).settings().isEmpty(), "defaults alone are not sent as if they were a choice")
+        laptop.engine.sync(); phone.engine.sync()
+        assertEquals(RulesSpec(Preset.QUICK).resolved(), phone.settings.get(course.id), "the learner's choice from the other device wins")
+        assertEquals(t(10).instant, phone.settings.updatedAt(course.id))
     }
 
     @Test fun s14AnInterruptedFirstSyncGoesOnFromWhereItStopped() {

@@ -21,6 +21,13 @@ interface CourseRepository {
  * Storage for each course's settings: its policies as the learner set them, every part written out. Kept apart from
  * the course document (docs/architecture.md, section 5); a course stored before settings existed has none.
  */
+/**
+ * The time under which the settings a course is given when it is added (the file's `rules` or the defaults) are stored. It is the
+ * beginning of time on purpose: such settings are nobody's choice, so a real change from any device, and what the account already
+ * has, always wins over them in sync, and they are never sent as if the learner had made them.
+ */
+val SETTINGS_SEED_AT: Instant = Instant.fromEpochSeconds(0)
+
 interface CourseSettingsRepository {
     fun get(courseId: Uuid): RulesSpec?
 
