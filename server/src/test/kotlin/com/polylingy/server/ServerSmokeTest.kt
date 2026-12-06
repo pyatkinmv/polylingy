@@ -51,7 +51,7 @@ class ServerSmokeTest {
         val home = page("/")
         assertEquals(200, home.statusCode()); assertTrue(home.body().contains("href=\"/privacy\""), "the home page links to the privacy policy")
         assertEquals(200, page("/privacy").statusCode()); assertTrue(page("/privacy").body().contains("Privacy policy"))
-        assertEquals(200, page("/terms").statusCode()); assertTrue(page("/terms").body().contains("Terms of service"))
+        assertEquals(200, page("/terms").statusCode()); assertTrue(page("/terms").body().contains("<h1>Terms</h1>"))
         assertEquals(404, page("/nothing-here").statusCode())
     }
 
