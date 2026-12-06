@@ -6,6 +6,7 @@ import com.google.cloud.storage.BlobInfo
 import com.google.cloud.storage.Storage
 import com.google.cloud.storage.StorageOptions
 import com.polylingy.server.files.api.FileStore
+import com.polylingy.server.files.api.StoredFile
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression
 import org.springframework.context.annotation.Bean
@@ -32,6 +33,9 @@ class GcsFileStore(private val bucket: String, private val storage: Storage) : F
         /** What one upload may hold in memory: the client's default is 15 MiB per upload, which is a lot for a server of 384 MB. A multiple of 256 KiB, as a resumable upload wants. */
         const val UPLOAD_BUFFER_BYTES = 2 * 1024 * 1024
     }
+
+    override fun open(key: String): StoredFile? =
+        storage.get(id(key))?.let { StoredFile(it.size, java.nio.channels.Channels.newInputStream(it.reader())) }
 
     override fun exists(key: String) = storage.get(id(key)) != null
 }
