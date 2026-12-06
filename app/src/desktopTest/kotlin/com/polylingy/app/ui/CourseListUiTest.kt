@@ -63,13 +63,13 @@ class CourseListUiTest {
     }
 
     @Test fun removeCourseAsksFirst() = appTest(seed = { it.seedCourse(flat("Doomed")) }) {
-        menu("Remove from this device")
-        text("Remove \"Doomed\" from this device? Your progress stays; you can add the course again from the Library.").assertIsDisplayed()
+        menu("Remove from my courses")
+        text("Remove \"Doomed\" from your courses? It disappears on every device you are signed in on. Your progress stays; you can add the course again from the Library.").assertIsDisplayed()
         screenshot("course-remove-confirm")
         click("Cancel")
         text("Doomed").assertIsDisplayed()
 
-        menu("Remove from this device")
+        menu("Remove from my courses")
         click("OK")
         text("Doomed").assertDoesNotExist()
         text("Open the Library").assertIsDisplayed()

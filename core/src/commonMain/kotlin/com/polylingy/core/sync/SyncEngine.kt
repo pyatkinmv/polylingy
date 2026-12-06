@@ -4,6 +4,7 @@ import com.polylingy.core.content.AppVersion
 import com.polylingy.core.ports.Clock
 import com.polylingy.core.ports.CourseRepository
 import com.polylingy.core.ports.CourseSettingsRepository
+import com.polylingy.core.ports.SETTINGS_SEED_AT
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -156,7 +157,7 @@ class SyncEngine(
             if (courses.get(id) == null) continue
             val theirs = server[id]
             val mineRules = settings.get(id)
-            val mineAt = settings.updatedAt(id)
+            val mineAt = settings.updatedAt(id)?.takeIf { it != SETTINGS_SEED_AT }   // seeded defaults are no choice of the learner
             when {
                 theirs == null && mineRules != null && mineAt != null -> session.putSettings(SettingsEntry(id, mineRules, mineAt))
                 theirs != null && (mineAt == null || theirs.updatedAt > mineAt) -> settings.save(id, theirs.rules, theirs.updatedAt)

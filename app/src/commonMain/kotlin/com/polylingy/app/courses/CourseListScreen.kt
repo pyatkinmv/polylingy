@@ -122,8 +122,8 @@ fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (
     when (val d = dialog) {
         null -> {}
         is CourseDialog.Remove -> ConfirmDialog(
-            "Remove from this device",
-            "Remove \"${d.name}\" from this device? Your progress stays; you can add the course again from the Library.",
+            "Remove from my courses",
+            "Remove \"${d.name}\" from your courses? It disappears on every device you are signed in on. Your progress stays; you can add the course again from the Library.",
             onConfirm = { viewModel.delete(d.id); close() },
             onDismiss = close,
         )
@@ -149,7 +149,7 @@ private fun CourseTile(row: CourseRow, today: LocalDate, newerVersion: Int?, upd
             listOf(
                 MenuItem("Admin", action = onAdmin),
                 MenuItem("Study settings…", action = onSettings),
-                MenuItem("Remove from this device", danger = true, action = onRemove),
+                MenuItem("Remove from my courses", danger = true, action = onRemove),
             ),
         )
     }
