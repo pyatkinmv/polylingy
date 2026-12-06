@@ -83,19 +83,15 @@ class CatalogService(
                WHERE $VISIBLE AND c.id = :id""",
         ).param("id", id).query { rs, _ -> CatalogCourse(entry(rs), rs.getString("slug"), rs.getString("body")) }.optional().orElse(null)
 
-    /**
-     * The whole course as a zip (the latest version, or [version]) and the file name it is offered under, or null. A version published before
-     * the versions had files of their own has none, except the last, which is still under the old key.
-     */
+    /** The whole course as a zip (the latest version, or [version]) and the file name it is offered under, or null (also for a version that has no file: published before D39). */
     fun download(id: UUID, version: Int? = null): Pair<String, ByteArray>? {
-        val course = get(id) ?: return null
+        get(id) ?: return null
         val row = db.sql(
             """SELECT c.slug, v.version, v.file_key FROM courses c JOIN course_versions v ON v.course_id = c.id
                WHERE c.id = :id AND v.version = COALESCE(:version, (SELECT max(version) FROM course_versions WHERE course_id = c.id))""",
         ).param("id", id).param("version", version, java.sql.Types.INTEGER)
             .query { rs, _ -> Triple(rs.getString("slug"), rs.getInt("version"), rs.getString("file_key")) }.optional().orElse(null) ?: return null
-        val key = row.third ?: if (row.second == course.entry.version) legacyKey(id) else return null
-        val bytes = files.get(key) ?: return null
+        val bytes = files.get(row.third ?: return null) ?: return null
         return "${row.first}_v${row.second}.zip" to bytes
     }
 
@@ -212,9 +208,6 @@ class CatalogService(
 
     /** Where the archive of a version lives: readable, and never changed after it was written (D39). */
     private fun versionKey(slug: String, version: Int) = "courses/$slug/v$version.zip"
-
-    /** Where the one archive of a course was kept before versions had files of their own. */
-    private fun legacyKey(id: UUID) = "courses/$id/latest.zip"
 
     /** The slug is given once, at the first publication, and stays whatever the course is called later: the paths of its files hold it. */
     private fun slugOf(id: UUID): String = db.sql("SELECT slug FROM courses WHERE id = :id").param("id", id).query(String::class.java).single()
