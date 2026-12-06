@@ -27,8 +27,10 @@ def key():
     raise SystemExit("GEMINI_API_TOKEN not found in a .env file")
 
 
-STYLE = ("Flat vector illustration, soft warm colours, clean simple shapes, plain pale cream background, square 1:1 composition, "
+DEFAULT_STYLE = ("Flat vector illustration, soft warm colours, clean simple shapes, plain pale cream background, square 1:1 composition, "
          "one single clear object in the centre, no text, no letters, no numbers, no watermark, nothing else on the picture.")
+# a film of its own may need another style (a palette, scenes instead of one object): put the whole style line into style.txt in the unit's folder
+STYLE = open(os.path.join(HERE, "style.txt"), encoding="utf8").read().strip() if os.path.exists(os.path.join(HERE, "style.txt")) else DEFAULT_STYLE
 
 
 def make(pid, prompt, ratio, k):
