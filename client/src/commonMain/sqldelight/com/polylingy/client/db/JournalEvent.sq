@@ -31,3 +31,9 @@ UPDATE journal_event SET sent = 0;
 
 countById:
 SELECT COUNT(*) FROM journal_event WHERE event_id = ?;
+
+countUnsent:
+SELECT COUNT(*) FROM journal_event WHERE sent = 0;
+
+deleteAll:
+DELETE FROM journal_event;

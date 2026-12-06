@@ -197,4 +197,62 @@ class StackSyncTest {
         assertFailsWith<AccountException> { unreachable.signInDev("a@b.c") }
         api.close()
     }
+
+    /** A device with its own database signed in through the app's [Account] against the real server. */
+    private inner class AccountDevice : AutoCloseable {
+        val device = device("unused-${UUID.randomUUID()}@example.com")
+        val api = HttpAccountApi(url!!)
+        val account = Account(
+            device.storage, api, { HttpSyncServer(url!!, it) },
+            { SyncEngine(it, device.storage.journal, device.storage.syncState, device.storage.myCourses, device.storage.courses, device.storage.courseSettings, LibraryCourseInstaller(device.storage.courses, device.library), clock, appVersion) },
+            { kotlin.time.Clock.System.now() },
+        )
+        fun answer() = device.storage.journal.append(
+            com.polylingy.core.journal.EventEnvelope(
+                Uuid.random(), device.storage.deviceId, ZonedInstant(kotlin.time.Clock.System.now(), TimeZone.UTC),
+                event = com.polylingy.core.journal.AnswerSubmitted(Uuid.random(), Uuid.random(), Uuid.random(), 1, Response.Blanks(listOf("x")), listOf(com.polylingy.content.ItemResult.CORRECT)),
+            ),
+        )
+        override fun close() = api.close()
+    }
+
+    @Test fun signingOutEverywhereOnOneDeviceSendsTheOthersToTheSignInScreenWithTheirAnswersKeptAndSavedOnSigningInAgain() {
+        if (url == null) return
+        val email = "${UUID.randomUUID()}@example.com"
+        val first = AccountDevice()
+        val second = AccountDevice()
+        assertIs<SyncResult.Synced>(first.account.signInDev(email))
+        assertIs<SyncResult.Synced>(second.account.signInDev(email))
+        assertEquals(2, first.account.devices().size)
+
+        // The first device studies; the second one signs out everywhere (its own answers are saved first, then it is cleared).
+        first.answer(); first.answer()
+        second.answer()
+        assertEquals(SignOutResult.Done, second.account.signOutEverywhere())
+        assertEquals(null, second.account.current())
+        assertEquals(0, second.device.storage.journal.all().size, "the second computer is cleared")
+
+        // The first one does not know yet; its next sync learns that the session is gone. Nothing is lost.
+        first.answer()
+        assertEquals(SyncResult.SignedOutElsewhere, first.account.sync())
+        assertEquals(null, first.account.current())
+        assertEquals(email, first.account.previousEmail())
+        assertEquals(3, first.device.storage.journal.all().size)
+        assertTrue(first.account.unsent() >= 1)
+        // Signing out here is refused with "session ended": the data stays for the sign-in screen.
+        assertEquals(SignOutResult.SessionEnded, first.account.signOut())
+
+        // Another person on this computer is asked first and nothing leaks into their account.
+        val other = "${UUID.randomUUID()}@example.com"
+        assertIs<SyncResult.OtherAccount>(first.account.signInDev(other))
+        first.account.signInAgainAsPrevious()
+        assertEquals(3, first.device.storage.journal.all().size)
+
+        // Signing in again as the same person saves everything; a third computer then gets all four answers.
+        assertIs<SyncResult.Synced>(first.account.signInDev(email))
+        assertEquals(0, first.account.unsent())
+        val third = AccountDevice()
+        assertIs<SyncResult.Synced>(third.account.signInDev(email))
+        assertEquals(4, third.device.storage.journal.all().size, "2 + 1 from the first computer, 1 from the second")
+    }
 }

@@ -62,6 +62,15 @@ class AccountTest {
         storage, api, ::serverFor,
         { SyncEngine(it, storage.journal, storage.syncState, storage.myCourses, storage.courses, storage.courseSettings, LibraryCourseInstaller(storage.courses, library), clock, appVersion) },
         { now },
+        beforeWipe = { wiped += it },
+    )
+    private val wiped = mutableListOf<Uuid>()
+
+    private fun answer() = storage.journal.append(
+        com.polylingy.core.journal.EventEnvelope(
+            Uuid.random(), storage.deviceId, ZonedInstant(now, TimeZone.UTC),
+            event = com.polylingy.core.journal.AnswerSubmitted(Uuid.random(), Uuid.random(), Uuid.random(), 1, com.polylingy.content.Response.Blanks(listOf("x")), listOf(com.polylingy.content.ItemResult.CORRECT)),
+        ),
     )
 
     @AfterTest fun cleanUp() { storage.close(); dir.toFile().deleteRecursively() }
@@ -91,31 +100,107 @@ class AccountTest {
         assertEquals(SyncResult.Failed("Not signed in"), account.sync())
     }
 
-    @Test fun signingOutRevokesThisSessionAndLeavesTheDevicesData() {
+    @Test fun signingOutSavesEverythingThenEndsTheSessionAndClearsTheComputer() {
         account.signInDev("ann@example.com")
-        val answers = storage.journal.all().size
-        account.signOut()
+        answer(); answer()
+        assertEquals(2, account.unsent())
+        assertEquals(SignOutResult.Done, account.signOut())
         assertEquals(listOf("s1"), api.revoked)
         assertNull(account.current())
-        assertEquals(answers, storage.journal.all().size)
+        assertEquals(0, storage.journal.all().size)
+        assertNull(account.previousEmail(), "nothing is left to sign in again for")
+        assertEquals(2, servers.getValue("user-ann@example.com").open(1, now).pull(0, 10).events.size, "the server has the answers")
     }
 
-    @Test fun signingOutEverywhereEndsAllSessions() {
+    @Test fun signingOutOfflineClearsNothing() {
         account.signInDev("ann@example.com")
-        account.signOutEverywhere()
+        answer()
+        offline = true
+        val result = assertIs<SignOutResult.Blocked>(account.signOut())
+        assertEquals(1, result.unsent)
+        assertNotNull(account.current(), "still signed in")
+        assertEquals(1, storage.journal.all().size)
+        assertTrue(api.revoked.isEmpty())
+        offline = false
+        assertEquals(SignOutResult.Done, account.signOut())
+    }
+
+    @Test fun signingOutAfterTheSessionEndedElsewhereClearsNothingAndAsksToSignInAgain() {
+        account.signInDev("ann@example.com")
+        answer()
+        sessions.clear()
+        assertEquals(SignOutResult.SessionEnded, account.signOut())
+        assertNull(account.current())
+        assertEquals(1, storage.journal.all().size)
+        assertEquals("ann@example.com", account.previousEmail())
+        assertEquals(1, account.unsent())
+    }
+
+    @Test fun signingInAgainAsTheSamePersonAfterTheSessionEndedSendsWhatWaited() {
+        account.signInDev("ann@example.com")
+        sessions.clear()
+        answer(); answer(); answer()
+        assertEquals(SyncResult.SignedOutElsewhere, account.sync())
+        assertIs<SyncResult.Synced>(account.signInDev("ann@example.com"))
+        assertEquals(0, account.unsent())
+        assertEquals(3, servers.getValue("user-ann@example.com").open(1, now).pull(0, 10).events.size)
+    }
+
+    @Test fun anotherPersonAfterACleanEndStartsFromAnEmptyComputer() {
+        account.signInDev("ann@example.com")
+        answer()
+        account.sync()
+        sessions.clear()
+        account.sync()
+        assertIs<SyncResult.Synced>(account.signInDev("bob@example.com"))
+        assertEquals(0, storage.journal.all().size, "Ann's answers were all saved: nothing of hers stays")
+        assertEquals("bob@example.com", account.current()!!.email)
+    }
+
+    @Test fun anotherPersonIsAskedWhenThePreviousOnesAnswersWereNeverSent() {
+        account.signInDev("ann@example.com")
+        sessions.clear()
+        answer(); answer()
+        account.sync()
+        val asked = assertIs<SyncResult.OtherAccount>(account.signInDev("bob@example.com"))
+        assertEquals(SyncResult.OtherAccount("ann@example.com", 2), asked)
+        assertEquals(2, storage.journal.all().size, "nothing was touched")
+        assertNull(account.current())
+        assertEquals(0, servers.getValue("user-bob@example.com").open(1, now).pull(0, 10).events.size, "and nothing went to Bob")
+        account.signInAgainAsPrevious()
+        assertEquals(2, account.unsent())
+        assertIs<SyncResult.Synced>(account.signInDev("ann@example.com"))
+        assertEquals(0, account.unsent())
+    }
+
+    @Test fun chosingTheNewAccountDeletesThePreviousOnesUnsentAnswers() {
+        account.signInDev("ann@example.com")
+        sessions.clear()
+        answer()
+        account.sync()
+        assertIs<SyncResult.OtherAccount>(account.signInDev("bob@example.com"))
+        assertIs<SyncResult.Synced>(account.discardAndContinue())
+        assertEquals(0, storage.journal.all().size)
+        assertEquals("bob@example.com", account.current()!!.email)
+    }
+
+    @Test fun startingOverFromTheSignInScreenClearsTheComputer() {
+        account.signInDev("ann@example.com")
+        sessions.clear()
+        answer()
+        account.sync()
+        account.discardLocalData()
+        assertEquals(0, account.unsent())
+        assertNull(account.previousEmail())
+    }
+
+    @Test fun signingOutEverywhereEndsAllSessionsAfterSaving() {
+        account.signInDev("ann@example.com")
+        answer()
+        assertEquals(SignOutResult.Done, account.signOutEverywhere())
         assertNull(account.current())
         assertTrue(sessions.isEmpty())
-    }
-
-    @Test fun anotherPersonSigningInForgetsTheLinkToThePreviousAccount() {
-        account.signInDev("ann@example.com")
-        storage.syncState.saveCursor(7)
-        account.signOut()
-        account.signInDev("ann@example.com")
-        assertEquals(7L, storage.syncState.cursor(), "the same person: the place in the journal is kept")
-        account.signOut()
-        account.signInDev("bob@example.com")
-        assertEquals(0L, storage.syncState.cursor(), "the other person starts from the start")
+        assertEquals(0, storage.journal.all().size)
     }
 
     @Test fun clockAndProtocolProblemsAreToldAsTheyAre() {

@@ -5,6 +5,7 @@ import com.polylingy.client.AccountException
 import com.polylingy.client.AccountSession
 import com.polylingy.client.DeviceSession
 import com.polylingy.client.GoogleSignIn
+import com.polylingy.client.SignOutResult
 import com.polylingy.client.SyncResult
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CoroutineDispatcher
@@ -37,7 +38,25 @@ data class AccountState(
     val notice: SyncResult.Synced? = null,
     /** True while the person is in the browser, finishing Google's sign-in. */
     val waitingForGoogle: Boolean = false,
+    /** Answers written here that the server does not have yet. */
+    val unsent: Int = 0,
+    /** The account whose data is on this computer while nobody is signed in (the session ended elsewhere), for the sign-in screen. */
+    val previousEmail: String? = null,
+    /** Where signing out is, or null when it is not under way. */
+    val signOut: SignOutStage? = null,
+    /** Somebody else signed in while the previous person's unsent answers are here: the sign-in screen asks what to do. */
+    val otherAccount: SyncResult.OtherAccount? = null,
 )
+
+/** The steps of signing out (docs/i4-design-decisions.md, round 6): the question, the saving, and the answer when saving is not possible. */
+sealed interface SignOutStage {
+    /** Asking; [everywhere] ends the sessions of every device. */
+    data class Confirm(val everywhere: Boolean = false) : SignOutStage
+    data class Saving(val everywhere: Boolean = false) : SignOutStage
+
+    /** Saving didn't work; nothing was cleared. */
+    data class Blocked(val unsent: Int, val reason: SyncResult, val everywhere: Boolean = false) : SignOutStage
+}
 
 /**
  * The account for the screens: its state as a flow, and the actions run off the screen's thread. Nothing here decides what syncing
@@ -54,7 +73,7 @@ class AccountController(
     val googleAvailable: Boolean get() = google != null
     private var googleJob: Job? = null
 
-    private val flow = MutableStateFlow(AccountState(account.current(), account.lastSynced()))
+    private val flow = MutableStateFlow(AccountState(account.current(), account.lastSynced(), unsent = account.unsent(), previousEmail = account.previousEmail()))
     val state: StateFlow<AccountState> = flow.asStateFlow()
 
     /** Syncs now and then every few minutes while somebody is signed in. Called once when the app starts. */
@@ -70,12 +89,17 @@ class AccountController(
     private suspend fun <T> blocking(block: () -> T): T = withContext(io) { block() }
 
     private fun apply(result: SyncResult) = flow.update {
+        val base = it.copy(unsent = account.unsent(), previousEmail = account.previousEmail(), otherAccount = null)
         when (result) {
-            is SyncResult.Synced -> it.copy(session = account.current(), lastSynced = result.at, problem = null, busy = false, notice = if (result.changedSomething) result else it.notice)
-            SyncResult.SignedOutElsewhere -> it.copy(session = null, problem = result, busy = false)
-            else -> it.copy(session = account.current(), problem = result, busy = false)
+            is SyncResult.Synced -> base.copy(session = account.current(), lastSynced = result.at, problem = null, busy = false, notice = if (result.changedSomething) result else it.notice)
+            SyncResult.SignedOutElsewhere -> base.copy(session = null, problem = result, busy = false, signOut = null)
+            is SyncResult.OtherAccount -> base.copy(session = null, busy = false, otherAccount = result)
+            else -> base.copy(session = account.current(), problem = result, busy = false)
         }
     }
+
+    /** Counts what waits to be saved (the account menu does it when it opens). */
+    fun refresh() = flow.update { it.copy(unsent = account.unsent()) }
 
     /** Signs in with the development address (Google comes later); [onDone] is told when it is over. */
     fun signInDev(email: String, onDone: () -> Unit = {}) {
@@ -133,10 +157,49 @@ class AccountController(
         apply(blocking { account.sync() })
     }
 
-    fun signOut() {
+    /** The person asked to sign out: the question comes first. */
+    fun askSignOut(everywhere: Boolean = false) = flow.update { it.copy(signOut = SignOutStage.Confirm(everywhere), unsent = account.unsent()) }
+
+    fun cancelSignOut() = flow.update { it.copy(signOut = null) }
+
+    /** Saves everything to the account, then signs out and clears this computer; when saving fails, tells so and clears nothing. */
+    fun confirmSignOut() { runSignOut((flow.value.signOut as? SignOutStage.Confirm)?.everywhere ?: return) }
+
+    /** "Try again" after saving failed. */
+    fun confirmSignOutAgain() { runSignOut((flow.value.signOut as? SignOutStage.Blocked)?.everywhere ?: return) }
+
+    private fun runSignOut(everywhere: Boolean) {
+        flow.update { it.copy(signOut = SignOutStage.Saving(everywhere)) }
         scope.launch {
-            blocking { account.signOut() }
-            flow.update { it.copy(session = null, problem = null, busy = false) }
+            val result = blocking { if (everywhere) account.signOutEverywhere() else account.signOut() }
+            flow.update {
+                val base = it.copy(unsent = account.unsent(), previousEmail = account.previousEmail())
+                when (result) {
+                    SignOutResult.Done -> base.copy(session = null, problem = null, busy = false, signOut = null, lastSynced = null, notice = null)
+                    SignOutResult.SessionEnded -> base.copy(session = null, problem = SyncResult.SignedOutElsewhere, busy = false, signOut = null)
+                    is SignOutResult.Blocked -> base.copy(signOut = SignOutStage.Blocked(result.unsent, result.reason, everywhere), problem = result.reason.takeUnless { r -> r is SyncResult.Synced })
+                }
+            }
+        }
+    }
+
+    /** Signing in on a computer that holds another person's unsent answers: delete them and continue with the new account. */
+    fun discardAndContinue() {
+        flow.update { it.copy(busy = true, otherAccount = null) }
+        scope.launch { apply(blocking { account.discardAndContinue() }) }
+    }
+
+    /** Signing in on a computer that holds another person's unsent answers: go back, to sign in as that person. */
+    fun signInAsPrevious() {
+        scope.launch { blocking { account.signInAgainAsPrevious() } }
+        flow.update { it.copy(otherAccount = null) }
+    }
+
+    /** The sign-in screen's "start over": delete what this computer holds of an account whose session ended. */
+    fun discardLocalData() {
+        scope.launch {
+            blocking { account.discardLocalData() }
+            flow.update { it.copy(unsent = account.unsent(), previousEmail = account.previousEmail(), problem = null) }
         }
     }
 
@@ -144,10 +207,6 @@ class AccountController(
     suspend fun devices(): Result<List<DeviceSession>> = blocking { runCatching { account.devices() } }
 
     suspend fun revokeDevice(id: String): Result<Unit> = blocking { runCatching { account.revokeDevice(id) } }
-
-    suspend fun signOutEverywhere(): Result<Unit> = blocking { runCatching { account.signOutEverywhere() } }.also { result ->
-        if (result.isSuccess) flow.update { it.copy(session = null, problem = null, busy = false) }
-    }
 
     fun dismissNotice() = flow.update { it.copy(notice = null) }
 

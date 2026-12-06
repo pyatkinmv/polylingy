@@ -27,7 +27,7 @@ class AccountUiTest {
     private class FakeApi : AccountApi {
         val devices = mutableListOf(DeviceSession("me", "This computer", Instant.parse("2026-01-15T08:00:00Z"), true), DeviceSession("phone", "Pixel 8", Instant.parse("2026-01-15T06:00:00Z"), false))
         var signOutEverywhereCalled = false
-        override fun signInDev(email: String, deviceId: Uuid, deviceName: String) = AccountSession("user-1", "token", email.lowercase())
+        override fun signInDev(email: String, deviceId: Uuid, deviceName: String) = AccountSession("user-${email.lowercase()}", "token-${email.lowercase()}", email.lowercase())
         var googleTokens = mutableListOf<String>()
         override fun signInWithGoogle(idToken: String, deviceId: Uuid, deviceName: String): AccountSession {
             googleTokens += idToken
@@ -40,8 +40,8 @@ class AccountUiTest {
 
     private val fromSources = "from sources"
 
+    /** Signs in on the sign-in screen with a test address (the run from the sources offers it). */
     private fun AppHarness.signIn(email: String = "alexey@gmail.com") {
-        test.onNodeWithContentDescription("Account: not signed in").performClick()
         test.onNode(hasSetTextAction()).performTextInput(email)
         test.onNodeWithText("Sign in").performClick()
         test.waitUntil(timeoutMillis = 5_000) { test.hasDescribed("Account: $email") }
@@ -63,6 +63,9 @@ class AccountUiTest {
         val api = FakeApi()
         val server = InMemorySyncServer(com.polylingy.app.MovableClock().let { c -> com.polylingy.core.ports.Clock { c.now() } })
         appTest(seed = { it.seedSample() }, buildNote = fromSources, accountApi = api, serverFor = { server }) {
+            text("Welcome to Polylingy").assertIsDisplayed()
+            text("Sign in to start. Your courses and progress are kept in your account.").assertIsDisplayed()
+            screenshot("gate-welcome")
             signIn()
             assertEquals("alexey@gmail.com", container.account.current()!!.email)
             test.onNodeWithContentDescription("Account: alexey@gmail.com").performClick()
@@ -73,20 +76,98 @@ class AccountUiTest {
             text("Pixel 8").assertIsDisplayed()
             text("This device").assertIsDisplayed()
             screenshot("account-devices")
-            click("Sign out")
-            test.waitUntil(timeoutMillis = 5_000) { api.devices.size == 1 }
             click("Close")
         }
     }
 
-    @Test fun signingOutLeavesTheCoursesAndShowsTheGuestAvatarAgain() {
+    private fun answer(h: AppHarness) = h.container.storage.journal.append(
+        com.polylingy.core.journal.EventEnvelope(
+            Uuid.random(), h.container.storage.deviceId, com.polylingy.core.journal.ZonedInstant(h.clock.now().instant, kotlinx.datetime.TimeZone.UTC),
+            event = com.polylingy.core.journal.AnswerSubmitted(Uuid.random(), Uuid.random(), Uuid.random(), 1, com.polylingy.content.Response.Blanks(listOf("x")), listOf(com.polylingy.content.ItemResult.CORRECT)),
+        ),
+    )
+
+    @Test fun signingOutAsksSavesTheAnswersThenClearsTheComputerAndShowsTheSignInScreen() {
         val api = FakeApi()
         appTest(seed = { it.seedSample() }, buildNote = fromSources, accountApi = api, serverFor = { InMemorySyncServer(com.polylingy.core.ports.Clock { com.polylingy.app.MovableClock().let { c -> c.now() } }) }) {
             signIn()
             test.onNodeWithContentDescription("Account: alexey@gmail.com").performClick()
             click("Sign out")
-            test.waitUntil(timeoutMillis = 5_000) { test.hasDescribed("Account: not signed in") }
-            text("English Grammar Sampler").assertIsDisplayed()
+            text("Sign out of alexey@gmail.com?").assertIsDisplayed()
+            text("Everything is saved to your account.").assertIsDisplayed()
+            screenshot("signout-confirm")
+            click("Sign out")
+            test.waitUntil(timeoutMillis = 5_000) { test.onAllNodesWithText("Welcome to Polylingy").fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(0, container.storage.courses.all().size)
+            assertEquals(emptyList(), container.storage.journal.all())
+            assertEquals(1, api.devices.size, "this device's session was ended")
+        }
+    }
+
+    @Test fun signingOutWithoutAConnectionIsRefusedAndNothingIsCleared() {
+        val api = FakeApi()
+        var online = true
+        val server = InMemorySyncServer(com.polylingy.core.ports.Clock { com.polylingy.app.MovableClock().let { c -> c.now() } })
+        appTest(seed = { it.seedSample() }, buildNote = fromSources, accountApi = api, serverFor = { if (online) server else throw com.polylingy.client.AccountException(true, "offline") }) {
+            signIn()
+            answer(this); answer(this)
+            online = false
+            test.onNodeWithContentDescription("Account: alexey@gmail.com").performClick()
+            click("Sign out")
+            text("2 answers will be saved to your account first.").assertIsDisplayed()
+            screenshot("signout-unsent")
+            click("Sign out")
+            test.waitUntil(timeoutMillis = 5_000) { test.onAllNodesWithText("Can't sign out yet").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("signout-blocked")
+            click("Close")
+            assertEquals("alexey@gmail.com", container.account.current()!!.email)
+            assertEquals(2, container.storage.journal.all().size)
+            // The menu itself says the same and keeps the row off.
+            test.onNodeWithContentDescription("Account: alexey@gmail.com").performClick()
+            text("2 answers are not in your account yet. Sign out is off until they are sent; it turns on by itself when the connection is back.").assertIsDisplayed()
+            screenshot("signout-off-in-menu")
+            online = true
+        }
+    }
+
+    @Test fun whenTheSessionEndsOnAnotherDeviceTheSignInScreenKeepsTheAnswersAndSavesThemOnSigningInAgain() {
+        val api = FakeApi()
+        val server = InMemorySyncServer(com.polylingy.core.ports.Clock { com.polylingy.app.MovableClock().let { c -> c.now() } })
+        var alive = true
+        appTest(seed = { it.seedSample() }, buildNote = fromSources, accountApi = api, serverFor = { if (alive) server else throw com.polylingy.client.SyncHttpException(401, "HTTP 401") }) {
+            signIn()
+            for (i in 1..18) answer(this)
+            alive = false
+            container.accountController.syncNow()
+            test.waitUntil(timeoutMillis = 5_000) { test.onAllNodesWithText("Sign in again").fetchSemanticsNodes().isNotEmpty() }
+            text("You were signed out on another device. 18 answers on this computer are not saved to your account yet. Sign in as alexey@gmail.com and they will be saved.").assertIsDisplayed()
+            screenshot("gate-session-ended")
+            assertEquals(18, container.storage.journal.all().size)
+            alive = true
+            signIn()
+            test.waitUntil(timeoutMillis = 5_000) { test.hasDescribed("Account: alexey@gmail.com") }
+            assertEquals(0, container.storage.unsentCount())
+        }
+    }
+
+    @Test fun anotherPersonSigningInOnAComputerWithUnsentAnswersIsAskedWhatToDo() {
+        val api = FakeApi()
+        val server = InMemorySyncServer(com.polylingy.core.ports.Clock { com.polylingy.app.MovableClock().let { c -> c.now() } })
+        var alive = true
+        appTest(seed = { it.seedSample() }, buildNote = fromSources, accountApi = api, serverFor = { if (alive) server else throw com.polylingy.client.SyncHttpException(401, "HTTP 401") }) {
+            signIn("alexey@gmail.com")
+            answer(this)
+            alive = false
+            container.accountController.syncNow()
+            test.waitUntil(timeoutMillis = 5_000) { test.onAllNodesWithText("Sign in again").fetchSemanticsNodes().isNotEmpty() }
+            alive = true
+            test.onNode(hasSetTextAction()).performTextInput("maria@gmail.com")
+            test.onNodeWithText("Sign in").performClick()
+            test.waitUntil(timeoutMillis = 5_000) { test.onAllNodesWithText("These answers belong to alexey@gmail.com").fetchSemanticsNodes().isNotEmpty() }
+            screenshot("gate-other-account")
+            click("Discard them")
+            test.waitUntil(timeoutMillis = 5_000) { test.hasDescribed("Account: maria@gmail.com") }
+            assertEquals(0, container.storage.unsentCount())
         }
     }
 
@@ -124,7 +205,6 @@ class AccountUiTest {
         val clock = com.polylingy.app.MovableClock().let { c -> com.polylingy.core.ports.Clock { c.now() } }
         server.open(1, clock.now().instant).putMyCourse(com.polylingy.core.sync.MyCourseEntry(id, true, clock.now().instant))
         appTest(buildNote = fromSources, accountApi = api, serverFor = { server }) {
-            text("No courses yet").assertIsDisplayed()
             signIn()
             test.waitUntil(timeoutMillis = 5_000) { test.onAllNodesWithText("“Spanish Basics” was added from your library.").fetchSemanticsNodes().isNotEmpty() }
             text("Spanish Basics").assertIsDisplayed()
@@ -139,18 +219,16 @@ class AccountUiTest {
         val api = FakeApi()
         val server = InMemorySyncServer(com.polylingy.core.ports.Clock { com.polylingy.app.MovableClock().let { c -> c.now() } })
         appTest(accountApi = api, serverFor = { server }, googleSignIn = com.polylingy.client.GoogleSignIn { "google-id-token" }) {
-            test.onNodeWithContentDescription("Account: not signed in").performClick()
             click("Continue with Google")
             test.waitUntil(timeoutMillis = 5_000) { test.hasDescribed("Account: ana@gmail.com") }
             assertEquals(listOf("google-id-token"), api.googleTokens)
         }
     }
 
-    @Test fun whileTheBrowserIsOpenTheMenuWaitsAndCancelBringsTheButtonBack() {
+    @Test fun whileTheBrowserIsOpenTheScreenWaitsAndCancelBringsTheButtonBack() {
         val api = FakeApi()
         val started = java.util.concurrent.CountDownLatch(1)
         appTest(accountApi = api, googleSignIn = com.polylingy.client.GoogleSignIn { started.countDown(); Thread.sleep(60_000); "never" }) {
-            test.onNodeWithContentDescription("Account: not signed in").performClick()
             click("Continue with Google")
             text("Finish signing in in your browser…").assertIsDisplayed()
             screenshot("account-google-waiting")
@@ -161,9 +239,8 @@ class AccountUiTest {
         }
     }
 
-    @Test fun whenGoogleRefusesTheReasonIsShownInTheMenu() {
-        appTest(googleSignIn = com.polylingy.client.GoogleSignIn { throw com.polylingy.client.AccountException(false, "Sign-in was cancelled.") }) {
-            test.onNodeWithContentDescription("Account: not signed in").performClick()
+    @Test fun whenGoogleRefusesTheReasonIsShownOnTheScreen() {
+        appTest(accountApi = FakeApi(), googleSignIn = com.polylingy.client.GoogleSignIn { throw com.polylingy.client.AccountException(false, "Sign-in was cancelled.") }) {
             click("Continue with Google")
             test.waitUntil(timeoutMillis = 5_000) { test.onAllNodesWithText("Sign-in was cancelled.").fetchSemanticsNodes().isNotEmpty() }
             screenshot("account-google-refused")

@@ -3,6 +3,8 @@ package com.polylingy.app
 import com.polylingy.app.account.LocalAccount
 import com.polylingy.app.account.LocalDevSignIn
 import com.polylingy.app.account.SyncNotice
+import com.polylingy.app.account.SignInGate
+import com.polylingy.app.account.SignOutDialogs
 import com.polylingy.app.account.LocalNow
 import com.polylingy.app.ui.LocalCourseSheet
 import androidx.compose.runtime.CompositionLocalProvider
@@ -183,103 +185,109 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
       CompositionLocalProvider(LocalBuildNote provides buildNote, LocalDevSignIn provides devSignIn, LocalAccount provides container.accountController, LocalNow provides { container.clock.now().instant }) {
         val error by ErrorReport.latest.collectAsState()
         error?.let { ErrorDialog(it.message, it.count, onOpenLogs, onDismiss = ErrorReport::dismiss) }
-        val nav = rememberNavController()
-        val go = remember(nav) { Navigator(nav) }
-        // The docked player of a long recording sits under every screen: the sound goes on when the page is left, and so does its player.
-        Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f)) {
-        NavHost(nav, startDestination = CourseListRoute) {
-            composable<CourseListRoute> {
-                CourseListScreen(
-                    viewModel = viewModel {
-                        CourseListViewModel(container.catalog, container.storage.courses, container.study, container.storage::brokenCourses, container.statistics::streak)
-                    },
-                    today = container.clock.now().localDate,
-                    onOpen = go::course,
-                    onSettings = go::settings,
-                    onAdmin = { go.admin(it) },
-                    onStatistics = go::statistics,
-                    onLibrary = go::library,
-                )
-            }
-            composable<LibraryRoute> {
-                LibraryScreen(viewModel { LibraryViewModel(container.catalog) }, streak = container.statistics.streak(), onCourses = go::courses, onStatistics = go::statistics)
-            }
-            composable<StatisticsRoute> {
-                StatisticsScreen(viewModel { StatisticsViewModel(container.statistics, container.storage.courses) }, go)
-            }
-            composable<CourseRoute> { entry ->
-                val route = entry.toRoute<CourseRoute>()
-                val id = Uuid.parse(route.courseId)
-                CourseScreen(viewModel { CourseViewModel(container.study, id) }, container.clock, go)
-            }
-            composable<UnitRoute> { entry ->
-                val route = entry.toRoute<UnitRoute>()
-                val id = Uuid.parse(route.courseId)
-                val unitId = Uuid.parse(route.unitId)
-                UnitScreen(viewModel { CourseViewModel(container.study, id, scope = unitId) }, unitId, container.clock, go)
-            }
-            composable<TopicRoute> { entry ->
-                val route = entry.toRoute<TopicRoute>()
-                val id = Uuid.parse(route.courseId)
-                TopicScreen(viewModel { CourseViewModel(container.study, id) }, Uuid.parse(route.topicId), container.clock, go)
-            }
-            composable<TheoryRoute> { entry ->
-                val route = entry.toRoute<TheoryRoute>()
-                val course = container.storage.courses.get(Uuid.parse(route.courseId))
-                if (course != null) CourseLooked(container, course.id) { TheoryScreen(
-                    course = course,
-                    unitId = Uuid.parse(route.unitId),
-                    section = route.section?.let(Uuid::parse),
-                    images = container.images(course.id),
-                    onStart = if (route.study) ({ go.studyInsteadOfTheory(course.id, route.studyUnit?.let(Uuid::parse), route.topicId?.let(Uuid::parse)) }) else null,
-                    onBack = if (route.back) go::back else null,
-                    go = go,
-                ) }
-            }
-            composable<AdminRoute> { entry ->
-                val route = entry.toRoute<AdminRoute>()
-                val course = container.storage.courses.get(Uuid.parse(route.courseId))
-                if (course != null) CourseLooked(container, course.id) {
-                    AdminScreen(course, route.unitId?.let(Uuid::parse), route.topicId?.let(Uuid::parse), container.study, container.images(course.id), go)
-                }
-            }
-            composable<SettingsRoute> { entry ->
-                val courseId = Uuid.parse(entry.toRoute<SettingsRoute>().courseId)
-                SettingsScreen(viewModel { SettingsViewModel(container.study, container.clock, courseId) }, container.clock.now().localDate, go)
-            }
-            composable<PracticeRoute> { entry ->
-                val route = entry.toRoute<PracticeRoute>()
-                val courseId = Uuid.parse(route.courseId)
-                val scope = route.topicId?.let { com.polylingy.core.study.PracticeScope.Topic(Uuid.parse(it)) }
-                    ?: route.unitId?.let { com.polylingy.core.study.PracticeScope.Unit(Uuid.parse(it)) }
-                    ?: com.polylingy.core.study.PracticeScope.Course
-                CourseLooked(container, courseId) {
-                    PracticeScreen(
-                        viewModel = viewModel { PracticeViewModel(container.study, courseId, scope) },
-                        images = container.images(courseId),
-                        today = container.clock.now().localDate,
-                        go = go,
-                    )
-                }
-            }
-            composable<StudyRoute> { entry ->
-                val route = entry.toRoute<StudyRoute>()
-                val courseId = Uuid.parse(route.courseId)
-                val unitId = route.unitId?.let(Uuid::parse)
-                CourseLooked(container, courseId) {
-                    StudyScreen(
-                        viewModel = viewModel { StudyViewModel(container.study, courseId, unitId, route.topicId?.let(Uuid::parse)) },
-                        images = container.images(courseId),
-                        today = container.clock.now().localDate,
-                        go = go,
-                    )
-                }
-            }
-        }
-        SyncNotice(container.accountController, Modifier.align(Alignment.BottomCenter))
-        }
-        PlayerDock(container.nowPlaying, container.dockTitle)
+        val account = container.accountController
+        val accountState by account.state.collectAsState()
+        // Without an account there is no app, only the sign-in screen; leaving it disposes the screens, so they start fresh after signing in.
+        if (container.signInRequired && accountState.session == null) SignInGate(account) else {
+          val nav = rememberNavController()
+          val go = remember(nav) { Navigator(nav) }
+          // The docked player of a long recording sits under every screen: the sound goes on when the page is left, and so does its player.
+          Column(Modifier.fillMaxSize()) {
+          Box(Modifier.weight(1f)) {
+          NavHost(nav, startDestination = CourseListRoute) {
+              composable<CourseListRoute> {
+                  CourseListScreen(
+                      viewModel = viewModel {
+                          CourseListViewModel(container.catalog, container.storage.courses, container.study, container.storage::brokenCourses, container.statistics::streak)
+                      },
+                      today = container.clock.now().localDate,
+                      onOpen = go::course,
+                      onSettings = go::settings,
+                      onAdmin = { go.admin(it) },
+                      onStatistics = go::statistics,
+                      onLibrary = go::library,
+                  )
+              }
+              composable<LibraryRoute> {
+                  LibraryScreen(viewModel { LibraryViewModel(container.catalog) }, streak = container.statistics.streak(), onCourses = go::courses, onStatistics = go::statistics)
+              }
+              composable<StatisticsRoute> {
+                  StatisticsScreen(viewModel { StatisticsViewModel(container.statistics, container.storage.courses) }, go)
+              }
+              composable<CourseRoute> { entry ->
+                  val route = entry.toRoute<CourseRoute>()
+                  val id = Uuid.parse(route.courseId)
+                  CourseScreen(viewModel { CourseViewModel(container.study, id) }, container.clock, go)
+              }
+              composable<UnitRoute> { entry ->
+                  val route = entry.toRoute<UnitRoute>()
+                  val id = Uuid.parse(route.courseId)
+                  val unitId = Uuid.parse(route.unitId)
+                  UnitScreen(viewModel { CourseViewModel(container.study, id, scope = unitId) }, unitId, container.clock, go)
+              }
+              composable<TopicRoute> { entry ->
+                  val route = entry.toRoute<TopicRoute>()
+                  val id = Uuid.parse(route.courseId)
+                  TopicScreen(viewModel { CourseViewModel(container.study, id) }, Uuid.parse(route.topicId), container.clock, go)
+              }
+              composable<TheoryRoute> { entry ->
+                  val route = entry.toRoute<TheoryRoute>()
+                  val course = container.storage.courses.get(Uuid.parse(route.courseId))
+                  if (course != null) CourseLooked(container, course.id) { TheoryScreen(
+                      course = course,
+                      unitId = Uuid.parse(route.unitId),
+                      section = route.section?.let(Uuid::parse),
+                      images = container.images(course.id),
+                      onStart = if (route.study) ({ go.studyInsteadOfTheory(course.id, route.studyUnit?.let(Uuid::parse), route.topicId?.let(Uuid::parse)) }) else null,
+                      onBack = if (route.back) go::back else null,
+                      go = go,
+                  ) }
+              }
+              composable<AdminRoute> { entry ->
+                  val route = entry.toRoute<AdminRoute>()
+                  val course = container.storage.courses.get(Uuid.parse(route.courseId))
+                  if (course != null) CourseLooked(container, course.id) {
+                      AdminScreen(course, route.unitId?.let(Uuid::parse), route.topicId?.let(Uuid::parse), container.study, container.images(course.id), go)
+                  }
+              }
+              composable<SettingsRoute> { entry ->
+                  val courseId = Uuid.parse(entry.toRoute<SettingsRoute>().courseId)
+                  SettingsScreen(viewModel { SettingsViewModel(container.study, container.clock, courseId) }, container.clock.now().localDate, go)
+              }
+              composable<PracticeRoute> { entry ->
+                  val route = entry.toRoute<PracticeRoute>()
+                  val courseId = Uuid.parse(route.courseId)
+                  val scope = route.topicId?.let { com.polylingy.core.study.PracticeScope.Topic(Uuid.parse(it)) }
+                      ?: route.unitId?.let { com.polylingy.core.study.PracticeScope.Unit(Uuid.parse(it)) }
+                      ?: com.polylingy.core.study.PracticeScope.Course
+                  CourseLooked(container, courseId) {
+                      PracticeScreen(
+                          viewModel = viewModel { PracticeViewModel(container.study, courseId, scope) },
+                          images = container.images(courseId),
+                          today = container.clock.now().localDate,
+                          go = go,
+                      )
+                  }
+              }
+              composable<StudyRoute> { entry ->
+                  val route = entry.toRoute<StudyRoute>()
+                  val courseId = Uuid.parse(route.courseId)
+                  val unitId = route.unitId?.let(Uuid::parse)
+                  CourseLooked(container, courseId) {
+                      StudyScreen(
+                          viewModel = viewModel { StudyViewModel(container.study, courseId, unitId, route.topicId?.let(Uuid::parse)) },
+                          images = container.images(courseId),
+                          today = container.clock.now().localDate,
+                          go = go,
+                      )
+                  }
+              }
+          }
+          SyncNotice(container.accountController, Modifier.align(Alignment.BottomCenter))
+          }
+          PlayerDock(container.nowPlaying, container.dockTitle)
+          }
+          SignOutDialogs(account)
         }
       }
     }

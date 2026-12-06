@@ -69,6 +69,7 @@ fun AccountButton(controller: AccountController) {
     val state by controller.state.collectAsState()
     var open by remember { mutableStateOf(false) }
     var devices by remember { mutableStateOf(false) }
+    LaunchedEffect(open) { if (open) controller.refresh() }
     Box {
         val session = state.session
         Box(
@@ -93,7 +94,7 @@ fun AccountButton(controller: AccountController) {
         DropdownMenu(expanded = open, onDismissRequest = { open = false; controller.dismissSignInError() }, containerColor = Look.Card, shape = RoundedCornerShape(12.dp)) {
             Column(Modifier.width(320.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (session == null) GuestPanel(controller, state, onSignedIn = { open = false })
-                else SignedInPanel(controller, state, onDevices = { open = false; devices = true }, onSignOut = { open = false; controller.signOut() })
+                else SignedInPanel(controller, state, onDevices = { open = false; devices = true }, onSignOut = { open = false; controller.askSignOut() })
             }
         }
     }
@@ -155,8 +156,20 @@ private fun SignedInPanel(controller: AccountController, state: AccountState, on
         Text("›", color = Look.Faint)
     }
     HorizontalDivider(color = Look.Line)
-    Text("Sign out", Modifier.fillMaxWidth().clickable(onClick = onSignOut).padding(vertical = 6.dp), color = Look.Wrong)
+    // Signing out saves the answers first; while that cannot work the row is off, and says why (round 6, MB3).
+    val blocked = state.unsent > 0 && state.problem != null
+    if (blocked) {
+        Text("Sign out", Modifier.fillMaxWidth().padding(vertical = 6.dp), color = Look.Faint)
+        Text(
+            "${answers(state.unsent)} not in your account yet. Sign out is off until they are sent; it turns on by itself when the connection is back.",
+            color = Look.Muted, fontSize = 13.sp,
+        )
+    } else Text("Sign out", Modifier.fillMaxWidth().clickable(onClick = onSignOut).padding(vertical = 6.dp), color = Look.Wrong)
 }
+
+internal fun answerCount(n: Int) = if (n == 1) "1 answer" else "$n answers"
+
+internal fun answers(n: Int) = answerCount(n) + if (n == 1) " is" else " are"
 
 internal fun statusTitle(state: AccountState, now: Instant): String = when {
     state.problem != null -> when (state.problem) {
@@ -176,6 +189,7 @@ internal fun problemText(problem: SyncResult?): String? = when (problem) {
     is SyncResult.Offline -> "Answers are saved here and will sync when the connection is back."
     SyncResult.SignedOutElsewhere -> "You were signed out on another device. Sign in again."
     is SyncResult.Failed -> problem.reason
+    is SyncResult.OtherAccount -> null
 }
 
 private fun ago(since: kotlin.time.Duration): String = when {
@@ -211,12 +225,12 @@ private fun DevicesDialog(controller: AccountController, onClose: () -> Unit) {
                     if (d.current) Text("This device", color = Look.Green, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     else TextButton(onClick = { scope.launch { controller.revokeDevice(d.id); load() } }) { Text("Sign out", color = Look.Wrong) }
                 }
-                if (confirmAll) Text("Every device, this one too, will be signed out. Your data stays here.", color = Look.Wrong, fontSize = 13.sp)
+                if (confirmAll) Text("Every device, this one too, will be signed out. Your answers here are saved first, then this computer is cleared.", color = Look.Wrong, fontSize = 13.sp)
             }
         },
         confirmButton = {
             if (!confirmAll) OutlinedButton(onClick = { confirmAll = true }) { Text("Sign out everywhere", color = Look.Wrong) }
-            else Button(onClick = { scope.launch { controller.signOutEverywhere().onSuccess { onClose() }.onFailure { error = it.message } } }) { Text("Yes, sign out everywhere") }
+            else Button(onClick = { onClose(); controller.askSignOut(everywhere = true) }) { Text("Yes, sign out everywhere") }
         },
         dismissButton = { TextButton(onClick = onClose) { Text("Close") } },
     )
