@@ -2,14 +2,15 @@ package com.polylingy.server.catalog
 
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /** A course file: its `course.json` and the files next to it (`images/…`, `audio/…`). */
 class CourseArchive(val json: String, val files: Map<String, ByteArray>) {
-    fun zip(courseJson: String = json): ByteArray {
-        val out = ByteArrayOutputStream()
+    /** Writes the course as a zip to [out] (a file, not memory: a course may be tens of megabytes), with [courseJson] as its `course.json`. */
+    fun writeZip(out: OutputStream, courseJson: String = json) {
         ZipOutputStream(out).use { zip ->
             fun add(name: String, bytes: ByteArray) {
                 zip.putNextEntry(ZipEntry(name))
@@ -19,7 +20,6 @@ class CourseArchive(val json: String, val files: Map<String, ByteArray>) {
             add(COURSE_FILE, courseJson.toByteArray())
             files.toSortedMap().forEach { (name, bytes) -> add(name, bytes) }
         }
-        return out.toByteArray()
     }
 
     companion object {

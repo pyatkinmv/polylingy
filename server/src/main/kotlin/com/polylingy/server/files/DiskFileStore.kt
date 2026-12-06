@@ -32,6 +32,18 @@ class DiskFileStore(@Value("\${polylingy.files.dir:./data/files}") dir: String) 
         }
     }
 
+    override fun put(key: String, file: Path) {
+        val target = path(key)
+        Files.createDirectories(target.parent)
+        val temp = Files.createTempFile(target.parent, "upload", ".tmp")
+        try {
+            Files.copy(file, temp, StandardCopyOption.REPLACE_EXISTING)
+            Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(temp)
+        }
+    }
+
     override fun get(key: String): ByteArray? = path(key).takeIf(Files::isRegularFile)?.let(Files::readAllBytes)
 
     override fun exists(key: String) = Files.isRegularFile(path(key))

@@ -7,6 +7,9 @@ package com.polylingy.server.files.api
 interface FileStore {
     fun put(key: String, bytes: ByteArray)
 
+    /** The same from a file, so that a big archive never has to be held in memory whole. */
+    fun put(key: String, file: java.nio.file.Path)
+
     /** The file, or null when there is none under [key]. */
     fun get(key: String): ByteArray?
 

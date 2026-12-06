@@ -134,7 +134,14 @@ class CatalogService(
         db.sql("INSERT INTO course_versions(course_id, version, hash, min_app_version, body, file_key) VALUES (:id, :v, :h, :m, :b, :k)")
             .param("id", id).param("v", version).param("h", contentHash).param("m", appVersion.toString()).param("b", stamped).param("k", key).update()
         db.sql("UPDATE courses SET name = :n WHERE id = :id").param("n", course.name).param("id", id).update()
-        files.put(key, archive.zip(stamped))
+        // The archive is written to a file and sent from it: held in memory it took more than the heap of the server has (a course of 40 MB).
+        val temp = java.nio.file.Files.createTempFile(TEMP_PREFIX, TEMP_SUFFIX)
+        try {
+            java.nio.file.Files.newOutputStream(temp).buffered().use { archive.writeZip(it, stamped) }
+            files.put(key, temp)
+        } finally {
+            java.nio.file.Files.deleteIfExists(temp)
+        }
         return PublishResult.Published(id, version)
     }
 
@@ -221,6 +228,9 @@ class CatalogService(
     companion object {
         /** The one place that says which courses everyone may see (docs/server-and-sync.md, section 12). */
         private const val VISIBLE = "c.deleted_at IS NULL AND c.visibility = 'public'"
+        /** The temporary archive of a publication; [TempArchiveSweeper] removes what a killed process left. */
+        const val TEMP_PREFIX = "polylingy-course-"
+        const val TEMP_SUFFIX = ".zip"
         const val KIND_IDS_REMOVED = "ids-removed"
         const val KIND_DELETE = "delete"
         private const val CODE_LIFETIME_SECONDS = 3600L
