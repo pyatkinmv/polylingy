@@ -145,10 +145,14 @@ class HttpSyncServer(private val baseUrl: String, private val token: String) : S
         }
 
         override fun courseFiles(id: Uuid): Map<String, ByteArray> {
-            val (status, bytes) = send("GET", "/catalog/courses/$id/download", null, authorized = false) { it.bodyAsBytes() }
+            val (status, file) = send("GET", "/catalog/courses/$id/download", null, authorized = false) { if (it.status.value < 400) CourseFilesOnDisk.download(it) else null }
             if (status == 404) return emptyMap()
             if (status >= 400) throw SyncHttpException(status, "HTTP $status while downloading course $id")
-            return CourseArchive.read("$id.zip", bytes).files
+            return try {
+                CourseFilesOnDisk.open(file!!)
+            } catch (e: java.io.IOException) {
+                throw SyncHttpException(status, "The course $id from the server is not a readable zip: ${e.message}")
+            }
         }
     }
 }

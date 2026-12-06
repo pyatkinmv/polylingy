@@ -130,7 +130,8 @@ interface SyncSession {
 
     /**
      * The pictures and sounds of a published course, by their `src` in the course (`images/a.png`), for installing it; empty when it
-     * has none of its own. A session that can't tell returns the default, an empty map.
+     * has none of its own. A session that can't tell returns the default, an empty map. The map may keep the bytes on disk and read a file when it
+     * is asked for; if it is [AutoCloseable] the engine closes it after installing.
      */
     fun courseFiles(id: Uuid): Map<String, ByteArray> = emptyMap()
 }

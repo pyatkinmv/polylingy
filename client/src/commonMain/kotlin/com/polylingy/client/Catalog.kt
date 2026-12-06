@@ -19,7 +19,10 @@ interface CatalogApi {
     /** The course as published, or null when the catalog has none with this id any more. */
     fun course(id: Uuid): PublishedCourse?
 
-    /** Its own pictures and sounds; [progress] is told how much of the download is done, from 0 to 1. */
+    /**
+     * Its own pictures and sounds; [progress] is told how much of the download is done, from 0 to 1. The map may keep the bytes on disk and
+     * read a file when it is asked for; if it is [AutoCloseable] the one who is done with it closes it ([Library.install] does).
+     */
     fun files(id: Uuid, progress: (Float) -> Unit = {}): Map<String, ByteArray>
 }
 
@@ -100,7 +103,11 @@ class Library(
         val published = catalog.course(id) ?: error("The course is no longer in the library")
         check(published.minAppVersion <= appVersion) { "The course needs a newer version of the app" }
         val files = catalog.files(id, progress)
-        installer.install(published, files)
+        try {
+            installer.install(published, files)
+        } finally {
+            (files as? AutoCloseable)?.close()
+        }
         myCourses.put(MyCourseEntry(id, present = true, changedAt = now()))
         progress(1f)
     }
