@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -50,7 +51,7 @@ class AiUiTest {
     private val newTopic = Uuid.random()
 
     private fun courseJson(version: Int, withNew: Boolean) = """{ "id": "$courseId", "name": "Grammar in Use", "version": $version, "units": [
-        { "id": "$unitA", "title": "Present continuous", "topics": [ { "id": "${Uuid.random()}", "title": "Questions", "exercises": [
+        { "id": "$unitA", "title": "Present continuous: things happening now and around now", "topics": [ { "id": "${Uuid.random()}", "title": "Questions", "exercises": [
           { "id": "${Uuid.random()}", "type": "choice", "items": [ { "text": "What {{are you doing}}?", "options": ["do you do", "are you doing"] } ] } ] } ] },
         { "id": "$unitB", "title": "Past simple", "topics": [ { "id": "${Uuid.random()}", "title": "Regular verbs", "exercises": [
           { "id": "${Uuid.random()}", "type": "gaps", "items": [ { "text": "I {{worked}} there." } ] } ] }
@@ -110,7 +111,7 @@ class AiUiTest {
     private fun AppHarness.waitFor(t: String) = test.waitUntil(timeoutMillis = 10_000) { test.onAllNodes(hasText(t)).fetchSemanticsNodes().isNotEmpty() }
 
     // The item lives where text is read: the theory and the exercises (not the course page).
-    private fun AppHarness.openCourse() { click("Grammar in Use"); click("Present continuous"); click("Continue →"); test.waitForIdle() }
+    private fun AppHarness.openCourse() { click("Grammar in Use"); click("Present continuous: things happening now and around now"); click("Continue →"); test.waitForIdle() }
 
     private val seed: (com.polylingy.app.AppContainer) -> Unit = { it.seedCourse(courseJson(1, false)) }
 
@@ -127,10 +128,12 @@ class AiUiTest {
             // Picking "Make a topic" in the menu of a selection opens the form with that text.
             menu.onMake!!("am / is / are + -ing for what is happening now")
             waitFor("Make the topic")
-            text("Grammar in Use ▾").assertIsDisplayed(); text("Present continuous ▾").assertIsDisplayed()
+            test.onNodeWithTag("ai-course").assertIsDisplayed(); test.onNodeWithTag("ai-unit").assertIsDisplayed()
+            // A long name is cut inside its button; the arrow after it stays.
+            test.onNodeWithTag("ai-unit").assertTextContains("▾", substring = true)
             screenshot("ai-form-with-units")
-            click("Present continuous ▾"); click("Past simple")
-            text("Past simple ▾").assertIsDisplayed()
+            test.onNodeWithTag("ai-unit").performClick(); click("Past simple")
+            test.onNodeWithTag("ai-unit").assertTextContains("Past simple")
             click("Make the topic")
             test.onNodeWithTag("ai-waiting").assertIsDisplayed()
             text("Sending your text…").assertIsDisplayed()
