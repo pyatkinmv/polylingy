@@ -11,6 +11,11 @@ import com.polylingy.core.content.ids
 import com.polylingy.core.content.media
 import com.polylingy.server.files.api.FileStore
 import com.polylingy.server.web.ApiException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.info.BuildProperties
 import org.springframework.http.HttpStatus
@@ -59,6 +64,9 @@ data class CatalogEntry(val id: UUID, val name: String, val version: Int, val ha
 data class CatalogCourse(val entry: CatalogEntry, val slug: String, val json: String)
 
 data class CatalogPage(val courses: List<CatalogEntry>, val next: UUID?)
+
+/** A topic added to a course: the new [version] and its [hash] (the client compares it with the course it then gets), and the new topic's [topicId]. */
+data class TopicAdded(val courseId: UUID, val version: Int, val hash: String, val topicId: UUID)
 
 sealed interface PublishResult {
     data class Published(val courseId: UUID, val version: Int) : PublishResult
@@ -176,6 +184,11 @@ class CatalogService(
             }
         }
 
+        return store(id, course, archive, contentHash, last)
+    }
+
+    /** Writes the next version of the course after [last] (none: the first): its row, its name and its whole archive. */
+    private fun store(id: UUID, course: Course, archive: CourseArchive, contentHash: String, last: Stored?): PublishResult.Published {
         val version = (last?.version ?: 0) + 1
         val stamped = CourseJson.write(course.copy(version = version, updatedAt = now(), minAppVersion = appVersion))
         val key = versionKey(slugOf(id), version)
@@ -208,6 +221,62 @@ class CatalogService(
         }
         db.sql("UPDATE courses SET deleted_at = now() WHERE id = :id").param("id", courseId).update()
         return PublishResult.Published(courseId, last.version)
+    }
+
+    /**
+     * Adds [topic] (a topic of a course file, ids left out) at the end of a unit of the course (or of the course, when it has no units) as its next
+     * version: the author's own course only, and only when [baseHash] is the hash of the version they hold, so a change made elsewhere is never
+     * overwritten. The new version has its own whole archive (the pictures and sounds of the old one, a new `course.json`).
+     */
+    @Transactional
+    fun addTopic(userId: UUID, courseId: UUID, unitId: UUID?, topic: JsonObject, baseHash: String): TopicAdded {
+        requirePublisher(userId)
+        val row = db.sql("SELECT owner_user_id, deleted_at FROM courses WHERE id = :id FOR UPDATE").param("id", courseId)
+            .query { rs, _ -> UUID.fromString(rs.getString("owner_user_id")) to (rs.getTimestamp("deleted_at") != null) }.optional().orElse(null)
+        if (row == null || row.second) throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No course $courseId")
+        if (row.first != userId) throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "The course $courseId belongs to someone else")
+        val last = lastVersion(courseId)!!
+        if (last.hash != baseHash) {
+            throw ApiException(HttpStatus.CONFLICT, "version-conflict", "The course has changed on the server since you got it; update it first", mapOf("version" to last.version, "hash" to last.hash))
+        }
+        val body = withTopic(last.body, unitId, topic)
+        val course = try {
+            CourseJson.read(body, now()).course
+        } catch (e: CourseFormatException) {
+            throw ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid-topic", "The topic can't be read: ${e.problems.size} problem(s)", mapOf("problems" to e.problems.map(Problem::toString).take(MAX_PROBLEMS)))
+        }
+        val added = (if (unitId != null) course.units.first { it.id.toJavaUuid() == unitId }.topics else course.topics).last().id.toJavaUuid()
+        val key = db.sql("SELECT file_key FROM course_versions WHERE course_id = :id AND version = :v").param("id", courseId).param("v", last.version)
+            .query(String::class.java).optional().orElse(null)
+        val old = key?.let(files::open) ?: throw ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "no-archive", "This version of the course has no archive to add to; publish the course again first")
+        val temp = java.nio.file.Files.createTempFile(TEMP_PREFIX, TEMP_SUFFIX)
+        try {
+            old.stream.use { java.nio.file.Files.copy(it, temp, java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
+            val archive = CourseArchive.open(temp) ?: throw ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "no-archive", "The archive of this version can't be read")
+            archive.use {
+                val stored = store(courseId, course, it, contentHash(course, it), last)
+                val hash = db.sql("SELECT hash FROM course_versions WHERE course_id = :id AND version = :v").param("id", courseId).param("v", stored.version).query(String::class.java).single()
+                return TopicAdded(courseId, stored.version, hash, added)
+            }
+        } finally {
+            java.nio.file.Files.deleteIfExists(temp)
+        }
+    }
+
+    /** The document [body] with [topic] at the end of the unit [unitId], or of the course when it has no units; a wrong unit is the caller's mistake. */
+    private fun withTopic(body: String, unitId: UUID?, topic: JsonObject): String {
+        val root = Json.parseToJsonElement(body) as JsonObject
+        val units = root["units"] as? JsonArray
+        if (units.isNullOrEmpty()) {
+            if (unitId != null) throw ApiException(HttpStatus.BAD_REQUEST, "no-units", "This course has no units; leave unitId out")
+            return JsonObject(root + ("topics" to JsonArray(((root["topics"] as? JsonArray) ?: JsonArray(emptyList())) + topic))).toString()
+        }
+        if (unitId == null) throw ApiException(HttpStatus.BAD_REQUEST, "unit-required", "This course has units; say which one the topic goes to")
+        val index = units.indexOfFirst { (it as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull == unitId.toString() }
+        if (index < 0) throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such unit in the course")
+        val unit = units[index] as JsonObject
+        val changed = JsonObject(unit + ("topics" to JsonArray(((unit["topics"] as? JsonArray) ?: JsonArray(emptyList())) + topic)))
+        return JsonObject(root + ("units" to JsonArray(units.toMutableList().also { it[index] = changed }))).toString()
     }
 
     private fun readStrictly(archive: CourseArchive): Course {

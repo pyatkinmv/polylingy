@@ -39,7 +39,7 @@ components:
         type: { type: string, example: "https://polylingy.app/problems/not-found" }
         title:
           type: string
-          description: "One of: unauthorized, forbidden, not-found, invalid-body, invalid-parameter, invalid-limit, invalid-token, invalid-course, invalid-event, invalid-time, too-large, empty, method-not-allowed, unavailable, protocol-unsupported, clock-skew, confirmation-required, internal-error."
+          description: "One of: unauthorized, forbidden, not-found, invalid-body, invalid-parameter, invalid-limit, invalid-token, invalid-course, invalid-event, invalid-time, too-large, empty, method-not-allowed, unavailable, protocol-unsupported, clock-skew, confirmation-required, internal-error, selection-too-short, selection-too-long, context-too-long, note-too-long, previous draft-too-long, invalid-previous, request-key-used, quota-exceeded, draft-invalid, ai-timeout, ai-unavailable."
         status: { type: integer }
         detail: { type: string }
     IdTokenRequest:
@@ -151,6 +151,56 @@ components:
         courseId: { type: string, format: uuid }
         version: { type: integer }
         status: { type: string, enum: [published, unchanged] }
+    AiPreset:
+      type: object
+      properties:
+        id: { type: string, example: grammar }
+        title: { type: string }
+        description: { type: string }
+    AddTopicRequest:
+      type: object
+      required: [baseHash, topic]
+      properties:
+        unitId: { type: string, format: uuid, description: The unit the topic goes to; leave out for a course without units. }
+        baseHash: { type: string, description: The hash of the course version the caller holds (the catalog's `hash`). }
+        topic: { type: object, description: A topic of a course file; ids may be left out. }
+    TopicAdded:
+      type: object
+      properties:
+        courseId: { type: string, format: uuid }
+        version: { type: integer }
+        hash: { type: string, description: The hash of the new version, as the catalog shows it. }
+        topicId: { type: string, format: uuid }
+    TopicDraftRequest:
+      type: object
+      required: [requestId, courseId, presetId, selection]
+      properties:
+        requestId: { type: string, format: uuid, description: "Chosen by the client for each request. The same id sent again (the answer was lost) gets the same answer and counts once; an id whose request failed cannot be used again (409 `request-key-used`)." }
+        courseId: { type: string, format: uuid, description: "A course of the person (its owner); the name of the course goes to the model." }
+        unitId: { type: string, format: uuid, nullable: true, description: "A unit of the course; its title goes to the model. 404 when the course has no such unit." }
+        presetId: { type: string, example: grammar }
+        selection:
+          type: object
+          required: [text]
+          properties:
+            text: { type: string, minLength: 3, maxLength: 500, description: "The text the person selected, trimmed: 3 to 500 characters (400 `selection-too-short`, 413 `selection-too-long`)." }
+        context: { type: string, maxLength: 500, description: "The person's own words about what they want." }
+        previous:
+          type: object
+          required: [topic]
+          description: "Regenerating: the draft to change (the server keeps no drafts) and what to change in it."
+          properties:
+            topic: { type: object, description: "A topic as an earlier answer gave it; at most 64000 characters." }
+            note: { type: string, maxLength: 300 }
+    TopicDraft:
+      type: object
+      properties:
+        topic: { type: object, description: "A topic in the form of the course file, without ids, already read strictly by the server. Nothing is saved." }
+        warnings: { type: array, items: { type: string }, description: "What is doubtful but allowed, for example `only 3 exercises`." }
+        usage:
+          type: object
+          properties:
+            remainingToday: { type: integer, description: "Requests left today (UTC)." }
   responses:
     Problem:
       description: An error.
@@ -371,3 +421,50 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Confirmation" }
+  /publish/{courseId}/topics:
+    post:
+      summary: Add a topic to the end of a unit of your own course (the end of the course when it has no units) as its next version. The course keeps its pictures and sounds; the answer's hash is the catalog's hash of the new version.
+      security: [ { session: [] } ]
+      parameters:
+        - { $ref: "#/components/parameters/courseId" }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/AddTopicRequest" } }
+      responses:
+        "201": { description: Added., content: { application/json: { schema: { $ref: "#/components/schemas/TopicAdded" } } } }
+        "400": { description: "`unit-required` (the course has units), `no-units` (it has none), `invalid-topic` (not a topic)." , content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { description: "`forbidden`: no right to publish, or the course belongs to someone else.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "404": { description: No such course or unit., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "409": { description: "`version-conflict`: the course changed since the caller got it (`baseHash` is not the latest); the answer carries the latest `version` and `hash`. Update the course, then try again.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "422": { description: "`invalid-topic`: the topic does not read as a topic of a course file (`problems` lists up to 100); `no-archive`: this version has no archive to add to.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+  /ai/presets:
+    get:
+      summary: The presets a topic can be made by. For people who may use the AI (`users.can_use_ai`), otherwise 403.
+      security: [ { session: [] } ]
+      responses:
+        "200": { description: The enabled presets., content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/AiPreset" } } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /ai/topic-drafts:
+    post:
+      summary: A draft of a topic about a selected text, made by a preset. Synchronous (usually 5 to 15 seconds); nothing is saved. The answer of the model is read strictly and may be asked for again once.
+      security: [ { session: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/TopicDraftRequest" } }
+      responses:
+        "200": { description: The draft., content: { application/json: { schema: { $ref: "#/components/schemas/TopicDraft" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "403": { description: "`forbidden`: no right to use the AI, or the course belongs to someone else (a topic is made only for a course you published yourself).", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "404": { description: No such course, unit or preset., content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "409": { description: "`request-key-used`.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { description: "`draft-invalid`: the answer did not pass the checks twice; `problems` lists up to 10.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "429": { description: "`quota-exceeded`: the person's or everybody's limit for today (the answers of the model that failed on its side are not counted).", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "502": { description: "`ai-unavailable`.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "504": { description: "`ai-timeout`.", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }

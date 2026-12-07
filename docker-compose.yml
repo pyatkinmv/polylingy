@@ -40,6 +40,11 @@ services:
       POLYLINGY_DB_PASSWORD: ${POLYLINGY_DB_PASSWORD:-polylingy}
       POLYLINGY_DEV_LOGIN: ${POLYLINGY_DEV_LOGIN:-false}
       POLYLINGY_AUTH_GOOGLE_CLIENT_ID: ${POLYLINGY_GOOGLE_CLIENT_ID:-}
+      # The AI of topic drafts (docs/vm-deploy.md): without the key it answers "not available"
+      POLYLINGY_AI_KEY: ${POLYLINGY_AI_KEY:-}
+      POLYLINGY_AI_DAILY_LIMIT: ${POLYLINGY_AI_DAILY_LIMIT:-20}
+      POLYLINGY_AI_GLOBAL_DAILY_LIMIT: ${POLYLINGY_AI_GLOBAL_DAILY_LIMIT:-200}
+      POLYLINGY_AI_RETENTION_DAYS: ${POLYLINGY_AI_RETENTION_DAYS:-30}
       # The files of courses: in the bucket when it is named (D39), on the volume below otherwise.
       POLYLINGY_FILES_BUCKET: ${POLYLINGY_FILES_BUCKET:-}
       POLYLINGY_FILES_GCS_KEY: ${POLYLINGY_FILES_GCS_KEY:-}

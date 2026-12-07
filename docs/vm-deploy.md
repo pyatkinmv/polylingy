@@ -32,6 +32,21 @@ The server takes a course of up to 400 MB and holds none of it in memory (it goe
 
 Then `curl -X PUT https://polylingy.com/api/v1/publish -H "Authorization: Bearer $(cat publisher-session.txt)" --data-binary @course.zip`. The session of `signIn` is a device named "curl" in the app's list; ending it there (or "sign out everywhere") ends publishing too.
 
+## AI topic drafts (once, then by hand)
+
+The server asks Gemini for a draft of a topic about a text the learner selected (`POST /api/v1/ai/topic-drafts`, D41). Three things are done by hand on the VM, none of them by a migration:
+
+1. The key: `POLYLINGY_AI_KEY=<a Gemini API key>` in `~/polylingy/.env` (mode 600); use a key of its own, with a spending limit set in the Google console, not the one the picture scripts use. Optional: `POLYLINGY_AI_DAILY_LIMIT` (20 per person), `POLYLINGY_AI_GLOBAL_DAILY_LIMIT` (200), `POLYLINGY_AI_RETENTION_DAYS` (30). Then `docker compose up -d backend`. Without a key the operation answers 502 `ai-unavailable`.
+2. A person may use the AI by a flag, like publishing (the e-mail is the one the person signs in with):
+
+```
+docker compose exec -T db psql -U "$POLYLINGY_DB_USER" polylingy -c "UPDATE users SET can_use_ai = true WHERE id = (SELECT user_id FROM user_identities WHERE email = '<e-mail>')"
+```
+
+3. The presets live in the table `ai_presets`; the text of a preset (`prompt`) is put in and changed there by hand (never in a migration or in the repository). One row: `slug` (what the app sends), `title`, `description`, `prompt`, `model` (for example `gemini-3.5-flash`), `thinking_budget` (1024; `NULL` lets the model decide, `0` switches thinking off), `enabled`. To change the text without writing it in a shell, put it in a file and use `psql -v prompt="$(cat prompt.md)"` with `UPDATE ai_presets SET prompt = :'prompt' WHERE slug = '...'`.
+
+Every request is a row of `ai_requests` (who, when, preset, tokens, time, and the texts of the request and of the answer). The texts are emptied after 30 days (every night at 04:00 UTC and when the server starts); the rows stay. The privacy page says so.
+
 ## The bucket for the files of courses (once)
 
 From a machine with `gcloud` (the project is the one above). The key is created here, goes into `.env` on the VM and is deleted here.

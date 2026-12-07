@@ -275,4 +275,80 @@ class CatalogApiTest {
         assertTrue(seen.containsAll(ids.map(UUID::toString)))
         assertEquals(400, call("GET", "/catalog/courses?limit=0").statusCode())
     }
+
+    private val newTopic = """{ "title": "Things happening now", "explanation": { "format": "blocks", "blocks": [ { "type": "text", "text": "Use **is + -ing**." } ] },
+        "exercises": [ { "type": "gaps", "items": [ { "text": "She {{is reading}}." } ] } ] }"""
+
+    private fun hashOf(id: UUID) = field(call("GET", "/catalog/courses/$id"), "hash")
+
+    private fun addTopic(author: Author, id: UUID, hash: String, unit: UUID? = null, topic: String = newTopic) =
+        call("POST", "/publish/$id/topics", """{ ${unit?.let { """"unitId": "$it",""" } ?: ""} "baseHash": "$hash", "topic": $topic }""".toByteArray(), author.token, json = true)
+
+    @Test fun aTopicIsAddedToTheEndOfAFlatCourseAsItsNextVersionKeepingTheFiles() {
+        val author = Author(); val id = UUID.randomUUID()
+        author.publish(zip(course(id, "Flat", picture = "images/a.png"), mapOf("images/a.png" to byteArrayOf(7))))
+        val before = hashOf(id)
+        val added = addTopic(author, id, before)
+        assertEquals(201, added.statusCode(), text(added))
+        assertTrue(text(added).contains(""""version":2"""))
+        // The hash it answers is the one the catalog then shows, so the client can compare it with the course it gets.
+        assertEquals(field(added, "hash"), hashOf(id))
+        assertNotEquals(before, hashOf(id))
+        val json = String(unzip(call("GET", "/catalog/courses/$id/download").body()).getValue("course.json"))
+        assertTrue(json.indexOf("Things happening now") > json.indexOf(topicB.toString()), "at the end, after the old topics")
+        assertTrue(json.contains(topicA.toString()) && json.contains(exerciseB.toString()), "the old ids stay")
+        assertTrue(json.contains(field(added, "topicId")), "the new topic has its id")
+        assertEquals(listOf<Byte>(7), unzip(call("GET", "/catalog/courses/$id/download").body()).getValue("images/a.png").toList(), "the pictures come along")
+        assertEquals(200, call("GET", "/catalog/courses/$id/download?version=1").statusCode(), "version 1 is still there")
+    }
+
+    @Test fun aCourseWithUnitsNeedsTheUnitAndAWrongOneIsNotFound() {
+        val author = Author(); val id = UUID.randomUUID(); val unit = UUID.randomUUID()
+        author.publish("""{ "id": "$id", "name": "Units", "units": [ { "id": "$unit", "title": "U", "topics": [ { "title": "A", "exercises": [ { "type": "gaps", "items": [ { "text": "{{x}}" } ] } ] } ] } ] }""".toByteArray())
+        val hash = hashOf(id)
+        assertEquals(400, addTopic(author, id, hash).statusCode(), "which unit?")
+        assertEquals(404, addTopic(author, id, hash, UUID.randomUUID()).statusCode())
+        val ok = addTopic(author, id, hash, unit)
+        assertEquals(201, ok.statusCode(), text(ok))
+        val course = text(call("GET", "/catalog/courses/$id"))
+        assertTrue(course.contains("Things happening now"))
+    }
+
+    @Test fun aFlatCourseTakesNoUnit() {
+        val author = Author(); val id = UUID.randomUUID()
+        author.publish(course(id))
+        assertEquals(400, addTopic(author, id, hashOf(id), UUID.randomUUID()).statusCode())
+    }
+
+    @Test fun aCourseThatChangedSinceIsRefusedWithTheCurrentVersion() {
+        val author = Author(); val id = UUID.randomUUID()
+        author.publish(course(id))
+        val old = hashOf(id)
+        author.publish(course(id, answer = "changed"))
+        val refused = addTopic(author, id, old)
+        assertEquals(409, refused.statusCode())
+        assertTrue(text(refused).contains("version-conflict"))
+        assertEquals(hashOf(id), field(refused, "hash"))
+        assertTrue(text(refused).contains(""""version":2"""))
+    }
+
+    @Test fun onlyTheOwnerMayAddAndSomeoneElseIsForbiddenNotTold404() {
+        val author = Author(); val id = UUID.randomUUID()
+        author.publish(course(id))
+        assertEquals(403, addTopic(Author(), id, hashOf(id)).statusCode(), "someone else's course")
+        assertEquals(403, addTopic(Author(publisher = false), id, hashOf(id)).statusCode(), "no right to publish")
+        assertEquals(404, addTopic(author, UUID.randomUUID(), "x").statusCode())
+        assertEquals(401, call("POST", "/publish/$id/topics", """{"baseHash":"x","topic":$newTopic}""".toByteArray(), null, json = true).statusCode())
+    }
+
+    @Test fun aTopicThatCantBeReadIsRefusedAndNothingIsAdded() {
+        val author = Author(); val id = UUID.randomUUID()
+        author.publish(course(id))
+        val hash = hashOf(id)
+        val bad = addTopic(author, id, hash, topic = """{ "title": "T", "exercises": [ { "type": "gaps", "items": [ { "text": "no blank" } ] } ] }""")
+        assertEquals(422, bad.statusCode(), text(bad))
+        assertTrue(text(bad).contains("invalid-topic"))
+        assertEquals(400, addTopic(author, id, hash, topic = "[]").statusCode())
+        assertEquals(hash, hashOf(id), "still version 1")
+    }
 }

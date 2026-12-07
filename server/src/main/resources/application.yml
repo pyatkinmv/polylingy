@@ -23,3 +23,10 @@ polylingy:
     # With a bucket the files go there (key: the JSON of the service account that may touch only this bucket); without, to the folder above.
     bucket: ${POLYLINGY_FILES_BUCKET:}
     gcs-key: ${POLYLINGY_FILES_GCS_KEY:}
+  ai:
+    # The key of the model (docs/vm-deploy.md); without it the AI answers "not available". Limits are per day (UTC), the texts of requests are kept retention-days.
+    key: ${POLYLINGY_AI_KEY:}
+    daily-limit: ${POLYLINGY_AI_DAILY_LIMIT:20}
+    global-daily-limit: ${POLYLINGY_AI_GLOBAL_DAILY_LIMIT:200}
+    retention-days: ${POLYLINGY_AI_RETENTION_DAYS:30}
+    timeout-seconds: ${POLYLINGY_AI_TIMEOUT_SECONDS:60}

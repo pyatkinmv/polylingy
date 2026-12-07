@@ -14,7 +14,9 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
@@ -24,6 +26,9 @@ import java.util.UUID
 data class CatalogEntryWire(val id: UUID, val name: String, val version: Int, val hash: String, val minAppVersion: String, val publishedAt: Instant, val cover: String? = null)
 data class CatalogPageWire(val courses: List<CatalogEntryWire>, val next: UUID?)
 data class CatalogCourseWire(val id: UUID, val name: String, val version: Int, val hash: String, val minAppVersion: String, val publishedAt: Instant, val json: String)
+/** A topic to add: [topic] as a topic of a course file (ids may be left out), to [unitId] (none: a course without units), onto the course version whose hash is [baseHash]. */
+data class AddTopicRequest(val unitId: UUID? = null, val topic: tools.jackson.databind.JsonNode? = null, val baseHash: String = "")
+data class TopicAddedWire(val courseId: UUID, val version: Int, val hash: String, val topicId: UUID)
 data class PublishWire(val courseId: UUID, val version: Int, val status: String)
 
 private fun CatalogEntry.wire() = CatalogEntryWire(id, name, version, hash, minAppVersion, publishedAt, cover)
@@ -125,6 +130,16 @@ class PublishController(private val catalog: CatalogService) {
             }
         }
         return total
+    }
+
+    /** Adds a topic to the end of a unit of the author's own course: a new version of it. The caller says which version it holds (`baseHash`); a changed course is refused (409). */
+    @PostMapping("/{courseId}/topics")
+    fun addTopic(request: HttpServletRequest, @PathVariable courseId: UUID, @RequestBody body: AddTopicRequest): ResponseEntity<Any> {
+        val user = publisher(request)
+        val topic = body.topic?.takeIf { it.isObject }?.let { kotlinx.serialization.json.Json.parseToJsonElement(it.toString()) as? kotlinx.serialization.json.JsonObject } ?: throw ApiException(HttpStatus.BAD_REQUEST, "invalid-topic", "topic is a topic of a course file")
+        val added = catalog.addTopic(user, courseId, body.unitId, topic, body.baseHash)
+        Audit.record("course-topic-added", user, "course" to courseId, "version" to added.version)
+        return ResponseEntity.status(HttpStatus.CREATED).body(TopicAddedWire(added.courseId, added.version, added.hash, added.topicId))
     }
 
     @DeleteMapping("/{courseId}")
