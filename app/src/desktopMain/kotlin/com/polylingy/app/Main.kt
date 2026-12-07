@@ -123,11 +123,11 @@ fun main() {
                     GoogleBrowserSignIn(config, openBrowser = { url -> java.awt.Desktop.getDesktop().browse(java.net.URI(url)) })
                 }
                 val container = if (server == null) AppContainer(storage, images, fetcher, CourseArchive, SkiaImageDecoder, sound = DesktopSound)
-                else AppContainer(storage, images, fetcher, CourseArchive, SkiaImageDecoder, sound = DesktopSound, accountApi = HttpAccountApi(server), serverFor = { HttpSyncServer(server, it) }, catalogApi = HttpCatalogApi(server), googleSignIn = googleSignIn, coverStore = com.polylingy.client.FileCoverStore(dataDir.resolve("covers")))
+                else AppContainer(storage, images, fetcher, CourseArchive, SkiaImageDecoder, sound = DesktopSound, accountApi = HttpAccountApi(server), serverFor = { HttpSyncServer(server, it) }, catalogApi = HttpCatalogApi(server), aiApi = com.polylingy.client.HttpAiApi(server), googleSignIn = googleSignIn, coverStore = com.polylingy.client.FileCoverStore(dataDir.resolve("covers")))
                 if (server != null) container.accountController.start()
                 container
             }
-            App(container, DesktopText, onOpenLogs = { openFolder(dataDir.resolve("logs")) }, buildNote = if (DesktopStorage.isInstalled()) null else "from sources", devSignIn = System.getProperty("polylingy.devSignIn") == "true")
+            App(container, DesktopText, selectionMenu = DesktopSelectionMenu, onOpenLogs = { openFolder(dataDir.resolve("logs")) }, buildNote = if (DesktopStorage.isInstalled()) null else "from sources", devSignIn = System.getProperty("polylingy.devSignIn") == "true")
         }
     }
 }

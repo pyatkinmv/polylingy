@@ -33,4 +33,5 @@ fun testContainer(
     serverFor: (String) -> com.polylingy.core.sync.SyncServer = { throw com.polylingy.client.AccountException(true, "The server address isn't set") },
     catalogApi: com.polylingy.client.CatalogApi = com.polylingy.client.NoCatalogApi,
     googleSignIn: com.polylingy.client.GoogleSignIn? = null,
-) = AppContainer(storage, MemoryImageStore(), { error("offline") }, CourseArchive, SkiaImageDecoder, clock, Random(7), accountApi = accountApi, serverFor = serverFor, catalogApi = catalogApi, googleSignIn = googleSignIn)
+    aiApi: com.polylingy.client.AiApi = com.polylingy.client.NoAiApi,
+) = AppContainer(storage, MemoryImageStore(), { error("offline") }, CourseArchive, SkiaImageDecoder, clock, Random(7), accountApi = accountApi, serverFor = serverFor, catalogApi = catalogApi, googleSignIn = googleSignIn, aiApi = aiApi)
