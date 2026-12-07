@@ -81,7 +81,10 @@ class AiUiTest {
         override fun list() = listOf(CatalogEntry(courseId, "Grammar in Use", latest.version, AppVersion(0, 8, 11)))
         override fun course(id: Uuid) = latest
         override fun files(id: Uuid, progress: (Float) -> Unit): Map<String, ByteArray> = emptyMap()
-        override fun presets(token: String) = listOf(AiPreset("grammar", "Grammar topic", "Makes a topic about one grammar point, with 6 to 10 exercises."))
+        override fun presets(token: String) = listOf(
+            AiPreset("grammar", "Grammar topic", "Makes a topic about one grammar point, with 6 to 10 exercises."),
+            AiPreset("words", "Close words", "Contrasts a few similar words."),
+        )
         override fun topicDraft(token: String, query: TopicDraftQuery): TopicDraftReply {
             queries += query
             gate.await(20, TimeUnit.SECONDS)
@@ -131,7 +134,14 @@ class AiUiTest {
             test.onNodeWithTag("ai-course").assertIsDisplayed(); test.onNodeWithTag("ai-unit").assertIsDisplayed()
             // A long name is cut inside its button; the arrow after it stays.
             test.onNodeWithTag("ai-unit").assertTextContains("▾", substring = true)
+            // The preset is chosen from a list, with its description under it.
+            test.onNodeWithTag("ai-preset").assertTextContains("Grammar topic")
+            text("Makes a topic about one grammar point, with 6 to 10 exercises.").assertIsDisplayed()
             screenshot("ai-form-with-units")
+            test.onNodeWithTag("ai-preset").performClick(); click("Close words")
+            test.onNodeWithTag("ai-preset").assertTextContains("Close words")
+            text("Contrasts a few similar words.").assertIsDisplayed()
+            screenshot("ai-form-preset-chosen")
             test.onNodeWithTag("ai-unit").performClick(); click("Past simple")
             test.onNodeWithTag("ai-unit").assertTextContains("Past simple")
             click("Make the topic")
@@ -143,6 +153,7 @@ class AiUiTest {
             server.gate.countDown()
             waitFor("Topic title")
             assertEquals(unitB, server.queries.single().unitId)
+            assertEquals("words", server.queries.single().presetId)
             text("• only 2 exercises").assertIsDisplayed()
             text("Grammar in Use › Past simple").assertIsDisplayed()
             screenshot("ai-draft")
