@@ -22,7 +22,7 @@ class CheckedTopic(val topic: JsonObject?, val problems: List<String>, val warni
  */
 object TopicDraftChecker {
     const val MIN_EXERCISES = 3
-    const val USUAL_EXERCISES = 8
+    const val USUAL_EXERCISES = 6
 
     private val json = Json { ignoreUnknownKeys = false }
 

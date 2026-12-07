@@ -27,8 +27,8 @@ class TopicDraftCheckerTest {
         assertEquals(listOf("only 3 exercises"), checked.warnings)
     }
 
-    @Test fun eightExercisesNeedNoWarning() {
-        assertEquals(emptyList(), TopicDraftChecker.check(topic(*Array(8) { gaps }), now).warnings)
+    @Test fun sixExercisesNeedNoWarning() {
+        assertEquals(emptyList(), TopicDraftChecker.check(topic(*Array(6) { gaps }), now).warnings)
     }
 
     @Test fun tooFewExercisesAreAProblem() {
