@@ -58,14 +58,18 @@ class HttpAiApi(private val baseUrl: String) : AiApi, AutoCloseable {
 
     /** What the server said went wrong (`application/problem+json`: `title` is the kind), as the person is told. */
     private fun problem(status: Int, text: String, ofCourse: Boolean = false): AiException {
-        val kind = runCatching { Json.parseToJsonElement(text).jsonObject["title"]?.jsonPrimitive?.content }.getOrNull()
+        val body = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull()
+        val kind = body?.get("title")?.jsonPrimitive?.content
+        val detail = body?.get("detail")?.jsonPrimitive?.content.orEmpty()
         val problem = when {
             status == 401 -> AiProblem.SIGNED_OUT
-            status == 403 -> if (ofCourse) AiProblem.NOT_YOURS else AiProblem.NOT_ALLOWED
+            // Saving into a course is refused for two reasons, told apart by what the server says: not a publisher, or not the author of this course.
+            status == 403 -> if (!ofCourse) AiProblem.NOT_ALLOWED else if ("may not publish" in detail) AiProblem.NOT_PUBLISHER else AiProblem.NOT_YOURS
             kind == "version-conflict" -> AiProblem.COURSE_CHANGED
             status == 404 -> AiProblem.NOT_FOUND
             kind == "selection-too-short" -> AiProblem.TOO_SHORT
             status == 413 -> AiProblem.TOO_LONG
+            kind == "no-archive" -> AiProblem.NO_ARCHIVE
             status == 422 -> AiProblem.INVALID_DRAFT
             status == 429 -> AiProblem.QUOTA
             status == 502 -> AiProblem.UNAVAILABLE

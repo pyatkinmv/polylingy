@@ -32,6 +32,8 @@ enum class AiProblem(val message: String) {
     NOT_ALLOWED("This account can't use AI yet."),
     NOT_FOUND("That course, unit or preset wasn't found."),
     NOT_YOURS("Topics can only be made for and added to a course you published yourself. Pick another course."),
+    NOT_PUBLISHER("This account may not publish courses, so it can't add topics to one."),
+    NO_ARCHIVE("The server holds no saved files of this course to add to. Publish the course again first."),
     COURSE_CHANGED("This course has changed on the server since you got it. Update it from the Library, then try again."),
     NOT_SAVED("The topic wasn't added. Try again."),
     TOO_SHORT("Select a little more text: at least ${AiLimits.MIN_SELECTION} characters."),
