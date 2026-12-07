@@ -104,6 +104,10 @@ internal data class StudyRoute(val courseId: String, val unitId: String? = null,
 @Serializable
 internal data class AdminRoute(val courseId: String, val unitId: String? = null, val topicId: String? = null)
 
+/** The draft of a topic made by the AI from a text; its content lives in [AppContainer.topicMaker]. */
+@Serializable
+internal data class DraftRoute(val courseId: String)
+
 /** The study settings of a course. */
 @Serializable
 internal data class SettingsRoute(val courseId: String)
@@ -168,6 +172,9 @@ class Navigator internal constructor(private val nav: NavHostController) {
 
     fun admin(courseId: Uuid, unitId: Uuid? = null, topicId: Uuid? = null) = go(AdminRoute(courseId.toString(), unitId?.toString(), topicId?.toString()))
 
+    /** The draft page of the topic being made. */
+    fun draft(courseId: Uuid) = go(DraftRoute(courseId.toString()))
+
     fun settings(courseId: Uuid) = go(SettingsRoute(courseId.toString()))
 
     fun back() {
@@ -181,7 +188,15 @@ class Navigator internal constructor(private val nav: NavHostController) {
 }
 
 @Composable
-fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs: (() -> Unit)? = null, buildNote: String? = null, devSignIn: Boolean = false) {
+fun App(
+    container: AppContainer,
+    text: TextStyle = TextStyle.Default,
+    onOpenLogs: (() -> Unit)? = null,
+    buildNote: String? = null,
+    devSignIn: Boolean = false,
+    /** How selected text gets "Make a topic" in its right-click menu; the platform's own menu by default. */
+    selectionMenu: com.polylingy.app.ai.SelectionMenu = com.polylingy.app.ai.NoSelectionMenu,
+) {
     AppTheme(text) {
       CompositionLocalProvider(LocalBuildNote provides buildNote, LocalDevSignIn provides devSignIn, LocalAccount provides container.accountController, LocalNow provides { container.clock.now().instant }, LocalCoverImages provides container.coverImages) {
         val error by ErrorReport.latest.collectAsState()
@@ -234,7 +249,7 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
               composable<TheoryRoute> { entry ->
                   val route = entry.toRoute<TheoryRoute>()
                   val course = container.storage.courses.get(Uuid.parse(route.courseId))
-                  if (course != null) CourseLooked(container, course.id) { TheoryScreen(
+                  if (course != null) CourseLooked(container, course.id, selectionMenu) { TheoryScreen(
                       course = course,
                       unitId = Uuid.parse(route.unitId),
                       section = route.section?.let(Uuid::parse),
@@ -247,8 +262,14 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
               composable<AdminRoute> { entry ->
                   val route = entry.toRoute<AdminRoute>()
                   val course = container.storage.courses.get(Uuid.parse(route.courseId))
-                  if (course != null) CourseLooked(container, course.id) {
+                  if (course != null) CourseLooked(container, course.id, selectionMenu) {
                       AdminScreen(course, route.unitId?.let(Uuid::parse), route.topicId?.let(Uuid::parse), container.study, container.images(course.id), go)
+                  }
+              }
+              composable<DraftRoute> { entry ->
+                  val course = container.storage.courses.get(Uuid.parse(entry.toRoute<DraftRoute>().courseId))
+                  if (course != null) CourseLooked(container, course.id, selectionMenu) {
+                      com.polylingy.app.ai.DraftScreen(container.topicMaker, course, container.study, container.images(course.id), go)
                   }
               }
               composable<SettingsRoute> { entry ->
@@ -261,7 +282,7 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
                   val scope = route.topicId?.let { com.polylingy.core.study.PracticeScope.Topic(Uuid.parse(it)) }
                       ?: route.unitId?.let { com.polylingy.core.study.PracticeScope.Unit(Uuid.parse(it)) }
                       ?: com.polylingy.core.study.PracticeScope.Course
-                  CourseLooked(container, courseId) {
+                  CourseLooked(container, courseId, selectionMenu) {
                       PracticeScreen(
                           viewModel = viewModel { PracticeViewModel(container.study, courseId, scope) },
                           images = container.images(courseId),
@@ -274,7 +295,7 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
                   val route = entry.toRoute<StudyRoute>()
                   val courseId = Uuid.parse(route.courseId)
                   val unitId = route.unitId?.let(Uuid::parse)
-                  CourseLooked(container, courseId) {
+                  CourseLooked(container, courseId, selectionMenu) {
                       StudyScreen(
                           viewModel = viewModel { StudyViewModel(container.study, courseId, unitId, route.topicId?.let(Uuid::parse)) },
                           images = container.images(courseId),
@@ -285,9 +306,11 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
               }
           }
           SyncNotice(container.accountController, Modifier.align(Alignment.BottomCenter))
+          if (container.topicMaker.enabled) com.polylingy.app.ai.SavedMessage(container.topicMaker, go, Modifier.align(Alignment.BottomStart))
           }
           PlayerDock(container.nowPlaying, container.dockTitle)
           }
+          if (container.topicMaker.enabled) com.polylingy.app.ai.TopicMakerDialog(container.topicMaker, go)
           SignOutDialogs(account)
         }
       }
@@ -296,9 +319,16 @@ fun App(container: AppContainer, text: TextStyle = TextStyle.Default, onOpenLogs
 
 /** Content of one course: its sounds, annotations, palette and style. The palette paints only the sheet of the course ([Page]), not the app. */
 @Composable
-private fun CourseLooked(container: AppContainer, courseId: Uuid, content: @Composable () -> Unit) {
+private fun CourseLooked(container: AppContainer, courseId: Uuid, selectionMenu: com.polylingy.app.ai.SelectionMenu, content: @Composable () -> Unit) {
     val look = container.look(courseId)
-    CourseContent(container.audio(courseId), container.annotations(courseId), container.dockTitle, look.colors, look.style) {
-        CompositionLocalProvider(LocalCourseSheet provides look.colors) { content() }
+    // "Make a topic" is in the right-click menu of selected text only where it can work: a server with the AI, a signed-in person, a connection.
+    val maker = container.topicMaker.takeIf { it.enabled }
+    val account by container.accountController.state.collectAsState()
+    val online = account.session != null && account.problem !is com.polylingy.client.SyncResult.Offline
+    val onMake: ((String) -> Unit)? = if (maker != null && online) ({ selected -> maker.open(courseId, selected) }) else null
+    selectionMenu.Provide(onMake) {
+        CourseContent(container.audio(courseId), container.annotations(courseId), container.dockTitle, look.colors, look.style) {
+            CompositionLocalProvider(LocalCourseSheet provides look.colors) { content() }
+        }
     }
 }

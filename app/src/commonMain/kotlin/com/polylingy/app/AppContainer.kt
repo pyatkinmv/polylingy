@@ -103,6 +103,8 @@ class AppContainer(
     val signInRequired: Boolean = accountApi !== NoAccountApi,
     /** Where the covers of the library are kept on this device. */
     coverStore: CoverStore = MemoryCoverStore(),
+    /** The server's AI (docs/server-and-sync.md, D41); without it no "Make a topic" action is offered. */
+    private val aiApi: com.polylingy.client.AiApi = com.polylingy.client.NoAiApi,
 ) {
     val courseService = CourseService(storage.courses, storage.courseSettings, clock, AppVersion.parse(APP_VERSION))
     val library = CourseLibrary(storage.courses, courseService, images, fetcher, archives, clock)
@@ -131,6 +133,15 @@ class AppContainer(
         catalogApi, storage.courses, LibraryCourseInstaller(storage.courses, library), storage.myCourses, AppVersion.parse(APP_VERSION),
         now = { clock.now().instant },
     )
+
+    /** Making a topic from a text with the server's AI and adding it to a course: the dialog's and the draft page's one shared state. */
+    val topicMaker = run {
+        val gateway = com.polylingy.client.AiGateway(aiApi, { account.current()?.token }, { clock.now().instant })
+        com.polylingy.app.ai.TopicMaker(
+            gateway, com.polylingy.client.TopicSaver(gateway, catalogApi, catalog, storage.courses),
+            { storage.courses.all() }, scope, enabled = aiApi !== com.polylingy.client.NoAiApi,
+        )
+    }
 
     /** Sounds of one course for the content views; a missing one is logged and stays silent. One player per course. */
     fun audio(courseId: Uuid): AudioPlayer = players.getOrPut(courseId) {

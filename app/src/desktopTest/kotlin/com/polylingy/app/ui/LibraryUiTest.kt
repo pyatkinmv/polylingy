@@ -23,7 +23,7 @@ class LibraryUiTest {
     private class FakeCatalog : CatalogApi {
         val spanish = Uuid.random(); val future = Uuid.random()
         var down = false
-        val entries = listOf(CatalogEntry(spanish, "Spanish Basics", 3, AppVersion(0, 8, 11)), CatalogEntry(future, "Newsroom English", 8, AppVersion(0, 9, 5)))
+        val entries = listOf(CatalogEntry(spanish, "Spanish Basics", 3, AppVersion(0, 8, 11)), CatalogEntry(future, "Newsroom English", 8, AppVersion(99, 0, 0)))
         override fun list() = if (down) throw AccountException(true, "Can't reach the server") else entries
         override fun course(id: Uuid) = PublishedCourse(
             id, 3, "h", AppVersion(0, 8, 11),
@@ -100,7 +100,7 @@ class LibraryUiTest {
             click("Library")
             test.waitUntil(timeoutMillis = 5_000) { test.hasText("Newsroom English") }
             click("Update the app")
-            text("\"Newsroom English\" was made with Polylingy 0.9.5 or newer. Install the latest version of the app to add it.").assertIsDisplayed()
+            text("\"Newsroom English\" was made with Polylingy 99.0.0 or newer. Install the latest version of the app to add it.").assertIsDisplayed()
         }
     }
 

@@ -70,7 +70,22 @@ import kotlin.uuid.Uuid
  * exercise id, so the page looks the same each time it is opened.
  */
 @Composable
-fun AdminScreen(course: Course, unitId: Uuid?, topicId: Uuid?, study: StudyService, images: ImageLoader, go: Navigator) {
+fun AdminScreen(
+    course: Course,
+    unitId: Uuid?,
+    topicId: Uuid?,
+    study: StudyService,
+    images: ImageLoader,
+    go: Navigator,
+    /** What the page is called in its crumbs and kicker; a draft of a topic made by the AI is not an "Admin" page. */
+    label: String = "Admin",
+    /** Replaces the crumbs of the top bar (a draft belongs to no course page the usual crumbs lead to). */
+    crumbs: List<Pair<String, (() -> Unit)?>>? = null,
+    /** What goes between the page's heading and its first block, such as the controls of a draft. */
+    header: (@Composable () -> Unit)? = null,
+    /** The line under the heading; the usual one says what an admin page does. */
+    description: String? = null,
+) {
     // One unit (or one topic of it), or with no unit the whole course: every unit one under another, or the topics of a course without units.
     val index = unitId?.let { id -> course.units.indexOfFirst { it.id == id } } ?: -1
     val unit = course.units.getOrNull(index)
@@ -177,12 +192,12 @@ fun AdminScreen(course: Course, unitId: Uuid?, topicId: Uuid?, study: StudyServi
 
     Column(Modifier.fillMaxSize()) {
         TopBar(
-            buildList {
+            crumbs ?: buildList {
                 add("My Courses" to go::courses)
                 if (unit != null) add(course.name to { go.backToCourse(course.id) }) else add(course.name to { go.back() })
                 if (unit != null) add(unit.title to { go.backToUnit(course.id, unit.id) })
                 if (single != null) add(single.title to { go.back() })
-                add("Admin" to null)
+                add(label to null)
             },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -204,11 +219,11 @@ fun AdminScreen(course: Course, unitId: Uuid?, topicId: Uuid?, study: StudyServi
                                     course.description?.let { InlineText(it, style = MaterialTheme.typography.bodyLarge.copy(color = Look.Muted)) }
                                     Text("The whole course on one page: the theory and every exercise of every unit. Answers are checked but not recorded: no progress changes.", color = Look.Faint, fontSize = 13.sp)
                                 } else {
-                                    Kicker(if (single != null) "Admin · Topic ${unit.topics.indexOf(single) + 1} · ${single.exercises.size} ${if (single.exercises.size == 1) "exercise" else "exercises"}" else "Admin")
+                                    Kicker(if (single != null) "$label · Topic ${unit.topics.indexOf(single) + 1} · ${single.exercises.size} ${if (single.exercises.size == 1) "exercise" else "exercises"}" else label)
                                     Text(single?.title ?: unit.title, style = MaterialTheme.typography.headlineMedium)
                                     if (single == null) unit.subtitle?.let { InlineText(it, style = MaterialTheme.typography.bodyLarge.copy(color = Look.Muted)) }
                                     Text(
-                                        if (single != null) "The theory and every exercise of the topic on one page. Answers are checked but not recorded: no progress changes."
+                                        description ?: if (single != null) "The theory and every exercise of the topic on one page. Answers are checked but not recorded: no progress changes."
                                         else "Everything of the unit on one page. Answers are checked but not recorded: no progress changes.",
                                         color = Look.Faint,
                                         fontSize = 13.sp,
@@ -217,6 +232,7 @@ fun AdminScreen(course: Course, unitId: Uuid?, topicId: Uuid?, study: StudyServi
                             }
                         }
                     }
+                    header?.let { h -> item { PageItem { h() } } }
                     sections.forEach { sec -> unitItems(sec) }
                     item { Spacer(Modifier.height(28.dp)) }
                 }
