@@ -2,6 +2,7 @@ package com.polylingy.client
 
 import com.polylingy.core.content.CourseJson
 import com.polylingy.core.content.Topic
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -29,7 +30,10 @@ enum class AiProblem(val message: String) {
     UNREACHABLE("Can't reach the server. Check your connection and try again."),
     SIGNED_OUT("You were signed out. Sign in again to make a topic."),
     NOT_ALLOWED("This account can't use AI yet."),
-    NOT_FOUND("A topic can only be made for a course you published yourself. This course, unit or preset wasn't found among yours."),
+    NOT_FOUND("That course, unit or preset wasn't found."),
+    NOT_YOURS("Topics can only be made for and added to a course you published yourself. Pick another course."),
+    COURSE_CHANGED("This course has changed on the server since you got it. Update it from the Library, then try again."),
+    NOT_SAVED("The topic wasn't added. Try again."),
     TOO_SHORT("Select a little more text: at least ${AiLimits.MIN_SELECTION} characters."),
     TOO_LONG("That text is too long. Keep it shorter."),
     QUOTA("You've used today's limit of requests. Try again tomorrow."),
@@ -49,6 +53,9 @@ object AiLimits {
     const val MAX_NOTE = 300
 }
 
+/** A topic added to a course: the course's new [version] and its [hash] (as the catalog shows them), and the new topic's [topicId]. */
+data class TopicAdded(val version: Int, val hash: String, val topicId: Uuid)
+
 /** The server's AI over its fixed operations; implemented over HTTP on desktops. */
 interface AiApi {
     /** The presets a topic can be made by. [AiProblem.NOT_ALLOWED] when the account may not use the AI. */
@@ -56,12 +63,19 @@ interface AiApi {
 
     /** Asks for a draft (a minute at most). Nothing is saved anywhere. */
     fun topicDraft(token: String, query: TopicDraftQuery): TopicDraftReply
+
+    /**
+     * Adds the topic to the end of [unitId] of the person's own course (of the course when it has no units) as its next version.
+     * [baseHash] is the hash of the version they hold; a course that has changed since is [AiProblem.COURSE_CHANGED].
+     */
+    fun addTopic(token: String, courseId: Uuid, unitId: Uuid?, baseHash: String, topicJson: String): TopicAdded
 }
 
 /** The app run without a server. */
 object NoAiApi : AiApi {
     override fun presets(token: String): List<AiPreset> = throw AiException(AiProblem.OFFLINE)
     override fun topicDraft(token: String, query: TopicDraftQuery): TopicDraftReply = throw AiException(AiProblem.OFFLINE)
+    override fun addTopic(token: String, courseId: Uuid, unitId: Uuid?, baseHash: String, topicJson: String): TopicAdded = throw AiException(AiProblem.OFFLINE)
 }
 
 /** A draft ready to look at: the [topic] as the app reads it, its JSON ([topicJson], to send back when changing it), and what the server said. */
@@ -95,9 +109,16 @@ class AiGateway(
         return TopicDraft(read(reply.topicJson), reply.topicJson, reply.warnings, reply.remainingToday)
     }
 
+    /** Adds the draft (with [title] when the person changed it) to the course on the server: [baseHash] is the hash of the version this device holds. */
+    fun addTopic(courseId: Uuid, unitId: Uuid?, baseHash: String, draft: TopicDraft, title: String? = null): TopicAdded {
+        val topic = Json.parseToJsonElement(draft.topicJson) as? JsonObject ?: throw AiException(AiProblem.INVALID_DRAFT)
+        val named = title?.trim()?.takeIf { it.isNotEmpty() }?.let { JsonObject(topic + ("title" to JsonPrimitive(it))) } ?: topic
+        return api.addTopic(token(), courseId, unitId, baseHash, named.toString())
+    }
+
     /** The topic as the app reads it; what the server accepted is read again here, so a topic this app can't read is never shown. */
     private fun read(topicJson: String): Topic {
-        val topic = kotlinx.serialization.json.Json.parseToJsonElement(topicJson) as? JsonObject ?: throw AiException(AiProblem.INVALID_DRAFT)
+        val topic = Json.parseToJsonElement(topicJson) as? JsonObject ?: throw AiException(AiProblem.INVALID_DRAFT)
         val wrapped = buildJsonObject {
             put("name", "Draft")
             put("units", buildJsonArray { add(buildJsonObject { put("title", "Draft"); put("topics", buildJsonArray { add(topic) }) }) })

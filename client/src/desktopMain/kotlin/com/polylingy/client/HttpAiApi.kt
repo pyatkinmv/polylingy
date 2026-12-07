@@ -1,5 +1,6 @@
 package com.polylingy.client
 
+import kotlin.uuid.Uuid
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
@@ -35,7 +36,7 @@ class HttpAiApi(private val baseUrl: String) : AiApi, AutoCloseable {
 
     override fun close() = http.close()
 
-    private fun call(method: String, path: String, token: String, body: JsonElement? = null): JsonElement {
+    private fun call(method: String, path: String, token: String, body: JsonElement? = null, ofCourse: Boolean = false): JsonElement {
         val (status, text) = try {
             runBlocking {
                 val response = http.request("$baseUrl/api/v1$path") {
@@ -51,16 +52,17 @@ class HttpAiApi(private val baseUrl: String) : AiApi, AutoCloseable {
         } catch (e: Exception) {
             throw AiException(AiProblem.UNREACHABLE, e.message ?: e::class.simpleName)
         }
-        if (status >= 400) throw problem(status, text)
+        if (status >= 400) throw problem(status, text, ofCourse)
         return Json.parseToJsonElement(text)
     }
 
     /** What the server said went wrong (`application/problem+json`: `title` is the kind), as the person is told. */
-    private fun problem(status: Int, text: String): AiException {
+    private fun problem(status: Int, text: String, ofCourse: Boolean = false): AiException {
         val kind = runCatching { Json.parseToJsonElement(text).jsonObject["title"]?.jsonPrimitive?.content }.getOrNull()
         val problem = when {
             status == 401 -> AiProblem.SIGNED_OUT
-            status == 403 -> AiProblem.NOT_ALLOWED
+            status == 403 -> if (ofCourse) AiProblem.NOT_YOURS else AiProblem.NOT_ALLOWED
+            kind == "version-conflict" -> AiProblem.COURSE_CHANGED
             status == 404 -> AiProblem.NOT_FOUND
             kind == "selection-too-short" -> AiProblem.TOO_SHORT
             status == 413 -> AiProblem.TOO_LONG
@@ -94,11 +96,21 @@ class HttpAiApi(private val baseUrl: String) : AiApi, AutoCloseable {
                 })
             }
         }
-        val answer = call("POST", "/ai/topic-drafts", token, body).jsonObject
+        val answer = call("POST", "/ai/topic-drafts", token, body, ofCourse = true).jsonObject
         return TopicDraftReply(
             answer.getValue("topic").toString(),
             (answer["warnings"] as? JsonArray)?.strings().orEmpty(),
             (answer["usage"] as? JsonObject)?.get("remainingToday")?.jsonPrimitive?.int ?: 0,
         )
+    }
+
+    override fun addTopic(token: String, courseId: Uuid, unitId: Uuid?, baseHash: String, topicJson: String): TopicAdded {
+        val body = buildJsonObject {
+            unitId?.let { put("unitId", it.toString()) }
+            put("baseHash", baseHash)
+            put("topic", Json.parseToJsonElement(topicJson))
+        }
+        val answer = call("POST", "/publish/$courseId/topics", token, body, ofCourse = true).jsonObject
+        return TopicAdded(answer.getValue("version").jsonPrimitive.int, answer.getValue("hash").jsonPrimitive.content, Uuid.parse(answer.getValue("topicId").jsonPrimitive.content))
     }
 }

@@ -86,7 +86,8 @@ class AiTest {
             return assertFailsWith<AiException> { gateway().draft(course, unit, "grammar", "abcd", null) }.problem
         }
         assertEquals(AiProblem.SIGNED_OUT, problem(401, "unauthorized"))
-        assertEquals(AiProblem.NOT_ALLOWED, problem(403, "forbidden"))
+        assertEquals(AiProblem.NOT_YOURS, problem(403, "forbidden"), "for a course, a 403 means it is someone else's")
+        assertEquals(AiProblem.COURSE_CHANGED, problem(409, "version-conflict"))
         assertEquals(AiProblem.NOT_FOUND, problem(404, "not-found"))
         assertEquals(AiProblem.TOO_LONG, problem(413, "context-too-long"))
         assertEquals(AiProblem.INVALID_DRAFT, problem(422, "draft-invalid"))
@@ -105,5 +106,20 @@ class AiTest {
         val dead = HttpAiApi("http://127.0.0.1:1")
         val problem = assertFailsWith<AiException> { AiGateway(dead, { "tok" }, { now }).draft(course, unit, "grammar", "abcd", null) }.problem
         assertEquals(AiProblem.UNREACHABLE, problem)
+    }
+
+    @Test fun noRightToTheAiIsToldAtThePresetsAndAnAddedTopicGoesWithTheTitleTheHashAndTheUnit() {
+        status = 403; answer = """{"title":"forbidden","status":403}"""
+        assertEquals(AiProblem.NOT_ALLOWED, assertFailsWith<AiException> { gateway().presets() }.problem)
+        status = 200; answer = """{"topic":$topic,"warnings":[],"usage":{"remainingToday":6}}"""
+        val draft = gateway().draft(course, unit, "grammar", "She has worked here since 2019.", null)
+        val topicId = Uuid.random()
+        requests.clear()
+        status = 201; answer = """{"courseId":"$course","version":4,"hash":"h4","topicId":"$topicId"}"""
+        val added = gateway().addTopic(course, unit, "h3", draft, title = " My title ")
+        assertEquals(TopicAdded(4, "h4", topicId), added)
+        val sent = requests.single()
+        assertTrue(sent.startsWith("POST /api/v1/publish/$course/topics "), sent)
+        assertTrue(""""baseHash":"h3"""" in sent && """"unitId":"$unit"""" in sent && """"title":"My title"""" in sent, sent)
     }
 }
