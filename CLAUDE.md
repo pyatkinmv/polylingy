@@ -138,7 +138,7 @@ To write a course (by hand or from a book), follow `.claude/skills/make-course/S
 | `docs/architecture.md` | Architecture: modules, documents vs journal, replay, behaviour decisions, known debts, sync concept, open questions |
 | `docs/server-and-sync.md` | Working document on the server, accounts and sync: status checklist at the top, open questions with examples, decision log |
 | `docs/install.md` | Installing, updating, where the data is, backups, moving to another computer |
-| `docs/ai-topic-design.md` | AI «Make a topic»: выбранный вид и поведение клиента по слоям, метка на фразе `<<…>>`, сохранение темы в курс, что осталось |
+| `docs/ai-topic-design.md` | AI «Make a topic»: выбранный вид и поведение клиента по слоям, сохранение темы в курс, что решено про разбор ответа role-play, что осталось |
 | `docs/vm-deploy.md` | The backend on the shared Google Cloud VM next to Dictara: what is where, ports, firewall, memory, how to update by hand |
 | `docs/roadmap.md` | What is left before the first release (iteration 1, MVP 0.8.0 alpha) and what follows |
 | `docs/learning-model.md` | Learning model: units, rounds, grades, course policies, checking and typos |
