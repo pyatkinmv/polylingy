@@ -45,6 +45,8 @@ docker compose exec -T db psql -U "$POLYLINGY_DB_USER" polylingy -c "UPDATE user
 
 3. The presets live in the table `ai_presets`; the text of a preset (`prompt`) is put in and changed there by hand (never in a migration or in the repository). One row: `slug` (what the app sends), `title`, `description`, `prompt`, `model` (for example `gemini-3.5-flash`), `thinking_budget` (1024; `NULL` lets the model decide, `0` switches thinking off), `enabled`. To change the text without writing it in a shell, put it in a file and use `psql -v prompt="$(cat prompt.md)"` with `UPDATE ai_presets SET prompt = :'prompt' WHERE slug = '...'`.
 
+A copy of the first preset (`grammar`: the text and its settings) is kept outside the repository, on the author's computer, in `Documents/polylingy-private/ai-presets/` (`grammar.md`, `grammar.meta.txt`); the database is the only other place the text lives, so change it in both.
+
 Every request is a row of `ai_requests` (who, when, preset, tokens, time, and the texts of the request and of the answer). The texts are emptied after 30 days (every night at 04:00 UTC and when the server starts); the rows stay. The privacy page says so.
 
 ## The bucket for the files of courses (once)

@@ -138,18 +138,22 @@ private fun WillBeAddedTo(maker: TopicMaker, s: MakerState) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("Will be added to", color = Look.Muted, fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Picker("ai-course", s.target?.courseName ?: "Pick a course", s.targets.map { it.courseName to it.courseId }, maker::chooseCourse)
+            Picker("ai-course", s.target?.courseName ?: "Pick a course", s.targets.map { it.courseName to it.courseId }, maker::chooseCourse, Modifier.weight(1f))
             val units = s.target?.units.orEmpty()
-            if (units.isNotEmpty()) Picker("ai-unit", s.unitName ?: "Pick a unit", units.map { it.second to it.first }, maker::chooseUnit)
+            if (units.isNotEmpty()) Picker("ai-unit", s.unitName ?: "Pick a unit", units.map { it.second to it.first }, maker::chooseUnit, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun Picker(tag: String, current: String, options: List<Pair<String, Uuid>>, onPick: (Uuid) -> Unit) {
+// The two pickers share the row; a long name is cut with an ellipsis, the arrow stays visible.
+private fun Picker(tag: String, current: String, options: List<Pair<String, Uuid>>, onPick: (Uuid) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { open = true }, shape = RoundedCornerShape(8.dp), modifier = Modifier.testTag(tag)) { Text("$current ▾", maxLines = 1) }
+    Box(modifier) {
+        OutlinedButton(onClick = { open = true }, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag(tag)) {
+            Text(current, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(" ▾")
+        }
         DropdownMenu(open, { open = false }) {
             options.forEach { (name, id) -> DropdownMenuItem(text = { Text(name) }, onClick = { open = false; onPick(id) }) }
         }
