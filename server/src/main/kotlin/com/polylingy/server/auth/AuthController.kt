@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
 
-data class DevLoginRequest(val email: String, val deviceId: UUID, val deviceName: String = "device", val publisher: Boolean = false)
+data class DevLoginRequest(val email: String, val deviceId: UUID, val deviceName: String = "device", val publisher: Boolean = false, val ai: Boolean = false)
 data class IdTokenRequest(val idToken: String, val deviceId: UUID, val deviceName: String = "device")
 data class SessionResponse(val userId: UUID, val sessionId: UUID, val sessionToken: String)
 data class SessionItem(val id: UUID, val deviceId: UUID, val deviceName: String, val createdAt: Instant, val lastUsedAt: Instant, val current: Boolean)
@@ -35,6 +35,7 @@ class AuthController(
         if (!devLogin) throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such path")
         val s = sessions.signIn("dev", body.email.trim().lowercase(), body.email.trim(), body.deviceId, body.deviceName)
         if (body.publisher) sessions.allowPublishing(s.userId)
+        if (body.ai) sessions.allowAi(s.userId)
         Audit.record("sign-in", s.userId, "provider" to "dev", "session" to s.sessionId)
         return SessionResponse(s.userId, s.sessionId, s.token)
     }

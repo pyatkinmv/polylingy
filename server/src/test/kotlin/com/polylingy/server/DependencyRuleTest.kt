@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
  * the `api` package of the other: `com.polylingy.server.<component>.api`. Checked on the imports of the sources, so no library is needed.
  */
 class DependencyRuleTest {
-    private val components = setOf("auth", "journal", "userdata", "catalog", "files")
+    private val components = setOf("auth", "journal", "userdata", "catalog", "files", "ai")
     private val root = File("src/main/kotlin/com/polylingy/server")
 
     @Test fun aComponentUsesAnotherOnlyThroughItsApiPackage() {
