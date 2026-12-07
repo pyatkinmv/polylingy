@@ -159,9 +159,9 @@ class AiApiTest {
         assertEquals(200, draft(me, course, selection = "abc").statusCode())
     }
 
-    @Test fun onlyTheOwnersCourseAndARealUnitAndAnEnabledPresetAreAccepted() {
+    @Test fun onlyTheOwnersCourseAndARealUnitAndAnEnabledPresetAreAcceptedAndSomeoneElsesCourseIsForbidden() {
         val me = person(); val course = publishCourse(me); val other = person()
-        assertEquals(404, draft(other, course).statusCode())
+        assertEquals(403, draft(other, course).statusCode())
         assertEquals(404, draft(me, UUID.randomUUID()).statusCode())
         assertEquals(404, draft(me, course, preset = "off").statusCode())
         assertEquals(404, draft(me, course, preset = "nope").statusCode())

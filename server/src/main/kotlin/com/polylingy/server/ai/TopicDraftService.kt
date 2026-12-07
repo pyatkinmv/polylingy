@@ -1,6 +1,7 @@
 package com.polylingy.server.ai
 
 import com.polylingy.server.catalog.api.OwnedCourses
+import com.polylingy.server.catalog.api.OwnedLookup
 import com.polylingy.server.web.ApiException
 import com.polylingy.server.web.Audit
 import kotlinx.serialization.json.Json
@@ -50,7 +51,11 @@ class TopicDraftService(
         val context = request.context?.trim()?.takeIf { it.isNotEmpty() }
         val note = request.previousNote?.trim()?.takeIf { it.isNotEmpty() }
         checkSizes(selection, context, note, request.previousTopic)
-        val course = courses.latest(userId, request.courseId) ?: throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such course of yours")
+        val course = when (val found = courses.latest(userId, request.courseId)) {
+            is OwnedLookup.Mine -> found.course
+            OwnedLookup.NotMine -> throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "A topic can only be made for a course you published yourself")
+            OwnedLookup.Missing -> throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such course")
+        }
         val unitTitle = request.unitId?.let { unitTitle(course.json, it) ?: throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such unit in the course") }
         val preset = store.preset(request.presetId) ?: throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such preset")
 
