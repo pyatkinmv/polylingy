@@ -81,12 +81,14 @@ class AiTest {
     }
 
     @Test fun theFailuresOfTheServerBecomeWhatThePersonIsTold() {
-        fun problem(code: Int, title: String): AiProblem {
-            status = code; answer = """{"title":"$title","status":$code}"""
+        fun problem(code: Int, title: String, detail: String = ""): AiProblem {
+            status = code; answer = """{"title":"$title","status":$code,"detail":"$detail"}"""
             return assertFailsWith<AiException> { gateway().draft(course, unit, "grammar", "abcd", null) }.problem
         }
         assertEquals(AiProblem.SIGNED_OUT, problem(401, "unauthorized"))
         assertEquals(AiProblem.NOT_YOURS, problem(403, "forbidden"), "for a course, a 403 means it is someone else's")
+        assertEquals(AiProblem.NOT_PUBLISHER, problem(403, "forbidden", "This account may not publish courses"), "not being a publisher is told apart")
+        assertEquals(AiProblem.NO_ARCHIVE, problem(422, "no-archive", "This version of the course has no archive to add to"))
         assertEquals(AiProblem.COURSE_CHANGED, problem(409, "version-conflict"))
         assertEquals(AiProblem.NOT_FOUND, problem(404, "not-found"))
         assertEquals(AiProblem.TOO_LONG, problem(413, "context-too-long"))
