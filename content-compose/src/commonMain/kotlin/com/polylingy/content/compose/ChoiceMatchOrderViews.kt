@@ -130,7 +130,8 @@ internal fun ChoiceView(
                     // Numbers read 0, 1, 2 from the left even in a right-to-left line: a row of digits has no other order.
                     val numbers = shuffled[p].all { it.trim().toDoubleOrNull() != null }
                     CompositionLocalProvider(if (numbers) LocalLayoutDirection provides LayoutDirection.Ltr else LocalLayoutDirection provides LocalLayoutDirection.current) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // A FlowRow, not a Row: long options wrap to the next line at their own width instead of being squeezed into a column of letters.
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                             for (option in shuffled[p]) {
                                 Option(option, response.picked[p] == option, check?.result, enabled = checks == null, right = check != null && check.rightAnswer == option) {
                                     onChange(Response.Choice(response.picked.toMutableList().also { it[p] = option }))
