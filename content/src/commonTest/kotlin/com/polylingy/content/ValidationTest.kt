@@ -22,6 +22,20 @@ class ValidationTest {
         assertEquals(emptyList(), ContentJson.decode(Content.serializer(), Samples.theory).validate(Path("theory")))
     }
 
+    @Test fun zoomablePictureIsForTheoryOnly() {
+        val picture = """{ "type": "image", "src": "images/a.png", "alt": "A", "zoomable": true }"""
+        assertEquals(emptyList(), blockProblems(picture))
+        assertEquals(false, (ContentJson.decode(Block.serializer(), """{ "type": "image", "src": "images/a.png", "alt": "A" }""") as Block.Picture).zoomable)
+        // inside an exercise (its passage, its explanation, nested in a section) a click belongs to the exercise
+        val blocks = """{ "format": "blocks", "blocks": [ { "type": "section", "blocks": [ $picture ] } ] }"""
+        for (layer in listOf("passage", "explanation")) {
+            val problems = problemsOf(ex("choice", """"$layer": $blocks, "items": [{ "text": "x {{a|b}}" }]"""))
+            assertEquals(1, problems.size, layer)
+            assertTrue(problems.single().contains("$layer.blocks[0].blocks[0].zoomable"), problems.single())
+        }
+        assertEquals(emptyList(), problemsOf(ex("choice", """"passage": ${blocks.replace(", \"zoomable\": true", "").replace(""", "zoomable": true""", "")}, "items": [{ "text": "x {{a|b}}" }]""")))
+    }
+
     @Test fun itemCounts() {
         val counts = Samples.exercises.mapValues { exercise(it.value).itemCount }
         assertEquals(mapOf("gaps" to 4, "choice" to 2, "pictures" to 2, "table" to 4, "match" to 3, "order" to 2,
