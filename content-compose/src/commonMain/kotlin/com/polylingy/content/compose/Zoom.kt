@@ -3,7 +3,6 @@ package com.polylingy.content.compose
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -39,17 +38,15 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.polylingy.content.Image as ContentImage
 
-/** A picture that opens on a click: a hand over it, a little larger and an outline in the accent while pointed at. [onOpen] shows it whole. */
+/** A picture that opens on a click: a hand over it and a barely noticeable growth while pointed at (no outline). [onOpen] shows it whole. */
 internal fun Modifier.zoomable(alt: String, onOpen: () -> Unit): Modifier = composed {
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
-    val scale by animateFloatAsState(if (hovered) 1.03f else 1f)
-    val shape = RoundedCornerShape(12.dp)
+    val scale by animateFloatAsState(if (hovered) 1.01f else 1f)
     Modifier
         .graphicsLayer { scaleX = scale; scaleY = scale }
         .hoverable(hover)
         .pointerHoverIcon(PointerIcon.Hand)
-        .border(2.dp, if (hovered) colors.accent else Color.Transparent, shape)
         .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = "Open the picture: $alt", onClick = onOpen)
 }
 
