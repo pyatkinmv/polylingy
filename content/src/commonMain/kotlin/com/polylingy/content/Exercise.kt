@@ -556,6 +556,11 @@ private fun Checks.common(exercise: Exercise, at: Path) {
     text(exercise.instruction, at / "instruction")
     exercise.wordBank.forEachIndexed { i, word -> notBlank(word, (at / "wordBank")[i]) }
     exercise.passage?.let { nested(it.validate(at / "passage")) }
+    for ((layer, content) in listOf("passage" to exercise.passage, "explanation" to exercise.explanation)) {
+        content?.walk(at / layer)?.forEach { (path, block) ->
+            if (block is Block.Picture && block.zoomable) error(path / "zoomable", "a picture inside an exercise cannot be zoomable: a click there belongs to the exercise")
+        }
+    }
     exercise.look?.let { nested(it.validate(at / "look")) }
     exercise.aside?.let { nested(it.validate(at / "aside")) }
     audio(exercise.audio, at / "audio")

@@ -89,12 +89,16 @@ sealed interface Block {
         }
     }
 
-    /** A picture. Its [size] is a word, not pixels (the same words as an exercise's aside): the app keeps it small enough not to fill a wide window. */
+    /**
+     * A picture. Its [size] is a word, not pixels (the same words as an exercise's aside): the app keeps it small enough not to fill a wide window.
+     * With [zoomable] a click opens it whole over the window (the picture hints at it when pointed at); off by default. Only a picture of the theory
+     * may have it: inside an exercise (its passage, explanation) it is an error, because there a click belongs to the exercise.
+     */
     @Serializable
     @SerialName("image")
     data class Picture(
         val src: String, val alt: String, val caption: Inline? = null, val size: Aside.Size? = null,
-        val description: String? = null, val made: String? = null,
+        val description: String? = null, val made: String? = null, val zoomable: Boolean = false,
     ) : Block {
         val image: Image get() = Image(src, alt, caption, description, made)
         override fun validate(at: Path) = checks { image(src, alt, caption, description, made, at) }

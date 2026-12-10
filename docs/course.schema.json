@@ -687,6 +687,11 @@
             "large"
           ],
           "default": "medium"
+        },
+        "zoomable": {
+          "description": "A click opens the picture whole over the window; off by default. Not allowed inside an exercise (its passage, its explanation).",
+          "type": "boolean",
+          "default": false
         }
       },
       "required": [

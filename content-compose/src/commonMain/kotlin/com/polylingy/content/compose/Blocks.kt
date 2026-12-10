@@ -171,7 +171,7 @@ fun BlockView(block: Block, onLink: (Block.Link) -> Unit = {}) {
             ) { inside() }
         }
         is Block.Picture -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            Picture(block.image, Modifier.widthIn(max = pictureMaxWidth(block.size)), rounded = true)
+            Picture(block.image, Modifier.widthIn(max = pictureMaxWidth(block.size)), rounded = true, zoomable = block.zoomable)
         }
         is Block.Table -> CellTable(block.head, block.rows, block.appearance ?: Block.Table.Appearance())
         is Block.Dialogue -> if (block.look == Block.Dialogue.Style.BUBBLES) DialogueBubbles(block) else Column(
@@ -407,7 +407,7 @@ private fun WithAside(aside: Block?, asideFirst: Boolean, onLink: (Block.Link) -
             val picture = aside as? Block.Picture
             Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (asideFirst) {
-                    if (picture != null && picture.size == com.polylingy.content.Aside.Size.SMALL) Picture(picture.image, Modifier.size(SmallAside), crop = true, rounded = true) else BlockView(aside, onLink)
+                    if (picture != null && picture.size == com.polylingy.content.Aside.Size.SMALL) Picture(picture.image, Modifier.size(SmallAside), crop = true, rounded = true, zoomable = picture.zoomable) else BlockView(aside, onLink)
                 }
                 Box(Modifier.fillMaxWidth()) { main() }
                 if (!asideFirst) BlockView(aside, onLink)
@@ -421,7 +421,7 @@ private fun WithAside(aside: Block?, asideFirst: Boolean, onLink: (Block.Link) -
             }
             val place = @Composable {
                 if (picture != null && picture.size == com.polylingy.content.Aside.Size.SMALL) {
-                    Picture(picture.image, Modifier.size(asideWidth), crop = true, rounded = true)
+                    Picture(picture.image, Modifier.size(asideWidth), crop = true, rounded = true, zoomable = picture.zoomable)
                 } else Box(Modifier.width(asideWidth)) { BlockView(aside, onLink) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -435,10 +435,12 @@ private fun WithAside(aside: Block?, asideFirst: Boolean, onLink: (Block.Link) -
 
 /** A picture as wide as its place allows, as tall as its proportions say; its description when it can't be loaded. */
 @Composable
-fun Picture(image: Image, modifier: Modifier = Modifier, crop: Boolean = false, rounded: Boolean = false, contain: Boolean = false) {
+fun Picture(image: Image, modifier: Modifier = Modifier, crop: Boolean = false, rounded: Boolean = false, contain: Boolean = false, zoomable: Boolean = false) {
     val bitmap = LocalImageLoader.current.load(image.src)
     val shape = RoundedCornerShape(if (rounded) 12.dp else 0.dp)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // A zoomable picture (theory only, `zoomable` of the image block) shows that it can be clicked and opens whole over the window.
+    var zoomed by remember { mutableStateOf(false) }
+    Column(modifier.then(if (zoomable && bitmap != null) Modifier.zoomable(image.alt) { zoomed = true } else Modifier), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (bitmap != null && contain) {
             // A card: the whole picture, centred, never cut; a square picture fills a square place exactly.
             Image(bitmap, contentDescription = image.alt, modifier = Modifier.fillMaxSize().clip(shape), contentScale = ContentScale.Fit)
@@ -461,6 +463,7 @@ fun Picture(image: Image, modifier: Modifier = Modifier, crop: Boolean = false, 
         }
         image.caption?.let { InlineText(it, style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic, color = colors.muted)) }
     }
+    if (zoomed && bitmap != null) ImageViewer(bitmap, image) { zoomed = false }
 }
 
 @Composable
