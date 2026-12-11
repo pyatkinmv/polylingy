@@ -47,6 +47,12 @@ fun main() {
     val log = KotlinLogging.logger {}
     log.info { "Polylingy $APP_VERSION_LABEL starting, data in $dataDir" }
     Thread.setDefaultUncaughtExceptionHandler { thread, e ->
+        // A known fault of Compose: starting a selection on a long page sorts its text pieces by place, and the sort can fail with
+        // "Comparison method violates its general contract". Nothing is lost (the click just selects nothing), so no dialog.
+        if (e is IllegalArgumentException && e.message?.startsWith("Comparison method violates") == true && e.stackTrace.any { it.className.endsWith("SelectionRegistrarImpl") }) {
+            log.warn(e) { "Selection sort failed (a known fault of Compose), ignored" }
+            return@setDefaultUncaughtExceptionHandler
+        }
         log.error(e) { "Uncaught exception in thread ${thread.name}" }
         ErrorReport.report(e) // the window tells the user; the details are in the log
     }
