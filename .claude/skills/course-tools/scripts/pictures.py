@@ -1,5 +1,7 @@
 """pictures.py [id ...]: pictures through Gemini into raw/<id>.png (1:1). Run from the unit's folder.
-Prompts: prompts.json = {"<id>": "<the scene, one clear object>"}; STYLE is added to each. Ids already drawn are skipped; a redraw keeps the old file as <id>.prev<time>.png.
+Prompts: prompts.json = {"<id>": "<the scene, one clear object>"}; STYLE is added to each.
+A sheet (several pictures in one request, cut afterwards by sheets.py) is written as {"<sheet id>": {"prompt": "<a grid of N separate panels, what is in each, in order>", "ratio": "3:2",
+"sheet": {"rows": 2, "cols": 3, "names": ["id1", "id2", ...]}}}: the panels are saved as raw/<name>.png, the sheet as raw/<sheet id>.png. Ids already drawn are skipped; a redraw keeps the old file as <id>.prev<time>.png.
 The key is read from GEMINI_API_TOKEN in a .env file of the folder or of any parent (never printed).
 Every picture drawn is recorded in image_info.json of the folder: {"<id>": {"made": "<model, aspect ratio, the full prompt>", "description": "<what is on it; written by hand or by the course's tool>"}}.
 A course builder copies `made` and `description` into the `image` block (hidden fields of the format, see docs/content-format.md, section 7), so that a person or a tool reading the JSON can tell what a picture shows and how it was made.
@@ -11,6 +13,8 @@ import sys
 import time
 import urllib.error
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 HERE = os.getcwd()
 MODEL = "gemini-2.5-flash-image"
@@ -73,5 +77,16 @@ if __name__ == "__main__":
     k = key()
     ids = sys.argv[1:] or [i for i in C if not os.path.exists(os.path.join(RAW, f"{i}.png"))]
     for pid in ids:
-        print(pid, "saved" if make(pid, C[pid] + " " + STYLE, "1:1", k) else "FAILED")
+        spec = C[pid]
+        if isinstance(spec, dict):
+            ok = make(pid, spec["prompt"] + " " + STYLE, spec.get("ratio", "1:1"), k)
+            if ok and spec.get("sheet"):
+                from sheets import cut_sheet
+                sh = spec["sheet"]
+                cut_sheet(os.path.join(RAW, f"{pid}.png"), sh["rows"], sh["cols"], sh["names"], RAW)
+                for n in sh["names"]:
+                    record(n, f"panel of the sheet {pid}: " + spec["prompt"], spec.get("ratio", "1:1"))
+        else:
+            ok = make(pid, spec + " " + STYLE, "1:1", k)
+        print(pid, "saved" if ok else "FAILED")
         time.sleep(1)

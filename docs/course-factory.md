@@ -52,6 +52,7 @@ Each has its own source, rules and generator. Read the rules first, then the too
 | Kind | Rules and tools | Work folder (git-ignored) | Lives |
 |---|---|---|---|
 | Film or video (words of a transcript; one unit per film or video) | skill `make-film-course` (`INDEX.md`) | `build-notes/film*`, `video1-tbpn` | server: "Movies English", "English from Videos" |
+| Phrasebook (basic social phrases, one unit per language) | skill `make-phrasebook-course` (`PLAYBOOK.md`) | `build-notes/phrases-<lang>` | server: "Слова на каждый день" (unit Français) |
 | Book (Buryat, Arabic, Chinese…) | skill `make-course` | `build-notes/buryat` (own repository), `arabic-*` | see its notes |
 | History of painting | `build-notes/painting/RULES.md`, `QUALITY-PLAYBOOK.md` | `build-notes/painting` | local only |
 | AI: how it works and where it goes | `build-notes/ai-course/AI-COURSE-PLAYBOOK.md`, `ai_check.py` | `build-notes/ai-course` | local only |
