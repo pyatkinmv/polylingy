@@ -1,4 +1,4 @@
-"""find_words.py <regex> ...: lines of transcript.txt (with their number and position in percent) that match."""
+"""film_find_words.py <regex> ...: lines of transcript.txt (with their number and position in percent) that match."""
 import re
 import sys
 import os

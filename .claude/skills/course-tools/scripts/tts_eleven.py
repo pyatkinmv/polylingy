@@ -1,4 +1,4 @@
-"""Sound for the exercises of a film course through ElevenLabs (REST, the key is read from .env and never printed).
+"""Sound for the exercises of a course through ElevenLabs (REST, the key is read from .env and never printed).
 
     text_for(exercise)  -> None (not voiced) or a list of (speaker, text): the sentence with the right answers filled in, a talk by its speakers, an order exercise as a sentence or a talk
     speak(text, voice_id, out_path)  -> an mp3; results are cached by (model, voice, settings, text) in audio_cache/, so only changed texts are paid for
@@ -12,7 +12,7 @@ import re
 import sys
 import urllib.request
 
-HERE = os.getcwd()  # run from the film's folder: the cache and the .env are looked for here and in the parents
+HERE = os.getcwd()  # run from the course's work folder: the cache and the .env are looked for here and in the parents
 
 
 def _find_env():

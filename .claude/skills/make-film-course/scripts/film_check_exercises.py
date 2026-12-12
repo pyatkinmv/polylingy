@@ -1,4 +1,4 @@
-"""check_exercises.py: hard checks of the exercises, the quotes and the plan of a film course (used by check_course.py; SKILL.md sections 1 to 3).
+"""film_check_exercises.py: hard checks of the exercises, the quotes and the plan of a film course (used by film_check_course.py; SKILL.md sections 1 to 3).
 
 For topics that are not `legacy` in the plan every finding is an error; for legacy topics it is a note.
 

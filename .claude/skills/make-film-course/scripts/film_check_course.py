@@ -1,13 +1,13 @@
-"""check_course.py: hard checks of the theory of a film course against SKILL.md (section 2). It fails (exit 1) on the first kind of violation, listing all of them.
+"""film_check_course.py: hard checks of the theory of a film course against SKILL.md (section 2). It fails (exit 1) on the first kind of violation, listing all of them.
 
-  python -X utf8 check_course.py <film.json> <topic_plan.json> [--full]
+  python -X utf8 film_check_course.py <film.json> <topic_plan.json> [--full]
 
 Structural checks (always; gen.py runs them and writes no zip when they fail):
   * 4-6 blocks in the theory of a topic;
   * Key Difference, "In the film" (or `no_film_reason` in the plan) and a visual (an image, or `visual_reason` in the plan);
   * a "Phrases" list: at most 5 lines and every word of the topic is in some line;
   * a warning only with `warning_reason`; no two blocks with a table in a row;
-  * exercises, quotes, pictures and the plan: see check_exercises.py
+  * exercises, quotes, pictures and the plan: see film_check_exercises.py
   * the same skeleton (the sequence of kinds of blocks) in at most 3 topics of the course and never in two topics in a row;
   * every topic that is not `legacy` has `why` (`legacy` topics, made before the check, are exempt from `why` and from the skeleton count only) in the plan: why these blocks (at least 25 characters).
 --full also measures the height of the theory of every topic with the real app (FilmShotsUiTest, window 832 wide, answers shown) and requires 750-1400 px.
@@ -21,7 +21,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import check_exercises
+import film_check_exercises as check_exercises
 
 MIN_H, MAX_H = 750, 1400
 MAX_SAME = 3  # topics with the same skeleton (raised from 2 on the user's remark: do not add blocks only to look different)

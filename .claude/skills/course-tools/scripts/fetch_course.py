@@ -1,6 +1,6 @@
 r"""fetch_course.py [course name or id] [--server URL] [--out base.zip]: downloads the course as the server holds it (the catalog is open, no sign-in)
 and prints its units, topic counts, ids and version. The zip is the base for add_unit.py: the new unit is added to it and every old id stays.
-Default: course "Movies English", server https://polylingy.com, output base.zip in the current folder."""
+The course is named by its name or id (required); default server https://polylingy.com, output base.zip in the current folder."""
 import json
 import sys
 import urllib.request
@@ -20,12 +20,14 @@ def opt(name, default):
 
 server = opt("--server", "https://polylingy.com").rstrip("/")
 out = opt("--out", "base.zip")
-key = args[0] if args else "Movies English"
+if not args:
+    raise SystemExit("name or id of the course is required, e.g.: fetch_course.py \"Movies English\"")
+key = args[0]
 
 
 def get(url):
     # Cloudflare in front of the server refuses the default Python agent (403)
-    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "film-course-kit"}), timeout=600)
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "polylingy-course-tools"}), timeout=600)
 
 
 catalog = json.load(get(server + "/api/v1/catalog/courses"))["courses"]

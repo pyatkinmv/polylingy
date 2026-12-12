@@ -8,7 +8,7 @@ import os
 import re
 import uuid
 
-from ipa import ipa, phrase  # American IPA from CMUdict; see ipa.py
+from film_ipa import ipa, phrase  # American IPA from CMUdict; see film_ipa.py
 
 # ------------------------------------------------------------------ blocks of theory
 def T(t):
@@ -35,10 +35,22 @@ def lines(*pairs):
     return {"type": "examples", "items": [{"text": q, "translation": g} for q, g in pairs]}
 
 
+def _image_info():
+    """image_info.json of the work folder (written by pictures.py and strips.py): what is on a picture and how it was made."""
+    import json
+    import os
+    p = os.path.join(os.getcwd(), "image_info.json")
+    return json.load(open(p, encoding="utf8")) if os.path.exists(p) else {}
+
+
 def img(name, alt, size="medium", caption=None):
     d = {"type": "image", "src": f"images/{name}.png", "alt": alt, "size": size}
     if caption:
         d["caption"] = caption
+    info = _image_info().get(name, {})
+    for k in ("description", "made"):
+        if info.get(k):
+            d[k] = info[k][:2000]
     return d
 
 

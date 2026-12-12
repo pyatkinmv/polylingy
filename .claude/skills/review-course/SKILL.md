@@ -5,12 +5,12 @@ description: Check a finished or changed Polylingy course with fresh, isolated r
 
 # Isolated review of a course
 
-> **Scope: only for the Buryat course** (its units, readings, pictures, books and the files under `build-notes/buryat`). It is not a general tool: it holds
-> rules, paths and checks that make sense only there. Do not use it on another course (for example an English course made from a film); read it, at most, as a
-> reference for ideas and copy what is useful into that course's own skill.
+> **The method is the same for every kind of course.** What is specific to a kind goes into the prompt and into the triage of that kind: the persona and the facts
+> to check (a language, a field), the sources that settle a doubt, the kind's own checks. For the Buryat course that is `make-course/review-buryat.md`; for films
+> `make-film-course/06-review.md`; for the other kinds, their own rules. Read the file of the kind together with this one.
 
-`checkCourse` and `lint.py` prove that a course file is valid. This proves it is **understandable, solvable and correct in the language** — judged by
-readers who know nothing of the author's reasoning, which is exactly what the author cannot do alone.
+The checks of a kind (`checkCourse`, a linter, `sanity.py`, `film_check_course.py`…) prove that a course file is valid. This proves it is **understandable,
+solvable and correct in its subject** — judged by readers who know nothing of the author's reasoning, which is exactly what the author cannot do alone.
 
 ## Why isolated
 
@@ -18,12 +18,12 @@ An author (or the agent that wrote the course) "sees" what is meant: the key loo
 book. A reviewer that has only the page cannot. So:
 - every reviewer is a **new** subagent with **no history**: do not continue an old reviewer with a message, and do not tell it what was fixed or why;
 - it gets only a text dump of the unit (and of the earlier units, to know what the learner has been taught), not the generator, the source or the chat;
-- one reviewer per unit, started together in the background (the strongest model: they must judge the language), then read their reports as they arrive.
+- one reviewer per unit (or per shard of a few topics), started together in the background (the strongest model: they must judge the subject), then read their reports as they arrive.
 
 ## Steps
 
-0. **Student view.** `python .claude/skills/review-course/student_view.py <course.zip|json> <folder>` writes `unit1_student.txt`… : every exercise exactly as the learner sees it in the app, WITHOUT the key (blanks as `[____]`, pills as `[a | b]`, match columns and order tiles scrambled). Give it to the reviewers together with the dump and tell them to solve from it first: a blank that hides a whole word with nothing to derive it from (no translation, no related word) is a defect that the key-marked dump hides. The same rule is checked by `sanity.py` ("пропуск без подсказки").
-1. **Dump.** `python .claude/skills/review-course/dump_course.py <course.zip|json> <folder>` writes `unit1_dump.txt`, `unit2_dump.txt`… The dump shows theory,
+0. **Student view.** `python .claude/skills/course-tools/scripts/student_view.py <course.zip|json> <folder>` writes `unit1_student.txt`… : every exercise exactly as the learner sees it in the app, WITHOUT the key (blanks as `[____]`, pills as `[a | b]`, match columns and order tiles scrambled). Give it to the reviewers together with the dump and tell them to solve from it first: a blank that hides a whole word with nothing to derive it from (no translation, no related word) is a defect that the key-marked dump hides.
+1. **Dump.** `python .claude/skills/course-tools/scripts/dump_course.py <course.zip|json> <folder>` writes `unit1_dump.txt`, `unit2_dump.txt`… The dump shows theory,
    topics and exercises, the key marked (the first option of `{{a|b|c}}` is right, `ORDER` is the right order, `PAIR` the right match), readings as `‹…›`,
    pictures as their `alt`. Reviewers cannot see pictures or hear audio: say so.
 2. **Launch** one `Agent` per unit (`general-purpose`, background) with the prompt below. Fill in the language, the audience, the file paths and what to
@@ -32,31 +32,31 @@ book. A reviewer that has only the page cannot. So:
    - *fix* — objectively wrong (a key with two right answers, a form that does not exist, text the learner cannot read, a hint that gives the answer);
    - *reject* — wrong, or contrary to a rule the user set (say why in the report);
    - *ask the user* — taste and structure (merging exercises, moving topics, removing readings).
-   Check anything that touches the source against the source (the book's answer key settles a key; a reviewer's memory does not). A doubt about a word or form is checked by `.claude/skills/make-course/checking-forms.md` (books, dictionary, the two corpora, websites) before it is fixed or rejected.
-   **Write the triage down**: after each review append to the course's `review-decisions.md` (build notes) what was accepted, what was rejected and why, and what stays open for a native speaker; the person must be able to revise all of it in one place later. Forms derived by a rule rather than taken from the source go to a generated list (for the Buryat course `course2/review_log.py` -> `review-forms-by-rule.md`).
-4. **Fix**, rebuild, run `checkCourse` and `lint.py`.
+   Check anything that touches the source against the source (the book's answer key settles a key; a reviewer's memory does not). A doubt about a fact is settled by the sources of the kind (for the Buryat course `make-course/checking-forms.md`) before it is fixed or rejected.
+   **Write the triage down**: after each review append to the course's `review-decisions.md` (build notes) what was accepted, what was rejected and why, and what stays open for a native speaker; the person must be able to revise all of it in one place later.
+4. **Fix** in the generator (never in the finished file), rebuild, run the checks of the kind and `checkCourse`.
 5. **Second round** with new reviewers on the fixed course. Two rounds are usually enough: stop when what is left is taste or "unsure".
 6. **Report to the user**: what was found, what was fixed, what was rejected and why, what is left for them to decide, and what the reviewers could not check
    (pictures, audio, video).
 
 ## The prompt (one per unit)
 
-> You are a native speaker of <language> and an experienced teacher of it to <audience> beginners. You have never seen how the course below was made and you
+> You are <persona: for a language course a native speaker and an experienced teacher of it to <audience> beginners; for another subject an expert in it who has taught it to <audience>>. You have never seen how the course below was made and you
 > know nothing about its authors or about any earlier review; judge only what is on the page.
 >
-> Read <path>\unitN_dump.txt — a text dump of UNIT N of a <language> course for <audience> who start from zero (theory first, then topics with exercises).
+> Read <path>\unitN_dump.txt — a text dump of UNIT N of a course on <subject> for <audience> who start from zero (theory first, then topics with exercises).
 > <Earlier units are in unit1_dump.txt … in the same folder: read them only to know what the learner has already been taught.> Legend: in `choice` items the text
 > `{{a|b|c}}` means the FIRST option is the correct one (the app shuffles them); in `ORDER` the parts are in the correct order; `PAIR` lines are the correct
-> matches; `‹…›` is a Latin reading shown above the word; [PICTURE: …] is a description (you cannot see pictures); [AUDIO TRACK] / audio flags mean a recording you
-> cannot hear; "added by the course author, not in the source" marks exercises the author invented.
+> matches; `‹…›` is a reading shown above a word (only in language courses with a script); [PICTURE: …] is a description (you cannot see pictures); [AUDIO TRACK] / audio flags mean a recording you
+> cannot hear; <add the legend of the kind: for example "added by the course author, not in the source" marks exercises the author invented>.
 >
 > Work in two passes. 1. As a student: go through the theory, then do every exercise using only what the unit and the earlier units taught, BEFORE looking at the
-> key. Note anything you could not solve, anything ambiguous, anything where a second option could also be right. 2. As an expert: check every word, sign, form,
-> gender, plural, spelling, reading, translation, explanation and key. Say explicitly when you are unsure of a fact rather than guessing.
+> key. Note anything you could not solve, anything ambiguous, anything where a second option could also be right. 2. As an expert: check every fact, term, word, form,
+> spelling, translation, explanation and key (for a language course also sign, gender, plural, reading). Say explicitly when you are unsure of a fact rather than guessing.
 >
 > Also judge (a) the order of topics, including small vocabulary topics and where they stand; (b) whether the theory is clear, correct and in a sensible order;
 > (c) exercises that give their answer away (for example a reading shown above the very word the exercise asks about), ask about what was never taught, or have
-> unclear instructions; (d) titles that do not say what is inside; (e) anything that looks like a technical glitch (stray Latin letters inside <script> words,
+> unclear instructions; (d) titles that do not say what is inside; (e) anything that looks like a technical glitch (stray characters of another script,
 > mixed-up options, empty items, a picture description that does not fit the exercise).
 >
 > (f) where the text shows a list of things, actions or scenes that a learner could see but the dump has no [PICTURE] near it: name the section and say what a picture would show (you cannot judge pictures themselves, only their absence).

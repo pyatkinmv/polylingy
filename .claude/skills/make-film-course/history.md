@@ -42,7 +42,7 @@ Not needed to work. Read it when a rule is questioned, and add to it when a new 
 
 - **Dune unit, 8 topics (version 3 of Movies English, 2026-12-06):** 31 Gemini pictures (desert palette, faceless people) replaced the code-drawn cards where the words are objects, scenes or actions (scattered/scant/parched/sparse, shatter/chip/crack, dock/land/take off, plume/cloud/puff, harvester/crawler/silo/beacon, breach/trespass/encroach, spotter/scout/lookout, sift/winnow/vet). Five pictures were drawn again (too small, a cloud like a mushroom). Abstract topics (defy, yield, plain to see) stay with the code-drawn cards.
 
-- **Scale schemes that were not scales (found 2026-12-07):** 6 of 6 scales in the Dune unit and about half of those in units 4 and 5 put words on one arrow that do not differ in one thing (*pushover / weakling / wimp* are three kinds of weakness; *warfare* is a way of fighting, not a bigger war; *vastly / by far* differ in sentence pattern). Hence the axis test in `03-topics-theory.md`, `scale_axis` in the plan (checked by `check_course.py`) and point 7 of the reviewers' list. Eight scales of register and tone were kept: they were real.
+- **Scale schemes that were not scales (found 2026-12-07):** 6 of 6 scales in the Dune unit and about half of those in units 4 and 5 put words on one arrow that do not differ in one thing (*pushover / weakling / wimp* are three kinds of weakness; *warfare* is a way of fighting, not a bigger war; *vastly / by far* differ in sentence pattern). Hence the axis test in `03-topics-theory.md`, `scale_axis` in the plan (checked by `film_check_course.py`) and point 7 of the reviewers' list. Eight scales of register and tone were kept: they were real.
 
 ## Review and updates
 

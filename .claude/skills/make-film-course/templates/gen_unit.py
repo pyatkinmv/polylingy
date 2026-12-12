@@ -12,6 +12,9 @@ SK = os.environ.get("FILM_SCRIPTS")  # the kit's scripts folder: export FILM_SCR
 if not SK or not os.path.exists(os.path.join(SK, "film_lib.py")):
     raise SystemExit("Set FILM_SCRIPTS to the scripts folder of the kit (it holds film_lib.py)")
 sys.path.insert(0, SK)
+TOOLS = os.environ.get("COURSE_TOOLS")  # the scripts folder of the skill course-tools (sound, pictures...): export COURSE_TOOLS=<skills>/course-tools/scripts
+if TOOLS:
+    sys.path.insert(0, TOOLS)
 from film_lib import *  # noqa: E402,F401,F403
 import film_lib  # noqa: E402
 

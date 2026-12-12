@@ -1,4 +1,4 @@
-"""dump_review.py <film.json> <folder> [--per-shard 3] [--topics "ruse,bring up"] [--light]: shards of a film course for isolated reviewers (see review.md).
+"""film_dump_review.py <film.json> <folder> [--per-shard 3] [--topics "ruse,bring up"] [--light]: shards of a film course for isolated reviewers (see review.md).
 
 Each topic is written as QUESTIONS first (no key: choice options listed alphabetically, match columns shuffled, sort items in one list, order parts in
 one list), then the KEY, then the theory and the explanations. All four click types of a film course are handled (choice, match, sort, order).

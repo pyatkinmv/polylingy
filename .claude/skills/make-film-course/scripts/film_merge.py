@@ -1,12 +1,12 @@
-"""merge.py <transcript.txt> <reader.tsv[,part2.tsv,...]> <marks.json> [--reader-max 350] [--max 400] [--parts 5] [--merged merged.tsv]: one list from two sources.
+"""film_merge.py <transcript.txt> <reader.tsv[,part2.tsv,...]> <marks.json> [--reader-max 350] [--max 400] [--parts 5] [--merged merged.tsv]: one list from two sources.
 
-Source 1, the reader (select.md, one model pass): rank, phrase as in the film, line, type, meaning in this line. Source 2, the ranker (suggest.py, a random
+Source 1, the reader (select.md, one model pass): rank, phrase as in the film, line, type, meaning in this line. Source 2, the ranker (film_suggest.py, a random
 forest learned from the known words): items with a score. The ranker's scores here are out of fold (an item of a known word is scored by a model that did
 not see that word), so the check against the known words stays honest.
 
 Rule: the reader's first `--reader-max` items are taken. An item that both found (the line within 1 and the ranker's words all inside the phrase) goes first,
 in the reader's order; then the reader's own; then the ranker's best single words that the reader did not find, until the list holds `--max` items in all.
-The ranker's items get no meaning. marks.json is for pick_page.py: [start, end, kind, key, rank, source, type, meaning] per line; merged.tsv is for eval_all.py.
+The ranker's items get no meaning. marks.json is for film_pick_page.py: [start, end, kind, key, rank, source, type, meaning] per line; merged.tsv is for eval_all.py.
 """
 import json
 import os
@@ -17,7 +17,7 @@ from collections import defaultdict
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import suggest  # noqa: E402
+import film_suggest as suggest  # noqa: E402
 from sklearn.ensemble import RandomForestClassifier  # noqa: E402
 
 KIND_REASON = {"word": "plain word", "phrasal": "phrasal verb", "verb+prep": "verb + particle", "verb+object": "verb + object", "compound": "compound",

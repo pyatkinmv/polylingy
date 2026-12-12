@@ -1,10 +1,10 @@
-"""suggest.py: the program's half of the candidate list (a library for merge.py; it has no command line of its own).
+"""film_suggest.py: the program's half of the candidate list (a library for film_merge.py; it has no command line of its own).
 
 `prepare(transcript, calibration)` parses every line with spaCy and finds the items: single words, phrasal verbs, verb + object, verb + object + particle, compounds,
 adjective + noun, preposition + noun, "ain't". `features` gives each item numbers: how common its words are, how many senses, part of speech, kind of item, how often
 it stands in the film, whether WordNet knows the phrase, a light verb with a concrete noun (put a pin), prefixes and endings. No topic features (the subject of one
 film does not carry over to another) and no position in the film. `known_targets` reads the words chosen for the first film (calibration/…-selection.json: groups 1, 2 and
-the words already in the course; the groups are priorities, not good and bad). merge.py trains a random forest on them and ranks every item of a new transcript.
+the words already in the course; the groups are priorities, not good and bad). film_merge.py trains a random forest on them and ranks every item of a new transcript.
 """
 import json
 import os

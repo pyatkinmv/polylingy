@@ -1,4 +1,4 @@
-"""add_unit.py <course so far .zip>: puts the unit of unit.json (the folder of the new film) after the units of the course so far
+"""add_unit.py <course so far .zip>: puts the unit of unit.json (the folder of the new unit) after the units of the course so far
 (the zip from fetch_course.py) and writes course_next.zip with the pictures and sounds of all units.
 The ids of the old units stay as they are; the ids of the new unit are stable (uuid5 of the unit and the topic).
 The version is not set: the server gives the next one when the course is published.

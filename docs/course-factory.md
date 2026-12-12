@@ -28,25 +28,22 @@ import refuses). A kind of course chooses which blocks and exercise types it use
 ## Steps shared by every kind of course
 
 1. **Check the file as the app reads it:** `./gradlew :client:checkCourse -Pcourse=<abs path of the zip>` must say OK. Checks of the kind come first.
-2. **Review by isolated readers** (subagents with no history, only a text dump of the course): the skill `review-course` describes the method (it was made for
-   the Buryat course; the idea and the prompt carry over). The triage is written down; fixes go to the generator, never to the finished `course.json`.
+2. **Review by isolated readers** (subagents with no history, only a text dump of the course): the skill `review-course` describes the method (the same for every kind;
+   what is specific to a kind is in the kind's own file). The triage is written down; fixes go to the generator, never to the finished `course.json`.
 3. **Covers** of a course and of units: skill `make-cover`.
-4. **Publishing and updating on the server:** take the course as the server holds it (`make-film-course/scripts/fetch_course.py`), change it, send it
+4. **Publishing and updating on the server:** take the course as the server holds it (`course-tools/scripts/fetch_course.py`), change it, send it
    (`publish.py --base "<course id> <version>"`: refuses to overwrite a newer version, lists lost ids). Environment, session file and keys:
    `make-film-course/08-environment.md`, `vm-deploy.md`. Publishing is the user's decision.
 5. **Trial without the server:** `./gradlew :client:importCourse -Pupdate=<course id> -Pcourse=<zip>`, then `scripts/relaunch.ps1`.
 
 ## Tools anyone may use
 
-These are tools, not rules: any kind of course may use them and sets its own style and limits.
-
-| Tool | What it does | Where |
-|---|---|---|
-| Pictures by a model | Gemini (`gemini-2.5-flash-image`), key `GEMINI_API_TOKEN` in an ignored `.env`; style text and prompts belong to the course | `make-film-course/scripts/pictures.py`, `strips.py`; `make-cover/covers.py`; Buryat: `build-notes/buryat/pictures` |
-| Schemes by code | PIL, transparent, meaning colours | `make-film-course/scripts/diagrams/` |
-| Sound by a model | ElevenLabs, keys and voice ids in `.env`; results cached by text | `make-film-course/scripts/tts_eleven.py` |
-| Screenshots of real pages, height measures | through the app's UI test | `make-film-course/scripts/shots.py`, `measure.py` |
-| Text dumps for readers | the course as the learner sees it, as the reviewer sees it | `review-course/`, `make-film-course/scripts/dump_*.py`, `student_view.py` |
+The skill `course-tools` (`.claude/skills/course-tools/INDEX.md`) holds the tools that do not depend on the source of a course: fetching, adding a unit and publishing on
+the server; pictures by a model (with a record of the prompt in `image_info.json`, copied into the `description` and `made` fields of the `image` block);
+rows of pictures; schemes by code; sound by a model; screenshots of real pages; text dumps for reviewers; exact replacement in a generator. They are tools, not
+rules: every kind of course sets its own style, limits and what may be drawn. Its own scripts are named after it (`film_…`), so a name tells whether a script is
+shared. Also shared: `make-cover` (covers), `review-course` (the method of review). Specific to a kind: for films `make-film-course/scripts/film_*.py`; for the
+Buryat course `build-notes/buryat/pictures` (cast, samples, sheets of heroes) and `make-course/review-buryat.md`.
 
 ## Kinds of courses
 

@@ -37,7 +37,7 @@ This folder is self-contained: copy it to another machine or project and start f
 | `history.md` | why the rules are what they are (numbers, rejected variants); not needed to work | when a rule is questioned |
 | `calibration/` | two worked films: the words the user picked, the topics built from them, decisions | phases 2–4 (calibrate against it) |
 | `example/` | two finished courses (`course.json`: first film, 13 topics; `silence-of-the-lambs.json`: second film, 37 topics) without picture and sound files | reference for every block and exercise |
-| `scripts/` | tools, flat, by phase (table below) | the phase that names them |
+| `scripts/` | tools of films only (names start with `film_`), flat, by phase (table below); the tools that are not specific to films are in the skill `course-tools` | the phase that names them |
 | `templates/` | files to copy into a new film's folder: generator, menu of topics, prompts and strips examples | phases 4–6 |
 
 ## Reference films (use them as examples)
@@ -50,15 +50,15 @@ This folder is self-contained: copy it to another machine or project and start f
 
 | Phase | Script | Does |
 |---|---|---|
-| 2 candidates | `split_parts.py`, `merge.py` (+ `suggest.py`), `pick_page.py`, `check_picks.py`, `find_words.py` | cut the transcript, merge reader and program, the page where the user clicks, a check against known words, grep with position |
+| 2 candidates | `film_split_parts.py`, `film_merge.py` (+ `film_suggest.py`), `film_pick_page.py`, `film_check_picks.py`, `film_find_words.py` | cut the transcript, merge reader and program, the page where the user clicks, a check against known words, grep with position |
 | 4 topics | `templates/topics_menu.py`, `templates/topics_final.py` | list of topics with the rules checked |
-| 5 media | `pictures.py`, `strips.py`, `diagrams/*.py`, `fonts.py`, `tts_eleven.py` | Gemini pictures, rows of pictures with captions, schemes by PIL, font lookup, sound |
-| 6 generator | `film_lib.py`, `ipa.py`, `templates/gen_unit.py` | helpers (`kd`, `tip`, `table`, `film`, `lines`, `tq`, `e_choice`, `e_match`, `e_sort`, `e_order`, `stems_only`, `arrange`), American IPA, the generator skeleton |
-| 7 checks | `check_course.py`, `check_exercises.py` | form, rules, quotes, plan, heights (`--full`) |
-| 7 look | `shots.py`, `crop.py`, `compare.py`, `measure.py`, `subset3.py` | screenshots through the real app, cutting, before/after |
-| 8 review | `dump_review.py`, `dump_course.py`, `student_view.py` | text for reviewers |
-| 9 fixes | `fixlib.py` | exact replacement in the generator |
-| 10 publish | `fetch_course.py`, `add_unit.py`, `publish.py` | download the course as the server holds it, add the unit (old ids kept, lost ids listed), send it to the catalog (`extract_ids.py` reads a local database and is only a fallback) |
+| 5 media | (`course-tools`) `pictures.py`, `strips.py`, `diagrams/*.py`, `fonts.py`, `tts_eleven.py` | Gemini pictures, rows of pictures with captions, schemes by PIL, font lookup, sound |
+| 6 generator | `film_lib.py`, `film_ipa.py`, `templates/gen_unit.py` | helpers (`kd`, `tip`, `table`, `film`, `lines`, `tq`, `e_choice`, `e_match`, `e_sort`, `e_order`, `stems_only`, `arrange`), American IPA, the generator skeleton |
+| 7 checks | `film_check_course.py`, `film_check_exercises.py` | form, rules, quotes, plan, heights (`--full`) |
+| 7 look | (`course-tools`) `shots.py`, `crop.py`, `compare.py`, `measure.py`; `film_subset3.py` | screenshots through the real app, cutting, before/after |
+| 8 review | `film_dump_review.py`; (`course-tools`) `dump_course.py`, `student_view.py` | text for reviewers |
+| 9 fixes | (`course-tools`) `fixlib.py` | exact replacement in the generator |
+| 10 publish | (`course-tools`) `fetch_course.py`, `add_unit.py`, `publish.py` | download the course as the server holds it, add the unit (old ids kept, lost ids listed), send it to the catalog (`extract_ids.py` reads a local database and is only a fallback) |
 
 Working files of one film live in a folder of its own (for example `film-<name>/`) outside the kit: transcript, readers' tables, generator, pictures, audio, the zip.
 Scripts take paths from the current folder; run them from that folder.
@@ -69,5 +69,5 @@ The path is the same; what differs (first video, TBPN podcast):
 - one video = one unit of a **new** course (not a unit of Movies English); the quote plate of a topic is titled "In the video" (the checks accept both titles);
 - a topic: one picked word plus generated neighbours that can really be confused (3–4 words); words of the video the user did not pick are never neighbours;
   the 40% cap of generated words was relaxed for the first video;
-- the ranker of `merge.py` is trained on the first film and fails on a new transcript: use the reader's list alone;
-- `pick_page.py` keeps its picks under a key with a hash of the transcript, so picks of another film do not mix in.
+- the ranker of `film_merge.py` is trained on the first film and fails on a new transcript: use the reader's list alone;
+- `film_pick_page.py` keeps its picks under a key with a hash of the transcript, so picks of another film do not mix in.

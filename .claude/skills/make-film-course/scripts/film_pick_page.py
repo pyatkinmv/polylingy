@@ -1,6 +1,6 @@
-"""pick_page.py <transcript.txt> <marks.json> <out.html> [--known selection.json]: the transcript as one page to choose from.
+"""film_pick_page.py <transcript.txt> <marks.json> <out.html> [--known selection.json]: the transcript as one page to choose from.
 
-marks.json comes from merge.py (after the glosses step). The page is one file and works offline in any browser.
+marks.json comes from film_merge.py (after the glosses step). The page is one file and works offline in any browser.
 Every candidate is marked in the text; colour tells who found it: green both the reader (a model) and the ranker (a program), blue only the reader, orange only
 the ranker. One click takes a candidate into consideration (a dark frame and a tick), a second click takes it back. Pointing at a candidate shows, right there,
 what it means in this line, its type and rank. To add a place that is not marked, select it with the mouse and press

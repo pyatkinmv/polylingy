@@ -1,6 +1,6 @@
 # Review by isolated readers
 
-`check_course.py` proves the form (blocks, quotes, counts, answer leaks). This proves that **the English is right and that every exercise has one answer**, which only a reader who did not write the course can judge. Plan **two rounds**: on the second film the second round still found real defects.
+`film_check_course.py` proves the form (blocks, quotes, counts, answer leaks). This proves that **the English is right and that every exercise has one answer**, which only a reader who did not write the course can judge. Plan **two rounds**: on the second film the second round still found real defects.
 
 ## What a reviewer checks
 
@@ -17,7 +17,7 @@ Not a reviewer's business: the choice of topics, the look, the pictures, the ord
 
 ## Steps
 
-1. **Texts.** `dump_course.py unit.json review/` (the whole unit with the key marked), `student_view.py unit.json review/` (every exercise as the learner sees it, no key), `dump_review.py unit.json shards --per-shard 3 [--topics "a,b"]` (shards: questions first, then the key, then theory and explanations; all four click types).
+1. **Texts.** `dump_course.py unit.json review/` (the whole unit with the key marked), `student_view.py unit.json review/` (every exercise as the learner sees it, no key), `film_dump_review.py unit.json shards --per-shard 3 [--topics "a,b"]` (shards: questions first, then the key, then theory and explanations; all four click types).
 2. **Four fresh agents** (strongest model, no history), each with a topic range of about ten topics. Say the number of agents and the cost to the user first. Never continue an old reviewer; never tell it what was fixed. Give the dump, the student view and the prompt below.
 3. **Triage** every finding yourself before changing anything, into `review-decisions.md`:
    - *fix*: a second answer, a wrong key or fact, a bad form;

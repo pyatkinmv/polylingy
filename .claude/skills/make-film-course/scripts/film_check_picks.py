@@ -1,6 +1,6 @@
-"""check_picks.py <list.tsv> [N ...]: how many of the words chosen for the first film a ranked list covers in its first N items (the check of the selection method).
+"""film_check_picks.py <list.tsv> [N ...]: how many of the words chosen for the first film a ranked list covers in its first N items (the check of the selection method).
 
-The list is `rank<TAB>phrase<TAB>line` per row (merge.py --merged writes it; the reader's own tables work too after `cut -f1-3`). The words are those of
+The list is `rank<TAB>phrase<TAB>line` per row (film_merge.py --merged writes it; the reader's own tables work too after `cut -f1-3`). The words are those of
 calibration/you-can-see-everything-selection.json: groups 1, 2, 3 (priorities, not good and bad) and the words already in the course. A word counts as found
 when a phrase of the list holds all its content words (one word: that word). Only for the first film; a new film has no such list.
 """
