@@ -1,11 +1,16 @@
 package com.polylingy.app
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DefaultWindowExceptionHandlerFactory
+import androidx.compose.ui.window.LocalWindowExceptionHandlerFactory
+import androidx.compose.ui.window.WindowExceptionHandler
+import androidx.compose.ui.window.WindowExceptionHandlerFactory
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
@@ -40,6 +45,7 @@ private const val MIN_HEIGHT = 640
 /** The server the installed app talks to (docs/vm-deploy.md). */
 private const val PUBLIC_SERVER = "https://polylingy.com"
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun main() {
     val dataDir = DesktopStorage.defaultDataDir()
     // Read by logback.xml; must be set before the first logger is created.
@@ -47,6 +53,10 @@ fun main() {
     val log = KotlinLogging.logger {}
     log.info { "Polylingy $APP_VERSION_LABEL starting, data in $dataDir" }
     Thread.setDefaultUncaughtExceptionHandler { thread, e ->
+        if (isSelectionSortFailure(e)) {
+            log.warn(e) { "Selection sort failed (a known fault of Compose), ignored" }
+            return@setDefaultUncaughtExceptionHandler
+        }
         log.error(e) { "Uncaught exception in thread ${thread.name}" }
         ErrorReport.report(e) // the window tells the user; the details are in the log
     }
@@ -73,6 +83,8 @@ fun main() {
     val saved = storage.setting(WINDOW_SETTING)?.let(Placement::parse)
 
     application {
+      // Compose shows its own "Error" window for an exception of the window's events before our handler is asked: it is told to leave the known one alone.
+      CompositionLocalProvider(LocalWindowExceptionHandlerFactory provides TolerantExceptionHandlers(log)) {
         val windowState = rememberWindowState(
             placement = if (saved?.maximized == true) WindowPlacement.Maximized else WindowPlacement.Floating,
             position = saved?.let { WindowPosition(it.x.dp, it.y.dp) } ?: WindowPosition.PlatformDefault,
@@ -129,6 +141,7 @@ fun main() {
             }
             App(container, DesktopText, selectionMenu = DesktopSelectionMenu, onOpenLogs = { openFolder(dataDir.resolve("logs")) }, buildNote = if (DesktopStorage.isInstalled()) null else "from sources", devSignIn = System.getProperty("polylingy.devSignIn") == "true")
         }
+      }
     }
 }
 
@@ -162,4 +175,21 @@ private fun onSomeScreen(bounds: java.awt.Rectangle): Boolean {
 private fun openFolder(folder: java.nio.file.Path) {
     runCatching { java.awt.Desktop.getDesktop().open(folder.toFile()) }
         .onFailure { KotlinLogging.logger {}.warn(it) { "Couldn't open $folder" } }
+}
+
+/**
+ * A known fault of Compose: starting a selection on a long page sorts its text pieces by place, and the sort can fail with
+ * "Comparison method violates its general contract" (the comparison is not transitive for columns of different heights).
+ * Nothing is lost (the click just selects nothing), so the learner is not bothered with a dialog.
+ */
+private fun isSelectionSortFailure(e: Throwable) =
+    e is IllegalArgumentException && e.message?.startsWith("Comparison method violates") == true && e.stackTrace.any { it.className.endsWith("SelectionRegistrarImpl") }
+
+/** Compose's own handler of a window shows a dialog; for the known fault it only writes to the log. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+private class TolerantExceptionHandlers(private val log: io.github.oshai.kotlinlogging.KLogger) : WindowExceptionHandlerFactory {
+    override fun exceptionHandler(window: java.awt.Window) = WindowExceptionHandler { e ->
+        if (isSelectionSortFailure(e)) log.warn(e) { "Selection sort failed (a known fault of Compose), ignored" }
+        else DefaultWindowExceptionHandlerFactory.exceptionHandler(window).onException(e)
+    }
 }
