@@ -33,9 +33,9 @@ def label(b):
     if b["type"] != "tip":
         return b["type"]
     t = b.get("title", "")
-    for std in ("Key Difference", "Phrases to know", "In the film"):
+    for std in ("Key Difference", "Phrases to know", "In the film", "In the video"):
         if t == std:
-            return "tip:" + std
+            return "tip:In the film" if std == "In the video" else "tip:" + std
     return "tip:" + b["kind"] + ":custom"
 
 

@@ -7,6 +7,7 @@ what it means in this line, its type and rank. To add a place that is not marked
 "Add selection". "Copy picks" puts the list (phrase, line, meaning) on the clipboard. Filters: by source, and "top N" shows only the best N candidates.
 --known: the words picked for the first film are outlined with a dotted line (a check of the method, not needed for a new film).
 """
+import hashlib
 import html
 import json
 import re
@@ -33,8 +34,8 @@ p{margin:0 0 6px;display:flex;gap:12px} .n{flex:0 0 52px;text-align:right;color:
 
 JS = """
 const root=document.querySelector('main');
-let picks={};try{picks=JSON.parse(localStorage.getItem('picks2')||'{}')}catch(e){}
-const save=()=>{try{localStorage.setItem('picks2',JSON.stringify(picks))}catch(e){}};
+let picks={};try{picks=JSON.parse(localStorage.getItem('picks2:'+"__ID__")||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('picks2:'+"__ID__",JSON.stringify(picks))}catch(e){}};
 const K=el=>el.dataset.line+'@'+el.dataset.pos;
 function paint(){document.querySelectorAll('.c').forEach(el=>el.classList.toggle('pick',!!picks[K(el)]));
  document.getElementById('cnt').textContent='taken: '+Object.keys(picks).length}
@@ -105,7 +106,7 @@ def main():
 <label><input type="checkbox" class="fs" data-s="both" checked> both</label><label><input type="checkbox" class="fs" data-s="reader" checked> reader</label><label><input type="checkbox" class="fs" data-s="ranker" checked> program</label>
 <label>top <input id="topn" type="number" min="1" placeholder="all" style="width:64px"></label>
 <span id="cnt"></span><button id="add">Add selection</button><button id="copy">Copy picks</button><button id="clear">Clear</button><span>{nmark} places</span></div>
-<main>{"".join(body)}</main><script>{JS}</script>"""
+<main>{"".join(body)}</main><script>{JS.replace('__ID__', hashlib.md5(open(src, 'rb').read()).hexdigest()[:10])}</script>"""
     open(dest, "w", encoding="utf8").write(page)
     print(f"{dest}: {len(lines)} lines, {nmark} places, {len(page) // 1024} KB")
 

@@ -51,7 +51,7 @@ def has_why(e):
 def film_bold_words(topic):
     out = []
     for b in topic["explanation"]["blocks"]:
-        if b.get("type") == "tip" and b.get("title") == "In the film":
+        if b.get("type") == "tip" and b.get("title") in ("In the film", "In the video"):
             for x in b["blocks"]:
                 if x.get("type") == "examples":
                     for it in x["items"]:
@@ -133,7 +133,7 @@ def quote_findings(t, transcript):
     flat = norm(transcript).lower()
     n = len(flat)
     for b in t["explanation"]["blocks"]:
-        if b.get("type") == "tip" and b.get("title") == "In the film":
+        if b.get("type") == "tip" and b.get("title") in ("In the film", "In the video"):
             for x in b["blocks"]:
                 if x.get("type") != "examples":
                     continue
