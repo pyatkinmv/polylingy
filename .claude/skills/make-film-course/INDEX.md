@@ -4,6 +4,8 @@ A kit for making a vocabulary course from the transcript of a film. **One unit =
 must work out; every topic has a page of theory and 10–15 click-only exercises. Courses are files for the Polylingy app (one `course.json`, alone or in a zip with `images/` and
 `audio/`); each new film is added to an existing course as a new unit, and the learner's progress is kept.
 
+(Where this kit stands among the other kinds of courses: `docs/course-factory.md` in the repository.)
+
 This folder is self-contained: copy it to another machine or project and start from here. Read in the order of the table; the first two files are enough to begin.
 
 ## What you need first
@@ -60,3 +62,12 @@ This folder is self-contained: copy it to another machine or project and start f
 
 Working files of one film live in a folder of its own (for example `film-<name>/`) outside the kit: transcript, readers' tables, generator, pictures, audio, the zip.
 Scripts take paths from the current folder; run them from that folder.
+
+## Variant: a course from a video
+
+The path is the same; what differs (first video, TBPN podcast):
+- one video = one unit of a **new** course (not a unit of Movies English); the quote plate of a topic is titled "In the video" (the checks accept both titles);
+- a topic: one picked word plus generated neighbours that can really be confused (3–4 words); words of the video the user did not pick are never neighbours;
+  the 40% cap of generated words was relaxed for the first video;
+- the ranker of `merge.py` is trained on the first film and fails on a new transcript: use the reader's list alone;
+- `pick_page.py` keeps its picks under a key with a hash of the transcript, so picks of another film do not mix in.

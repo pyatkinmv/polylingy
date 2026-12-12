@@ -31,3 +31,4 @@ server/build/test-files/
 
 # Google OAuth client of the desktop app (not a secret for Google, but not for the repository either)
 client/src/desktopMain/resources/google-oauth.json
+__pycache__/
