@@ -1,6 +1,9 @@
 """pictures.py [id ...]: pictures through Gemini into raw/<id>.png (1:1). Run from the unit's folder.
 Prompts: prompts.json = {"<id>": "<the scene, one clear object>"}; STYLE is added to each. Ids already drawn are skipped; a redraw keeps the old file as <id>.prev<time>.png.
-The key is read from GEMINI_API_TOKEN in a .env file of the folder or of any parent (never printed). Faceless types only, never a real person or a character of the film. See ../media.md."""
+The key is read from GEMINI_API_TOKEN in a .env file of the folder or of any parent (never printed).
+Every picture drawn is recorded in image_info.json of the folder: {"<id>": {"made": "<model, aspect ratio, the full prompt>", "description": "<what is on it; written by hand or by the course's tool>"}}.
+A course builder copies `made` and `description` into the `image` block (hidden fields of the format, see docs/content-format.md, section 7), so that a person or a tool reading the JSON can tell what a picture shows and how it was made.
+What a picture may show (people, brands, a real person) is the rule of the kind of course and goes into the style line (style.txt)."""
 import base64
 import json
 import os
@@ -33,6 +36,16 @@ DEFAULT_STYLE = ("Flat vector illustration, soft warm colours, clean simple shap
 STYLE = open(os.path.join(HERE, "style.txt"), encoding="utf8").read().strip() if os.path.exists(os.path.join(HERE, "style.txt")) else DEFAULT_STYLE
 
 
+INFO = os.path.join(HERE, "image_info.json")
+
+
+def record(pid, prompt, ratio):
+    info = json.load(open(INFO, encoding="utf8")) if os.path.exists(INFO) else {}
+    e = info.setdefault(pid, {})
+    e["made"] = f"Gemini ({MODEL}), aspect ratio {ratio}. Prompt: {prompt}"[:2000]
+    json.dump(info, open(INFO, "w", encoding="utf8"), ensure_ascii=False, indent=1, sort_keys=True)
+
+
 def make(pid, prompt, ratio, k):
     body = json.dumps({"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"imageConfig": {"aspectRatio": ratio}}}).encode()
     req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent", body,
@@ -49,6 +62,7 @@ def make(pid, prompt, ratio, k):
             if os.path.exists(p):
                 os.replace(p, os.path.join(RAW, f"{pid}.prev{int(time.time())}.png"))
             open(p, "wb").write(base64.b64decode(inline["data"]))
+            record(pid, prompt, ratio)
             return True
     print(pid, "no image:", json.dumps(data)[:300])
     return False

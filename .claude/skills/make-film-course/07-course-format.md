@@ -53,4 +53,4 @@ Every exercise has `type`, `instruction`, `explanation` (a `blocks` object with 
 
 ## Checks
 
-`python check_course.py unit.json topic_plan.json` (the kit) checks form and rules; the server reads a published file with the same code as `./gradlew :client:checkCourse -Pcourse=<file>` from the repository (`08-environment.md`): run it before every publication.
+`python film_check_course.py unit.json topic_plan.json` (the kit) checks form and rules; the server reads a published file with the same code as `./gradlew :client:checkCourse -Pcourse=<file>` from the repository (`08-environment.md`): run it before every publication.

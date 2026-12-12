@@ -1,7 +1,7 @@
-"""split_parts.py <transcript.txt> <out dir> [--parts 5]: cuts a transcript into equal numbered parts for the readers of select.md.
+"""film_split_parts.py <transcript.txt> <out dir> [--parts 5]: cuts a transcript into equal numbered parts for the readers of select.md.
 
-Empty lines are dropped; every line of a part is written as `<its number in the whole film><TAB><text>`, so the numbers the readers give are the numbers merge.py
-and pick_page.py use. Writes part1.txt ... partN.txt."""
+Empty lines are dropped; every line of a part is written as `<its number in the whole film><TAB><text>`, so the numbers the readers give are the numbers film_merge.py
+and film_pick_page.py use. Writes part1.txt ... partN.txt."""
 import os
 import sys
 

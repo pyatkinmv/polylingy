@@ -1,4 +1,4 @@
-"""check_exercises.py: hard checks of the exercises, the quotes and the plan of a film course (used by check_course.py; SKILL.md sections 1 to 3).
+"""film_check_exercises.py: hard checks of the exercises, the quotes and the plan of a film course (used by film_check_course.py; SKILL.md sections 1 to 3).
 
 For topics that are not `legacy` in the plan every finding is an error; for legacy topics it is a note.
 
@@ -51,7 +51,7 @@ def has_why(e):
 def film_bold_words(topic):
     out = []
     for b in topic["explanation"]["blocks"]:
-        if b.get("type") == "tip" and b.get("title") == "In the film":
+        if b.get("type") == "tip" and b.get("title") in ("In the film", "In the video"):
             for x in b["blocks"]:
                 if x.get("type") == "examples":
                     for it in x["items"]:
@@ -133,7 +133,7 @@ def quote_findings(t, transcript):
     flat = norm(transcript).lower()
     n = len(flat)
     for b in t["explanation"]["blocks"]:
-        if b.get("type") == "tip" and b.get("title") == "In the film":
+        if b.get("type") == "tip" and b.get("title") in ("In the film", "In the video"):
             for x in b["blocks"]:
                 if x.get("type") != "examples":
                     continue

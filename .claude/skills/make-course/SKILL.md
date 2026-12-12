@@ -20,7 +20,7 @@ anything outside it is an import error. Do not invent fields, types or values.
 | The course has people in it (heroes, dialogues, examples, pictures) | `characters.md` (one cast file, reuse, looks, checks) and `pictures.md` "Heroes in pictures" |
 | Making content for a course with a place and a culture of its own (examples, pictures, facts, dialogues) | `pictures.md` "Cultural context" (balance rule) and the course's local-colour file (Buryat: `build-notes/buryat/local-color.md`) |
 | The course uses videos from the internet (explainers, songs, speech) | `video.md` (roles, where they live, the theory a song needs) |
-| A course was generated or changed | `sanity-check.md`, then the skill `review-course` (isolated reviewers), then `handover.md` |
+| A course was generated or changed | `sanity-check.md`, then the skill `review-course` (isolated reviewers; what is specific to this course: `review-buryat.md`), then `handover.md` |
 | Revising an existing course in batches of units | `revision-playbook.md` (the path, the layers) and the course's `revision-log.md` (state, decisions) |
 
 ## Working with the user

@@ -16,7 +16,7 @@ The scripts of the kit are independent. These need the app's repository (a check
 |---|---|
 | Check a course file exactly as the server reads it | `./gradlew :client:checkCourse -Pcourse=<absolute path to .json or .zip>` |
 | Sign in for publishing (once per machine) | `./gradlew :client:signIn -Pserver=https://polylingy.com` (Google sign-in in the browser; writes `publisher-session.txt` into the data folder and never prints it) |
-| Screenshots of real pages, heights of the theory | `FilmShotsUiTest` (run by `shots.py` and `check_course.py --full`); it runs the app **from sources**, on the development data |
+| Screenshots of real pages, heights of the theory | `FilmShotsUiTest` (run by `shots.py` and `film_check_course.py --full`); it runs the app **from sources**, on the development data |
 | Start the app from sources | `scripts/relaunch.ps1` (Windows), `scripts/relaunch.sh` (macOS) |
 
 `:client:importCourse` still exists but writes into the database of a run from sources; it does not change what the installed app shows. Use it only to look at a course in a development build.
@@ -32,10 +32,10 @@ Gradle runs with the repository root as its working directory, so **give `-Pcour
 
 ## Update a course (the safe order)
 
-1. **Base.** `python -X utf8 $KIT/scripts/fetch_course.py "Movies English" --out base.zip` downloads the course as the server holds it and prints its units, their ids, topic counts and the server version. Never build the base from a local database or from an old zip in Downloads: the server's archive is the truth.
-2. **Add the unit.** In the new film's folder: `python -X utf8 $KIT/scripts/add_unit.py /path/to/base.zip` writes `course_next.zip`. It keeps every id of the old units, adds the new unit and says how many ids are kept and whether any are lost (a lost id means lost progress on it).
-3. **Check.** `./gradlew :client:checkCourse -Pcourse=<abs path>/course_next.zip`, and `check_course.py`.
-4. **Publish.** `python -X utf8 $KIT/scripts/publish.py course_next.zip --base base.zip.version --dry` first, then without `--dry`. `--base` makes the script refuse when the server is already on a newer version than the one the file was built on (another session may have published, for example covers or text fixes); then rebuild on the newer course, never publish over it. If you patch a published course, take it from the server again right before. Answers:
+1. **Base.** `python -X utf8 $TOOLS/scripts/fetch_course.py "Movies English" --out base.zip` downloads the course as the server holds it and prints its units, their ids, topic counts and the server version. Never build the base from a local database or from an old zip in Downloads: the server's archive is the truth.
+2. **Add the unit.** In the new film's folder: `python -X utf8 $TOOLS/scripts/add_unit.py /path/to/base.zip` writes `course_next.zip`. It keeps every id of the old units, adds the new unit and says how many ids are kept and whether any are lost (a lost id means lost progress on it).
+3. **Check.** `./gradlew :client:checkCourse -Pcourse=<abs path>/course_next.zip`, and `film_check_course.py`.
+4. **Publish.** `python -X utf8 $TOOLS/scripts/publish.py course_next.zip --base base.zip.version --dry` first, then without `--dry`. `--base` makes the script refuse when the server is already on a newer version than the one the file was built on (another session may have published, for example covers or text fixes); then rebuild on the newer course, never publish over it. If you patch a published course, take it from the server again right before. Answers:
    - `201`: a new version, numbered by the server. The `version` inside the file is ignored; do not edit it.
    - `200`: the same content as the last version, nothing changed (safe to repeat).
    - `409 confirmation-required`: ids that learners' progress relies on are missing. Read the list; if it is not meant, fix the file. If it is meant, repeat with `--code <code>` (one use, one hour, for this file only).

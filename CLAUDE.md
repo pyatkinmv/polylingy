@@ -140,6 +140,7 @@ To write a course (by hand or from a book), follow `.claude/skills/make-course/S
 | `docs/install.md` | Installing, updating, where the data is, backups, moving to another computer |
 | `docs/ai-topic-design.md` | AI «Make a topic»: выбранный вид и поведение клиента по слоям, метка на фразе `<<…>>`, сохранение темы в курс, что осталось |
 | `docs/vm-deploy.md` | The backend on the shared Google Cloud VM next to Dictara: what is where, ports, firewall, memory, how to update by hand |
+| `docs/course-factory.md` | Which kinds of courses exist, where the rules, generators and work folders of each are, the steps shared by all (check, review, covers, publishing) |
 | `docs/roadmap.md` | What is left before the first release (iteration 1, MVP 0.8.0 alpha) and what follows |
 | `docs/learning-model.md` | Learning model: units, rounds, grades, course policies, checking and typos |
 | `docs/migration-plan.md` | How 0.2 was built (done): stages, invariants, decisions, open questions |

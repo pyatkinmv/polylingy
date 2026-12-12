@@ -1,4 +1,4 @@
-"""subset3.py <in.zip> <out.zip> <group>: the course with only the sample topics of a group (A or B) and only the picked exercises of each,
+"""film_subset3.py <in.zip> <out.zip> <group>: the course with only the sample topics of a group (A or B) and only the picked exercises of each,
 in the order of PICKS, so before/after screenshots show the same exercises."""
 import json
 import sys

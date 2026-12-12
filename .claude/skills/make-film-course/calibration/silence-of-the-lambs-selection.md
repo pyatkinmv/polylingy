@@ -1,6 +1,6 @@
 # Choosing words and building topics: The Silence of the Lambs (1991)
 
-The second film. It records how the candidate method of `../select.md` + `../scripts/merge.py` worked on a new film and what the topics became. Read it with
+The second film. It records how the candidate method of `../select.md` + `../scripts/film_merge.py` worked on a new film and what the topics became. Read it with
 `you-can-see-everything-selection.md` (the first film). Legend: **bold** = a word of the film, [square brackets] = a generated neighbour.
 
 ## Numbers

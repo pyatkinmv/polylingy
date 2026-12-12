@@ -27,10 +27,10 @@ A scheme whose shapes imitate objects (squares for pieces, dots for amounts) is 
 
 ## Height and look
 
-- **Height of the theory: 750–1400 px** at a window width of 832. A shorter one is a topic that was not thought through. `check_course.py --full` measures every topic in the real app and fails outside the range. Do not guess.
+- **Height of the theory: 750–1400 px** at a window width of 832. A shorter one is a topic that was not thought through. `film_check_course.py --full` measures every topic in the real app and fails outside the range. Do not guess.
 - Images are `large` in all the film courses made so far: schemes, and the row of Gemini pictures with captions (1200–1290 px wide). A single square picture may be `medium`.
 - Plates: green (`rule`, `note`, `tip`), blue (`fact`, used **only** for "Why this answer"), amber (`warning`), terracotta (`culture`, "In the film"). Tone marks `=={n}word==` give each word its colour.
-- **IPA**: American, from CMUdict (`ipa.py`), never from memory. Where the big dictionaries disagree with CMUdict they win (`OVERRIDES` in `ipa.py`, e.g. *evasive* /ɪˈveɪsɪv/). Words missing from CMUdict (*batshit*, *ain't*) are written by hand. A word has **one primary stress** (a compound or phrase: one ˈ, the other stresses ˌ). The font draws IPA fine.
+- **IPA**: American, from CMUdict (`film_ipa.py`), never from memory. Where the big dictionaries disagree with CMUdict they win (`OVERRIDES` in `film_ipa.py`, e.g. *evasive* /ɪˈveɪsɪv/). Words missing from CMUdict (*batshit*, *ain't*) are written by hand. A word has **one primary stress** (a compound or phrase: one ˈ, the other stresses ˌ). The font draws IPA fine.
 - **American English**: spelling (*neighbor*, *favor*, *criticize*), vocabulary (*trash*, *vacation*, *senator*, *in the fall*), the label "American" where a region is named.
 
 ## Menu of blocks

@@ -1,5 +1,5 @@
 r"""extract_ids.py [course name] [data dir]: reads a course out of the installed app's database (read only) into current_db_course.json (in the current folder),
-so that its ids can be kept when the course is rebuilt (see 08-environment.md). Default name: Movies English.
+so that its ids can be kept when the course is rebuilt (see 08-environment.md). The course name is required.
 Data dir (where polylingy.db lies): the argument, or the environment variable POLYLINGY_DATA, or the app's default for this system:
 Windows %LOCALAPPDATA%\Polylingy data; macOS ~/Library/Application Support/Polylingy data."""
 import json
@@ -20,7 +20,9 @@ def data_dir():
     raise SystemExit("Set POLYLINGY_DATA or pass the data dir: the app is built for Windows and macOS only")
 
 
-name = sys.argv[1] if len(sys.argv) > 1 else "Movies English"
+if len(sys.argv) < 2:
+    raise SystemExit("name of the course is required")
+name = sys.argv[1]
 p = os.path.join(data_dir(), "polylingy.db")
 c = sqlite3.connect("file:" + p.replace(chr(92), "/") + "?mode=ro", uri=True)
 cols = [r[1] for r in c.execute("pragma table_info(course_document)")]

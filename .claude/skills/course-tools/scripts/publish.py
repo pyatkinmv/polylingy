@@ -37,7 +37,7 @@ if size > 100_000_000:
     raise SystemExit("%.0f MB: over the 100 MB Cloudflare limit; send with curl --resolve (see docs/vm-deploy.md)" % (size / 1e6))
 if base and not force:
     cid, bv = (open(base).read() if os.path.exists(base) else base).split()
-    now = [c for c in json.load(urllib.request.urlopen(urllib.request.Request(server + "/api/v1/catalog/courses", headers={"User-Agent": "film-course-kit"})))["courses"] if c["id"] == cid]
+    now = [c for c in json.load(urllib.request.urlopen(urllib.request.Request(server + "/api/v1/catalog/courses", headers={"User-Agent": "polylingy-course-tools"})))["courses"] if c["id"] == cid]
     if now and now[0]["version"] != int(bv):
         raise SystemExit("the server is on version %s but this file was built on version %s: someone published in between (covers? text?). Download the newer course (fetch_course.py), apply your change to it, and publish that. --force overrides." % (now[0]["version"], bv))
 if dry:
@@ -51,7 +51,7 @@ if not session:
 token = open(session).read().strip()
 url = server + "/api/v1/publish" + ("?code=" + code if code else "")
 ctype = "application/json" if path.endswith(".json") else "application/zip"
-req = urllib.request.Request(url, data=open(path, "rb").read(), method="PUT", headers={"Authorization": "Bearer " + token, "User-Agent": "film-course-kit", "Content-Type": ctype})
+req = urllib.request.Request(url, data=open(path, "rb").read(), method="PUT", headers={"Authorization": "Bearer " + token, "User-Agent": "polylingy-course-tools", "Content-Type": ctype})
 try:
     r = urllib.request.urlopen(req, timeout=600)
     print(r.status, r.read().decode("utf8"))

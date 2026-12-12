@@ -1,5 +1,6 @@
 """strips.py [name ...]: puts the Gemini pictures of a topic in one row, a caption under each and a short grey gloss under the caption; transparent background.
-Specs are in strips.json: {"<strip name>": [["<raw picture id>", "<caption>", "<short grey gloss>"], ...]} -> images/<strip name>.png. Run from the unit's folder."""
+Specs are in strips.json: {"<strip name>": [["<raw picture id>", "<caption>", "<short grey gloss>"], ...]} -> images/<strip name>.png. Run from the unit's folder.
+Also records the strip in image_info.json (`made`: the prompts of its pictures taken from the file's own records, `description`: the captions); see pictures.py."""
 import os
 
 from PIL import Image, ImageDraw, ImageFont
@@ -14,6 +15,19 @@ HERE = os.getcwd()
 RAW = os.path.join(HERE, "raw")
 IMG = os.path.join(HERE, "images")
 os.makedirs(IMG, exist_ok=True)
+
+
+def record(name, items):
+    path = os.path.join(HERE, "image_info.json")
+    info = json.load(open(path, encoding="utf8")) if os.path.exists(path) else {}
+    parts = []
+    for it in items:
+        made = info.get(it[0], {}).get("made", "")
+        parts.append(f"{it[1]}: {made.split('Prompt: ', 1)[-1]}" if made else it[1])
+    e = info.setdefault(name, {})
+    e["made"] = (f"A row of {len(items)} pictures side by side, each with a caption and a grey gloss under it, put together by strips.py. Pictures (caption: prompt): " + " | ".join(parts))[:2000]
+    e["description"] = (f"A row of {len(items)} pictures with captions: " + "; ".join(it[1] + (f" ({it[2]})" if len(it) > 2 else "") for it in items))[:2000]
+    json.dump(info, open(path, "w", encoding="utf8"), ensure_ascii=False, indent=1, sort_keys=True)
 
 
 def strip(name, items, tile=300, gap=30):
@@ -49,6 +63,7 @@ def strip(name, items, tile=300, gap=30):
         for j, ln in enumerate(lines):
             d.text((x + tile // 2, tile + 54 + j * 31), ln, font=small, fill=(150, 150, 150, 255), anchor="ma")
     im.save(os.path.join(IMG, name + ".png"))
+    record(name, items)
     print("ok", name, im.size)
 
 
