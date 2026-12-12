@@ -48,7 +48,10 @@ fun AppTabs(selected: AppTab, streak: Int, onCourses: () -> Unit, onStatistics: 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            Text("Polylingy", color = Look.Green, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AppLogo(30.dp)
+                Text("Polylingy", color = Look.Green, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+            }
             for (tab in AppTab.entries) Tab(tab.title, tab == selected, when (tab) { AppTab.COURSES -> onCourses; AppTab.LIBRARY -> onLibrary; AppTab.STATISTICS -> onStatistics })
             Box(Modifier.weight(1f))
             if (streak > 0) StreakChip(streak, onStatistics)

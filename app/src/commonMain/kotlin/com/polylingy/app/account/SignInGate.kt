@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.polylingy.app.ui.AppLogo
 import com.polylingy.app.ui.Look
 import com.polylingy.client.SyncResult
 
@@ -46,12 +48,14 @@ fun SignInGate(controller: AccountController) {
     var confirmDiscard by remember { mutableStateOf(false) }
     val previous = state.previousEmail
     Column(Modifier.fillMaxSize().background(Look.Paper)) {
-        Column(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 32.dp), verticalArrangement = Arrangement.Center) {
+        Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AppLogo(30.dp)
             Text("Polylingy", color = Look.Green, fontWeight = FontWeight.Bold, fontSize = 19.sp)
         }
         HorizontalDivider(color = Look.Line)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(Modifier.widthIn(max = 460.dp).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                AppLogo(96.dp)
                 if (previous == null) {
                     Text("Welcome to Polylingy", fontSize = 32.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                     Text("Sign in to start. Your courses and progress are kept in your account.", color = Look.Muted, textAlign = TextAlign.Center)
