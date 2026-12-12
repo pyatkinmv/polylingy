@@ -17,6 +17,7 @@ or of a parent: `GEMINI_API_TOKEN`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` 
 | | `publish.py <zip> --base "<course id> <version>"` | sends the course (needs a session of `./gradlew :client:signIn` and `can_publish`); refuses to overwrite a newer version; lists lost ids (the answer 409 and a one-time code) |
 | | `extract_ids.py <name>` | reads a course out of the local database to keep its ids; only a fallback |
 | Pictures | `pictures.py [id…]` | Gemini (`gemini-2.5-flash-image`): `prompts.json` + `style.txt` of the work folder → `raw/<id>.png`; records every picture in `image_info.json` |
+| | `sheets.py <sheet.png> <rows> <cols> <names…>` | cuts a sheet of several pictures (one Gemini request) into panels; `pictures.py` does it for a sheet spec of `prompts.json` |
 | | `strips.py [name…]` | a row of pictures with captions (`strips.json`) → `images/<name>.png`; records the row in `image_info.json` |
 | | `diagrams/*.py`, `fonts.py` | schemes by code (PIL, transparent, text in neutral grey, meaning colours in chips); examples to copy |
 | Sound | `tts_eleven.py` | ElevenLabs: the text of an exercise (a sentence with the answers filled in, a talk by its speakers) → mp3; cached by text, so only changed texts are paid for |
@@ -40,3 +41,5 @@ or of a parent: `GEMINI_API_TOKEN`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` 
 - Its skill (or playbook) says which tools it uses and what it fixes: the style line, the palette, the limits (how many pictures, how many voiced exercises), who may be drawn.
 - Its scripts live with it and carry its name; they call these tools by path (`$TOOLS/scripts/…` or `COURSE_TOOLS` for a generator) and never copy them.
 - A change of a shared tool must keep every kind of course working: say in the commit which kinds were tried.
+
+Sound cutting: `mp3cut.py` cuts a CBR mp3 at frame boundaries (no ffmpeg); used to voice a short phrase inside a sentence and cut it out by timestamps (`make-phrasebook-course/PLAYBOOK.md` §3).
