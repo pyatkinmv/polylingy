@@ -1,5 +1,7 @@
 package com.polylingy.server.ai
 
+import com.polylingy.server.auth.api.Permission
+import com.polylingy.server.auth.api.Permissions
 import com.polylingy.server.auth.api.currentUser
 import com.polylingy.server.web.ApiException
 import jakarta.servlet.http.HttpServletRequest
@@ -26,10 +28,10 @@ data class TopicDraftWire(val topic: JsonNode, val warnings: List<String>, val u
 /** The AI of the app, always through the server: fixed operations, the key and the presets stay here (docs/server-and-sync.md, D41). */
 @RestController
 @RequestMapping("/api/v1/ai")
-class AiController(private val drafts: TopicDraftService, private val store: AiStore, private val json: JsonMapper) {
+class AiController(private val drafts: TopicDraftService, private val permissions: Permissions, private val json: JsonMapper) {
     @GetMapping("/presets")
     fun presets(request: HttpServletRequest): List<PresetWire> {
-        if (!store.mayUseAi(request.currentUser().userId)) throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "This account may not use the AI")
+        if (!permissions.has(request.currentUser().userId, Permission.AI)) throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "This account may not use the AI")
         return drafts.presets().map { PresetWire(it.slug, it.title, it.description) }
     }
 

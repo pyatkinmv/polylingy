@@ -102,7 +102,7 @@ class StackSyncTest {
     )
 
     private fun publish(file: ByteArray, email: String): HttpResponse<String> {
-        val author = field(call("POST", "/auth/dev", """{"email":"$email","deviceId":"${UUID.randomUUID()}","deviceName":"test","publisher":true}""".toByteArray(), json = true), "sessionToken")
+        val author = field(call("POST", "/auth/dev", """{"email":"$email","deviceId":"${UUID.randomUUID()}","deviceName":"test","role":"admin"}""".toByteArray(), json = true), "sessionToken")
         return call("PUT", "/publish", file, author)
     }
 

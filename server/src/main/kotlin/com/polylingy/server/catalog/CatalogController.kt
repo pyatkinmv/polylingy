@@ -89,7 +89,7 @@ class CatalogController(private val catalog: CatalogService) {
 
 private fun notFound(id: UUID) = ApiException(HttpStatus.NOT_FOUND, "not-found", "No course $id in the catalog")
 
-/** Publishing and deleting: a session of a person who may publish (`users.can_publish`), and only their own courses. */
+/** Publishing and deleting: a session of a person whose role may publish (`Permission.PUBLISH`, D44), any course. */
 @RestController
 @RequestMapping("/api/v1/publish")
 class PublishController(private val catalog: CatalogService) {

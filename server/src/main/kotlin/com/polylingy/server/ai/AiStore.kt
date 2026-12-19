@@ -20,12 +20,9 @@ sealed interface Reservation {
     class Exceeded(val global: Boolean) : Reservation
 }
 
-/** The tables of the AI: presets, who may use it, and the requests with their quota. */
+/** The tables of the AI: the presets and the requests with their quota (who may use it is a right of the role, `Permission.AI`). */
 @Repository
 class AiStore(private val db: JdbcClient) {
-    fun mayUseAi(userId: UUID): Boolean =
-        db.sql("SELECT can_use_ai FROM users WHERE id = :id").param("id", userId).query(Boolean::class.java).optional().orElse(false)
-
     fun presets(): List<Preset> =
         db.sql("SELECT slug, title, description, prompt, model, thinking_budget FROM ai_presets WHERE enabled ORDER BY title").query { rs, _ -> preset(rs) }.list()
 

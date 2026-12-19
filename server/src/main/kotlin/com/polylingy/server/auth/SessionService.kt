@@ -44,11 +44,8 @@ class SessionService(private val db: JdbcClient) {
         return NewSession(userId, sessionId, token)
     }
 
-    /** Dev login only: lets [userId] publish (in production the flag is set by hand in the database). */
-    fun allowPublishing(userId: UUID) { db.sql("UPDATE users SET can_publish = true WHERE id = :id").param("id", userId).update() }
-
-    /** Dev login only: lets [userId] use the AI (in production the flag is set by hand in the database). */
-    fun allowAi(userId: UUID) { db.sql("UPDATE users SET can_use_ai = true WHERE id = :id").param("id", userId).update() }
+    /** Dev login only: gives [userId] the role named [role] (in production roles are given by hand in the database). */
+    fun setRole(userId: UUID, role: String) { db.sql("UPDATE users SET role = :r WHERE id = :id").param("r", role).param("id", userId).update() }
 
     /** The user and session of a token, or null when it is unknown or revoked; notes the moment of use. */
     fun authenticate(token: String): Pair<UUID, UUID>? {

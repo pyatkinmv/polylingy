@@ -19,7 +19,7 @@ Run the phases in order. Each phase says what it takes, what it gives, and how t
 
 - Make the film's folder; put `transcript.txt` in it (lines numbered in the order of the file; keep the text verbatim: quotes are checked against it).
 - Install Python packages (`pip install -r $KIT/scripts/requirements.txt`; `python -m spacy download en_core_web_md`); put keys into `.env` in the folder or a parent.
-- Check `08-environment.md`: the Polylingy repository is reachable, the account has `can_publish` and a session (`signIn`), and say which course the unit goes into (its id and its version on the server; the first film starts a new course).
+- Check `08-environment.md`: the Polylingy repository is reachable, the account has the role `admin` and a session (`signIn`), and say which course the unit goes into (its id and its version on the server; the first film starts a new course).
 
 ## Phase 1: the course so far
 

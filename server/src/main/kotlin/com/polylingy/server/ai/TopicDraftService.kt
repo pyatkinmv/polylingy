@@ -1,7 +1,8 @@
 package com.polylingy.server.ai
 
-import com.polylingy.server.catalog.api.OwnedCourses
-import com.polylingy.server.catalog.api.OwnedLookup
+import com.polylingy.server.auth.api.Permission
+import com.polylingy.server.auth.api.Permissions
+import com.polylingy.server.catalog.api.CatalogCourses
 import com.polylingy.server.web.ApiException
 import com.polylingy.server.web.Audit
 import kotlinx.serialization.json.Json
@@ -29,14 +30,15 @@ class DraftResult(val topicJson: String, val warnings: List<String>, val remaini
 
 /**
  * The topic drafts (docs/server-and-sync.md, D41). Nothing is saved to a course here. In order: the person may use the AI and the request is
- * well-formed and small, the course is theirs, the request fits the day's limits and is written down, the model is asked, its answer is read
+ * well-formed and small, the course exists, the request fits the day's limits and is written down, the model is asked, its answer is read
  * strictly, and one failed answer is given back to the model with what is wrong (once). The same request key twice gives the same answer.
  */
 @Service
 class TopicDraftService(
     private val store: AiStore,
     private val model: TopicModel,
-    private val courses: OwnedCourses,
+    private val permissions: Permissions,
+    private val courses: CatalogCourses,
     private val clock: Clock,
     @Value("\${polylingy.ai.daily-limit:20}") private val dailyLimit: Int,
     @Value("\${polylingy.ai.global-daily-limit:200}") private val globalDailyLimit: Int,
@@ -46,16 +48,12 @@ class TopicDraftService(
     fun presets() = store.presets()
 
     fun draft(userId: UUID, request: DraftRequest): DraftResult {
-        if (!store.mayUseAi(userId)) throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "This account may not use the AI")
+        if (!permissions.has(userId, Permission.AI)) throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "This account may not use the AI")
         val selection = request.selection.trim()
         val context = request.context?.trim()?.takeIf { it.isNotEmpty() }
         val note = request.previousNote?.trim()?.takeIf { it.isNotEmpty() }
         checkSizes(selection, context, note, request.previousTopic)
-        val course = when (val found = courses.latest(userId, request.courseId)) {
-            is OwnedLookup.Mine -> found.course
-            OwnedLookup.NotMine -> throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "A topic can only be made for a course you published yourself")
-            OwnedLookup.Missing -> throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such course")
-        }
+        val course = courses.latest(request.courseId) ?: throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such course")
         val unitTitle = request.unitId?.let { unitTitle(course.json, it) ?: throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such unit in the course") }
         val preset = store.preset(request.presetId) ?: throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No such preset")
 
