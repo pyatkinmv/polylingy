@@ -25,7 +25,7 @@ Gradle runs with the repository root as its working directory, so **give `-Pcour
 
 ## Publishing: the right and the session
 
-- Publishing is a right of an account: the flag `users.can_publish` (false by default). It is set by hand in the server's database (`docs/vm-deploy.md`, "Publishing courses to the catalog"). Without it the server answers 403. A new person or a new Google account must be given the flag before they publish.
+- Publishing is a right of an account: the role of the account: `users.role` is `user` by default and only `admin` may publish (any course, whoever first published it). It is set by hand in the server's database (`docs/vm-deploy.md`, "Publishing courses to the catalog"). Without it the server answers 403. A new person or a new Google account must be made `admin` before they publish.
 - The session of `signIn` appears in the app's list of devices as "curl"; ending it there ends publishing from that machine.
 - Only the owner of a course (the account that first published its `id`) may publish a new version of it.
 - **Windows note:** a process started from the Claude desktop app (Store build) may see a virtual copy of `%LOCALAPPDATA%`. If `signIn` was run from there, pass the real path of the session file with `--session`, or run the command in your own terminal.
@@ -40,7 +40,7 @@ Gradle runs with the repository root as its working directory, so **give `-Pcour
    - `200`: the same content as the last version, nothing changed (safe to repeat).
    - `409 confirmation-required`: ids that learners' progress relies on are missing. Read the list; if it is not meant, fix the file. If it is meant, repeat with `--code <code>` (one use, one hour, for this file only).
    - `422 invalid-course`: the file does not read; the problems are listed with paths. Fix them in the generator.
-   - `403`: no `can_publish`; `401`: the session ended, sign in again; `413`: over 400 MB.
+   - `403`: the role is not `admin`; `401`: the session ended, sign in again; `413`: over 400 MB.
    A file over 100 MB cannot pass Cloudflare: send it with `curl --resolve polylingy.com:443:<IP of the server>` (`docs/vm-deploy.md`).
 5. **See it in the app.** In the installed app (signed in with the same Google account) the course tile in "My Courses" shows an update arrow; after updating, the version on the course page ("v<N>") is the new one and the progress of every topic and exercise that kept its id is intact. Say what you saw.
 6. **The installed program** is a build of its own date and needs a new installer for new features of the app (`./gradlew :app:releaseMsi` / `:app:releaseDmg`); courses do not need it, except that `minAppVersion` (set by the server) may require a newer app.

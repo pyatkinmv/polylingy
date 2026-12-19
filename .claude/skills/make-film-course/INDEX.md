@@ -13,7 +13,7 @@ This folder is self-contained: copy it to another machine or project and start f
 | Need | For | Notes |
 |---|---|---|
 | The Polylingy repository (it holds the app) | checking a course file, signing in for publishing, screenshots of the real pages | Gradle tasks `:client:checkCourse`, `:client:signIn`, test `FilmShotsUiTest`; see `08-environment.md`. Everything else in the kit runs without it |
-| An account with the right to publish (`can_publish`) and a session of `signIn` | publishing to the catalog at `https://polylingy.com` | the flag is set by hand in the server's database; see `08-environment.md` |
+| An account with the role `admin` and a session of `signIn` | publishing to the catalog at `https://polylingy.com` | the role is set by hand in the server's database; see `08-environment.md` |
 | Python 3.10+ with `pillow`, `cmudict`, `spacy` (+ model `en_core_web_md`), `nltk` (WordNet data), `wordfreq`, `scikit-learn`, `numpy` | scripts | `pip install -r scripts/requirements.txt` |
 | A transcript of the film as a text file | the whole path | one line of speech per line; the user supplies it |
 | Gemini API key (`GEMINI_API_TOKEN` in a `.env` file) | pictures | optional; paid |

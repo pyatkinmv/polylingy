@@ -81,8 +81,9 @@ class AiApiTest {
 
     private class Person(val token: String, val id: UUID)
 
-    private fun person(ai: Boolean = true, publisher: Boolean = true): Person {
-        val r = call("POST", "/auth/dev", """{"email":"${UUID.randomUUID()}@example.com","deviceId":"${UUID.randomUUID()}","publisher":$publisher,"ai":$ai}""")
+    /** An admin (may publish and use the AI) or, with [admin] false, an ordinary user. */
+    private fun person(admin: Boolean = true): Person {
+        val r = call("POST", "/auth/dev", """{"email":"${UUID.randomUUID()}@example.com","deviceId":"${UUID.randomUUID()}","role":"${if (admin) "admin" else "user"}"}""")
         val me = db.sql("SELECT user_id FROM sessions WHERE id = :s").param("s", UUID.fromString(field(r, "sessionId"))).query(UUID::class.java).single()
         return Person(field(r, "sessionToken"), me)
     }
@@ -135,12 +136,12 @@ class AiApiTest {
     @Test fun thePresetsAreListedForSomeoneWhoMayUseTheAi() {
         val r = call("GET", "/ai/presets", token = person().token)
         assertEquals(200, r.statusCode()); assertEquals("""[{"id":"grammar","title":"Grammar","description":"English grammar"}]""", text(r))
-        assertEquals(403, call("GET", "/ai/presets", token = person(ai = false).token).statusCode())
+        assertEquals(403, call("GET", "/ai/presets", token = person(admin = false).token).statusCode())
         assertEquals(401, call("GET", "/ai/presets").statusCode())
     }
 
-    @Test fun withoutTheFlagThereIsNoModelCallAndNoRow() {
-        val me = person(ai = false); val course = publishCourse(me)
+    @Test fun withoutTheRightThereIsNoModelCallAndNoRow() {
+        val me = person(admin = false); val course = publishCourse(person())
         assertEquals(403, draft(me, course).statusCode())
         assertTrue(model.received.isEmpty())
         assertEquals(0, db.sql("SELECT count(*) FROM ai_requests").query(Int::class.java).single())
@@ -159,9 +160,8 @@ class AiApiTest {
         assertEquals(200, draft(me, course, selection = "abc").statusCode())
     }
 
-    @Test fun onlyTheOwnersCourseAndARealUnitAndAnEnabledPresetAreAcceptedAndSomeoneElsesCourseIsForbidden() {
-        val me = person(); val course = publishCourse(me); val other = person()
-        assertEquals(403, draft(other, course).statusCode())
+    @Test fun aRealCourseAndARealUnitAndAnEnabledPresetAreAcceptedWhoeverPublishedTheCourse() {
+        val me = person(); val course = publishCourse(person())
         assertEquals(404, draft(me, UUID.randomUUID()).statusCode())
         assertEquals(404, draft(me, course, preset = "off").statusCode())
         assertEquals(404, draft(me, course, preset = "nope").statusCode())

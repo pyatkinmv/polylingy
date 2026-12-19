@@ -22,11 +22,13 @@ Ports used by Dictara on the host: 22, 80, 443, 2019, 3000, 3100, 5432, 8080, 90
 
 ## Publishing courses to the catalog
 
-Publishing is a right of the account: `users.can_publish` (default `false`), set by hand. After the author signs in once (the app or `./gradlew :client:signIn -Pserver=https://polylingy.com`), on the VM:
+Publishing is a right of the account's role (D44): `users.role` is `user` by default (no rights) or `admin` (`roles.permissions` = `{"publish": true, "ai": true}`: publish any course, delete a course from the catalog, add a topic, use the AI). Roles are given by hand. After the person signs in once (the app or `./gradlew :client:signIn -Pserver=https://polylingy.com`), on the VM:
 
 ```
-docker compose exec -T db psql -U "$POLYLINGY_DB_USER" polylingy -c "UPDATE users SET can_publish = true WHERE id = (SELECT user_id FROM user_identities WHERE email = '<the author's e-mail>')"
+docker compose exec -T db psql -U "$POLYLINGY_DB_USER" polylingy -c "UPDATE users SET role = 'admin' WHERE id = (SELECT user_id FROM user_identities WHERE email = '<the person's e-mail>')"
 ```
+
+To take the rights away, set `role = 'user'`. The owner of a course (`courses.owner_user_id`) is only a record of who first published it; an admin publishes any course whoever that is. A new right is one row: `UPDATE roles SET permissions = permissions || '{"<right>": true}'::jsonb WHERE name = 'admin'` (and the code that asks for it).
 
 The server takes a course of up to 400 MB and holds none of it in memory (it goes to a temporary file, is read as a stream and sent to the bucket from a file). Cloudflare, which polylingy.com is behind, refuses a request over 100 MB (413 from Cloudflare, tested 2026-12-06): a bigger course is sent to the server directly by adding `--resolve polylingy.com:443:<the IP of the VM>` to the curl command (the certificate of the VM is for polylingy.com).
 
@@ -37,11 +39,7 @@ Then `curl -X PUT https://polylingy.com/api/v1/publish -H "Authorization: Bearer
 The server asks Gemini for a draft of a topic about a text the learner selected (`POST /api/v1/ai/topic-drafts`, D41). Three things are done by hand on the VM, none of them by a migration:
 
 1. The key: `POLYLINGY_AI_KEY=<a Gemini API key>` in `~/polylingy/.env` (mode 600); use a key of its own, with a spending limit set in the Google console, not the one the picture scripts use. Optional: `POLYLINGY_AI_DAILY_LIMIT` (20 per person), `POLYLINGY_AI_GLOBAL_DAILY_LIMIT` (200), `POLYLINGY_AI_RETENTION_DAYS` (30). Then `docker compose up -d backend`. Without a key the operation answers 502 `ai-unavailable`.
-2. A person may use the AI by a flag, like publishing (the e-mail is the one the person signs in with):
-
-```
-docker compose exec -T db psql -U "$POLYLINGY_DB_USER" polylingy -c "UPDATE users SET can_use_ai = true WHERE id = (SELECT user_id FROM user_identities WHERE email = '<e-mail>')"
-```
+2. A person may use the AI by the right `ai` of their role (today only `admin` has it; see "Publishing courses to the catalog" for how a role is given).
 
 3. The presets live in the table `ai_presets`; the text of a preset (`prompt`) is put in and changed there by hand (never in a migration or in the repository). One row: `slug` (what the app sends), `title`, `description`, `prompt`, `model` (for example `gemini-3.5-flash`), `thinking_budget` (1024; `NULL` lets the model decide, `0` switches thinking off), `enabled`. To change the text without writing it in a shell, put it in a file and use `psql -v prompt="$(cat prompt.md)"` with `UPDATE ai_presets SET prompt = :'prompt' WHERE slug = '...'`.
 

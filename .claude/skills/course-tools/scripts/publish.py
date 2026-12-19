@@ -2,7 +2,7 @@ r"""publish.py <course.zip|course.json> [--server URL] [--session FILE] [--code 
 The session token is read from the file `publisher-session.txt` written by `./gradlew :client:signIn -Pserver=https://polylingy.com`
 (searched in: --session, env POLYLINGY_SESSION, the current folder, the data folder of the app run from sources). The token is never printed.
 Answers: 201 a new version (the server numbered it); 200 nothing changed; 409 ids that learners' progress relies on are missing: the report is printed
-with a one-time code, repeat with --code <code> only if the loss is meant; 422 the file does not read (the problems are listed); 403 the account has no can_publish.
+with a one-time code, repeat with --code <code> only if the loss is meant; 422 the file does not read (the problems are listed); 403 the account's role has no right to publish (it must be `admin`).
 A file over 100 MB cannot pass Cloudflare: use curl with --resolve (docs/vm-deploy.md in the repository)."""
 import json
 import os
