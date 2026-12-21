@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -170,29 +171,31 @@ private fun ReadySets(matching: Preset?, onUse: (Preset) -> Unit) {
                 fontSize = 14.sp,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (preset in Preset.entries) {
-                val on = preset == matching
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .height(118.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Look.Card)
-                        .border(if (on) 2.dp else 1.dp, if (on) Look.Green else Look.LineHover, RoundedCornerShape(10.dp))
-                        .clickable(role = Role.Button) { onUse(preset) }
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(preset.title(), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                        if (on) Text("✓ matches", color = Look.Green, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Text(preset.about(), color = Look.Muted, fontSize = 13.sp, lineHeight = 18.sp)
-                    Text("fills in 1 · 2 · 3", color = Look.Faint, fontSize = 12.sp)
-                }
-            }
+        if (com.polylingy.app.ui.LocalCompact.current) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (preset in Preset.entries) ReadySetCard(preset, preset == matching, Modifier.fillMaxWidth()) { onUse(preset) }
+        } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (preset in Preset.entries) ReadySetCard(preset, preset == matching, Modifier.weight(1f).height(118.dp)) { onUse(preset) }
         }
+    }
+}
+
+@Composable
+private fun ReadySetCard(preset: Preset, on: Boolean, modifier: Modifier, onUse: () -> Unit) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(Look.Card)
+            .border(if (on) 2.dp else 1.dp, if (on) Look.Green else Look.LineHover, RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button, onClick = onUse)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(preset.title(), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            if (on) Text("✓ matches", color = Look.Green, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Text(preset.about(), color = Look.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+        Text("fills in 1 · 2 · 3", color = Look.Faint, fontSize = 12.sp)
     }
 }
 
@@ -334,7 +337,11 @@ private fun CourseLookCard(display: DisplaySpec, viewModel: SettingsViewModel) {
 
         Text("Preview", Modifier.padding(top = 4.dp), fontWeight = FontWeight.SemiBold)
         ContentTheme(palette.colors, style = display.style) {
-            Row(Modifier.semantics { contentDescription = "Preview of the course look" }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (com.polylingy.app.ui.LocalCompact.current) Column(Modifier.semantics { contentDescription = "Preview of the course look" }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                MiniScreen("Theory", palette.colors, Modifier.fillMaxWidth(), previewTheory())
+                MiniScreen("Remarks", palette.colors, Modifier.fillMaxWidth(), previewRemarks())
+                MiniScreen("Dialogue and table", palette.colors, Modifier.fillMaxWidth(), previewDialogue())
+            } else Row(Modifier.semantics { contentDescription = "Preview of the course look" }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MiniScreen("Theory", palette.colors, Modifier.weight(1f), previewTheory())
                 MiniScreen("Remarks", palette.colors, Modifier.weight(1f), previewRemarks())
                 MiniScreen("Dialogue and table", palette.colors, Modifier.weight(1f), previewDialogue())
@@ -615,8 +622,8 @@ private fun WhatComesNext(picker: PickerSpec, viewModel: SettingsViewModel) {
             is PickerSpec.Alternate -> Example("Example: 1.1 → 1.2 → 1.1 → 1.3 → 1.2 …", "Another topic after every answer, like Anki cards; one you got wrong comes back a little later.")
         }
         HorizontalDivider(color = ExampleEdge)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        FlowRow(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.widthIn(min = 160.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("New topics a day", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text("Reviews are never limited.", color = Look.Muted, fontSize = 13.sp)
             }

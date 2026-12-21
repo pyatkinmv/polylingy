@@ -81,7 +81,7 @@ fun TopicMakerDialog(maker: TopicMaker, go: Navigator) {
     if (s.draft != null || s.phase == MakerPhase.Closed || s.phase == MakerPhase.Draft || s.phase == MakerPhase.Saving) return
     AlertDialog(
         onDismissRequest = { if (s.phase != MakerPhase.Waiting) maker.close() },
-        modifier = Modifier.widthIn(min = 540.dp),
+        modifier = Modifier.widthIn(min = if (com.polylingy.app.ui.LocalCompact.current) 0.dp else 540.dp),
         title = { Text("Make a topic") },
         text = {
             when (s.phase) {

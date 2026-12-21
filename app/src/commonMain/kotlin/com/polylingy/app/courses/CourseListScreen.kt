@@ -143,6 +143,7 @@ private fun CourseTile(row: CourseRow, today: LocalDate, newerVersion: Int?, upd
             course.description?.let {
                 Text(it.annotated(), style = MaterialTheme.typography.bodyMedium, color = Look.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            com.polylingy.app.ui.CompactProgressLine(row.counts)
         }
         if (newerVersion != null || updating) UpdateBadge(newerVersion, updating, onUpdate) else if (gone) GoneBadge()
         CardProgress(row.counts)
