@@ -16,16 +16,19 @@ import java.util.Base64
 /**
  * Sign-in with Google (D35): the app gets an ID token from Google and brings it here; this checks the signature against Google's keys
  * and that the token is for this app (`aud`), from Google (`iss`) and alive (`exp`), and says who it is. On only where
- * `polylingy.auth.google.client-id` is set.
+ * `polylingy.auth.google.client-id` is set. It may name several clients, separated by commas: the desktop app, the Android app and the iOS app
+ * each have their own client in Google Cloud, and a token is for the client that asked for it.
  */
 @Component
 @ConditionalOnExpression("!'\${polylingy.auth.google.client-id:}'.isEmpty()")
 class GoogleIdentityProvider(
-    @Value("\${polylingy.auth.google.client-id}") private val clientId: String,
+    @Value("\${polylingy.auth.google.client-id}") clientIds: String,
     private val keys: JwksProvider,
     private val clock: Clock,
 ) : IdentityProvider {
     override val name = "google"
+
+    private val clientIds: Set<String> = clientIds.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 
     override fun verify(idToken: String): Identity {
         val parts = idToken.split('.')
@@ -46,7 +49,7 @@ class GoogleIdentityProvider(
         if (text(claims, "iss") !in ISSUERS) throw InvalidIdentityToken("not issued by Google")
         val audience = claims["aud"]
         val audiences = if (audience is JsonArray) audience.map { it.jsonPrimitive.content } else listOfNotNull(text(claims, "aud"))
-        if (clientId !in audiences) throw InvalidIdentityToken("not for this app")
+        if (audiences.none { it in clientIds }) throw InvalidIdentityToken("not for this app")
         val now = clock.millis() / 1000
         val expires = claims["exp"]?.jsonPrimitive?.longOrNull ?: throw InvalidIdentityToken("no expiry")
         if (expires + LEEWAY_SECONDS < now) throw InvalidIdentityToken("expired")

@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.sqldelight)
     alias(libs.plugins.kover)
 }
@@ -9,18 +10,39 @@ kotlin {
 
     jvm("desktop")
 
+    android {
+        namespace = "com.polylingy.client"
+        compileSdk = 37
+        minSdk = 29
+    }
+
     compilerOptions {
         optIn.addAll("kotlin.uuid.ExperimentalUuidApi", "kotlin.time.ExperimentalTime")
+    }
+
+    // The adapters that are plain JVM (HTTP with Ktor, files, zip) serve the desktop and Android alike.
+    applyDefaultHierarchyTemplate {
+        common {
+            group("jvmShared") {
+                withJvm()
+                withCompilations { it.target.platformType == org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.androidJvm }
+            }
+        }
     }
 
     sourceSets {
         commonMain.dependencies {
             api(project(":core"))
         }
-        getByName("desktopMain").dependencies {
-            implementation(libs.sqldelight.sqlite.driver)
+        getByName("jvmSharedMain").dependencies {
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.cio)
+        }
+        androidMain.dependencies {
+            implementation(libs.sqldelight.android.driver)
+        }
+        getByName("desktopMain").dependencies {
+            implementation(libs.sqldelight.sqlite.driver)
         }
         getByName("desktopTest").dependencies {
             implementation(kotlin("test"))

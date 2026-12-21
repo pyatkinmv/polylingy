@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kover)
 }
@@ -7,8 +8,13 @@ plugins {
 kotlin {
     jvmToolchain(libs.versions.jdk.get().toInt())
 
-    // Only the desktop (JVM) target for now; iOS/Android/JS are added here when needed.
     jvm()
+
+    android {
+        namespace = "com.polylingy.core"
+        compileSdk = 37
+        minSdk = 29
+    }
 
     compilerOptions {
         optIn.addAll("kotlin.uuid.ExperimentalUuidApi", "kotlin.time.ExperimentalTime", "kotlinx.serialization.ExperimentalSerializationApi")
@@ -23,6 +29,9 @@ kotlin {
         }
         jvmMain.dependencies {
             // kotlin-logging writes through SLF4J on the JVM; the app picks the backend (logback).
+            api(libs.slf4j.api)
+        }
+        androidMain.dependencies {
             api(libs.slf4j.api)
         }
         commonTest.dependencies {
