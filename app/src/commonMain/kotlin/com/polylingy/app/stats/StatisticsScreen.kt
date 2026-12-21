@@ -42,7 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -298,9 +298,19 @@ private fun HeatMap(stats: Statistics, first: LocalDate, weeks: Int) {
         Canvas(
             Modifier.fillMaxSize().testTag("activity-map")
                 .semantics { contentDescription = "Activity of the last $weeks weeks" }
-                .onPointerEvent(PointerEventType.Move) { hover = dayAt(it.changes.first().position) }
-                .onPointerEvent(PointerEventType.Enter) { hover = dayAt(it.changes.first().position) }
-                .onPointerEvent(PointerEventType.Exit) { hover = null },
+                // Pointing with the mouse or touching with a finger (a press and a drag) both show the day; only a mouse leaves the squares with an Exit.
+                .pointerInput(stats, first, weeks) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            when (event.type) {
+                                PointerEventType.Move, PointerEventType.Enter, PointerEventType.Press -> hover = dayAt(event.changes.first().position)
+                                PointerEventType.Exit -> hover = null
+                                else -> Unit
+                            }
+                        }
+                    }
+                },
         ) {
             val cell = Cell.toPx()
             val gap = CellGap.toPx()
