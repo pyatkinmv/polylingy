@@ -9,6 +9,7 @@ import com.polylingy.app.account.SignOutDialogs
 import com.polylingy.app.account.LocalNow
 import com.polylingy.app.ui.LocalCourseSheet
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -197,8 +198,10 @@ fun App(
     /** How selected text gets "Make a topic" in its right-click menu; the platform's own menu by default. */
     selectionMenu: com.polylingy.app.ai.SelectionMenu = com.polylingy.app.ai.NoSelectionMenu,
 ) {
+    // A phone held upright is narrower than any desktop window can be (the window's minimum is 900 dp).
+    val windowWidth = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
     AppTheme(text) {
-      CompositionLocalProvider(LocalBuildNote provides buildNote, LocalDevSignIn provides devSignIn, LocalAccount provides container.accountController, LocalNow provides { container.clock.now().instant }, LocalCoverImages provides container.coverImages) {
+      CompositionLocalProvider(com.polylingy.app.ui.LocalCompact provides (windowWidth < 600.dp), LocalBuildNote provides buildNote, LocalDevSignIn provides devSignIn, LocalAccount provides container.accountController, LocalNow provides { container.clock.now().instant }, LocalCoverImages provides container.coverImages) {
         val error by ErrorReport.latest.collectAsState()
         error?.let { ErrorDialog(it.message, it.count, onOpenLogs, onDismiss = ErrorReport::dismiss) }
         val account = container.accountController

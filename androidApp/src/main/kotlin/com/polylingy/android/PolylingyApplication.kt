@@ -23,7 +23,8 @@ class PolylingyApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        val storage = LocalStorage(AndroidSqliteDriver(PolylingyDb.Schema, this, "polylingy.db"))
+        val storage = // A course is one row (its whole JSON, megabytes for a big one); Android reads rows through a window of 2 MB by default, which such a row does not fit.
+        LocalStorage(AndroidSqliteDriver(PolylingyDb.Schema, this, "polylingy.db", windowSizeBytes = 64L * 1024 * 1024))
         val files = filesDir.toPath()
         container = AppContainer(
             storage,
