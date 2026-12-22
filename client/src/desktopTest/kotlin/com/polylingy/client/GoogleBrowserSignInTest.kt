@@ -132,14 +132,14 @@ class GoogleBrowserSignInTest {
     @Test fun theClientIsFoundInTheFileOfTheDataFolderAndSystemPropertiesWin() {
         val dir = Files.createTempDirectory("polylingy-google")
         try {
-            assertNull(GoogleOAuthConfig.find(dir))
+            assertNull(GoogleOAuthConfig.find(dir, env = { null }, bundled = { null }))
             Files.writeString(dir.resolve("google-oauth.json"), """{ "clientId": "from-file", "clientSecret": "s" }""")
-            assertEquals("from-file", GoogleOAuthConfig.find(dir)!!.clientId)
+            assertEquals("from-file", GoogleOAuthConfig.find(dir, env = { null }, bundled = { null })!!.clientId)
             System.setProperty("polylingy.google.clientId", "from-property")
-            assertEquals("from-property", GoogleOAuthConfig.find(dir)!!.clientId)
+            assertEquals("from-property", GoogleOAuthConfig.find(dir, env = { null }, bundled = { null })!!.clientId)
             System.clearProperty("polylingy.google.clientId")
             Files.writeString(dir.resolve("google-oauth.json"), "not json")
-            assertNull(GoogleOAuthConfig.find(dir))
+            assertNull(GoogleOAuthConfig.find(dir, env = { null }, bundled = { null }))
         } finally {
             System.clearProperty("polylingy.google.clientId")
             dir.toFile().deleteRecursively()
