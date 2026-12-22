@@ -13,9 +13,17 @@ class HttpImageFetcher(private val maxBytes: Int = 10 * 1024 * 1024) : ImageFetc
             connection.instanceFollowRedirects = true
             val status = connection.responseCode
             check(status == 200) { "HTTP $status" }
-            val body = connection.inputStream.use { it.readNBytes(maxBytes + 1) }
-            check(body.size <= maxBytes) { "larger than ${maxBytes / 1024 / 1024} MB" }
-            return body
+            val out = java.io.ByteArrayOutputStream()
+            connection.inputStream.use { input ->
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    check(out.size() + n <= maxBytes) { "larger than ${maxBytes / 1024 / 1024} MB" }
+                    out.write(buffer, 0, n)
+                }
+            }
+            return out.toByteArray()
         } finally {
             connection.disconnect()
         }
