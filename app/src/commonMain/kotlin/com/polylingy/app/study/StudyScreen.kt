@@ -33,6 +33,7 @@ import com.polylingy.app.Navigator
 import com.polylingy.app.course.AdminButton
 import com.polylingy.app.course.TheoryButton
 import com.polylingy.app.ui.Look
+import com.polylingy.app.ui.LocalCompact
 import com.polylingy.app.ui.Page
 import com.polylingy.app.ui.ScrollPage
 import com.polylingy.app.ui.onEnter
@@ -113,7 +114,8 @@ internal fun ExerciseBody(
             else -> false
         }
     }
-    ScrollPage(enter) {
+    val compact = LocalCompact.current
+    val page: @Composable () -> Unit = { ScrollPage(enter) {
         state.outcome?.let { outcome ->
             val checks = outcome.checks
             val (fg, bg) = when {
@@ -143,7 +145,7 @@ internal fun ExerciseBody(
                 ExplanationView(topicExplanation, onLink, title = state.next.topic.title)
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (!compact) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             val colors = Look.buttonColors(accent)
             if (state.outcome == null) {
                 Button(onClick = onCheck, enabled = complete, colors = colors, shape = RoundedCornerShape(8.dp)) { Text("Check") }
@@ -152,6 +154,27 @@ internal fun ExerciseBody(
             } else {
                 Button(onClick = onNext, colors = colors, shape = RoundedCornerShape(8.dp)) { Text("Next →") }
                 Text("Enter — next", color = Look.Faint, fontSize = 13.sp)
+            }
+        }
+    } }
+    if (!compact) return page()
+    // A phone: the control is a thin strip pinned to the bottom, so it never has to be scrolled to. The result stays above.
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) { page() }
+        // Only when there is something to do: nothing to check yet, no strip (a grey button would only take room).
+        androidx.compose.animation.AnimatedVisibility(
+            visible = state.outcome != null || complete,
+            enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().background(Look.Card).border(1.dp, Look.Line).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
+            ) {
+                val colors = Look.buttonColors(accent)
+                if (state.outcome == null) Button(onClick = onCheck, colors = colors, shape = RoundedCornerShape(8.dp)) { Text("Check") }
+                else Button(onClick = onNext, colors = colors, shape = RoundedCornerShape(8.dp)) { Text("Next →") }
             }
         }
     }
