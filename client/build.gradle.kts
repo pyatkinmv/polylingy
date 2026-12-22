@@ -20,7 +20,7 @@ kotlin {
         optIn.addAll("kotlin.uuid.ExperimentalUuidApi", "kotlin.time.ExperimentalTime")
     }
 
-    // The adapters that are plain JVM (HTTP with Ktor, files, zip) serve the desktop and Android alike.
+    // What is plain JVM and serves the desktop and Android alike (the zip of a course file, the sample course, `expect` actuals).
     applyDefaultHierarchyTemplate {
         common {
             group("jvmShared") {
@@ -33,15 +33,16 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core"))
-        }
-        getByName("jvmSharedMain").dependencies {
+            // The adapters (HTTP, files, zips of downloaded courses) are common code; a platform brings only an HTTP engine and its database driver.
             implementation(libs.ktor.client.core)
-            implementation(libs.ktor.client.cio)
+            implementation(libs.okio)
         }
         androidMain.dependencies {
+            implementation(libs.ktor.client.cio)
             implementation(libs.sqldelight.android.driver)
         }
         getByName("desktopMain").dependencies {
+            implementation(libs.ktor.client.cio)
             implementation(libs.sqldelight.sqlite.driver)
         }
         getByName("desktopTest").dependencies {

@@ -15,7 +15,6 @@ import com.polylingy.core.sync.SyncServer
 import com.polylingy.core.sync.SyncSession
 import com.polylingy.core.sync.UnsupportedProtocolException
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareRequest
@@ -27,7 +26,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
-import kotlinx.coroutines.runBlocking
+
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -51,7 +50,7 @@ import kotlin.uuid.Uuid
  * exception of the library.
  */
 class HttpSyncServer(private val baseUrl: String, private val token: String) : SyncServer, AutoCloseable {
-    private val http = HttpClient(CIO) {
+    private val http = HttpClient {
         expectSuccess = false
         install(HttpTimeout) {
             connectTimeoutMillis = 10_000
@@ -74,7 +73,7 @@ class HttpSyncServer(private val baseUrl: String, private val token: String) : S
 
         // `prepareRequest(…).execute` hands the answer over as it arrives, so a big file can be written to disk by [read];
         // a plain `request` would first keep the whole body in memory (a course of 60 MB was too much for a phone).
-        private fun <T> send(method: String, path: String, body: JsonElement?, authorized: Boolean, read: suspend (HttpResponse) -> T): Pair<Int, T> = runBlocking {
+        private fun <T> send(method: String, path: String, body: JsonElement?, authorized: Boolean, read: suspend (HttpResponse) -> T): Pair<Int, T> = runBlockingIo {
             http.prepareRequest("$baseUrl/api/v1$path") {
                 this.method = HttpMethod.parse(method)
                 header("X-Polylingy-Protocol", protocol.toString())
@@ -152,7 +151,7 @@ class HttpSyncServer(private val baseUrl: String, private val token: String) : S
             if (status >= 400) throw SyncHttpException(status, "HTTP $status while downloading course $id")
             return try {
                 CourseFilesOnDisk.open(file!!)
-            } catch (e: java.io.IOException) {
+            } catch (e: okio.IOException) {
                 throw SyncHttpException(status, "The course $id from the server is not a readable zip: ${e.message}")
             }
         }

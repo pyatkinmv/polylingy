@@ -3,12 +3,11 @@ package com.polylingy.client
 import com.polylingy.core.content.AppVersion
 import com.polylingy.core.sync.PublishedCourse
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.onDownload
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
-import kotlinx.coroutines.runBlocking
+
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -16,8 +15,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.uuid.Uuid
 
 /** The public catalog over HTTP; no token, the catalog is open (D18). */
+@OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
 class HttpCatalogApi(private val baseUrl: String) : CatalogApi, AutoCloseable {
-    private val http = HttpClient(CIO) {
+    private val http = HttpClient {
         expectSuccess = false
         install(HttpTimeout) {
             connectTimeoutMillis = 10_000
@@ -28,7 +28,7 @@ class HttpCatalogApi(private val baseUrl: String) : CatalogApi, AutoCloseable {
     override fun close() = http.close()
 
     private fun <T> get(path: String, onProgress: ((Float) -> Unit)? = null, read: suspend (io.ktor.client.statement.HttpResponse) -> T): Pair<Int, T> = try {
-        runBlocking {
+        runBlockingIo {
             val response = http.get("$baseUrl/api/v1/catalog/courses$path") {
                 if (onProgress != null) onDownload { sent, total -> if (total != null && total > 0) onProgress(sent.toFloat() / total) }
             }
@@ -61,7 +61,7 @@ class HttpCatalogApi(private val baseUrl: String) : CatalogApi, AutoCloseable {
     override fun covers(ids: List<Uuid>): Map<Uuid, CoverImage> {
         if (ids.isEmpty()) return emptyMap()
         val (status, text) = try {
-            runBlocking {
+            runBlockingIo {
                 val response = http.get("$baseUrl/api/v1/catalog/covers?ids=${ids.joinToString(",")}")
                 response.status.value to response.bodyAsText()
             }
@@ -71,7 +71,7 @@ class HttpCatalogApi(private val baseUrl: String) : CatalogApi, AutoCloseable {
         if (status >= 400) throw AccountException(unreachable = status >= 500, "HTTP $status")
         return Json.parseToJsonElement(text).jsonObject.entries.associate { (id, v) ->
             val c = v.jsonObject
-            Uuid.parse(id) to CoverImage(c.getValue("cover").jsonPrimitive.content, java.util.Base64.getDecoder().decode(c.getValue("data").jsonPrimitive.content))
+            Uuid.parse(id) to CoverImage(c.getValue("cover").jsonPrimitive.content, kotlin.io.encoding.Base64.decode(c.getValue("data").jsonPrimitive.content))
         }
     }
 
@@ -93,7 +93,7 @@ class HttpCatalogApi(private val baseUrl: String) : CatalogApi, AutoCloseable {
         if (status >= 400) throw AccountException(unreachable = status >= 500, "HTTP $status while downloading the course")
         return try {
             CourseFilesOnDisk.open(file!!)
-        } catch (e: java.io.IOException) {
+        } catch (e: okio.IOException) {
             throw AccountException(unreachable = false, "The course file from the server is not a readable zip: ${e.message}")
         }
     }
