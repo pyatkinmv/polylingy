@@ -2,7 +2,6 @@ package com.polylingy.client
 
 import kotlin.uuid.Uuid
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.header
 import io.ktor.client.request.request
@@ -11,7 +10,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
-import kotlinx.coroutines.runBlocking
+
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -26,7 +25,7 @@ import kotlinx.serialization.json.put
 
 /** The AI of the server over HTTP (D41). A draft may take a minute or two (the server asks the model, and asks once more if it must), so the wait is long. */
 class HttpAiApi(private val baseUrl: String) : AiApi, AutoCloseable {
-    private val http = HttpClient(CIO) {
+    private val http = HttpClient {
         expectSuccess = false
         install(HttpTimeout) {
             connectTimeoutMillis = 10_000
@@ -38,7 +37,7 @@ class HttpAiApi(private val baseUrl: String) : AiApi, AutoCloseable {
 
     private fun call(method: String, path: String, token: String, body: JsonElement? = null, ofCourse: Boolean = false): JsonElement {
         val (status, text) = try {
-            runBlocking {
+            runBlockingIo {
                 val response = http.request("$baseUrl/api/v1$path") {
                     this.method = HttpMethod.parse(method)
                     header("Authorization", "Bearer $token")

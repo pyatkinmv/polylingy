@@ -1,7 +1,6 @@
 package com.polylingy.client
 
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.header
 import io.ktor.client.request.request
@@ -10,7 +9,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
-import kotlinx.coroutines.runBlocking
+
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
@@ -23,7 +22,7 @@ import kotlin.uuid.Uuid
 
 /** Sign-in and sessions of the server over HTTP (the same library as [HttpSyncServer]). */
 class HttpAccountApi(private val baseUrl: String) : AccountApi, AutoCloseable {
-    private val http = HttpClient(CIO) {
+    private val http = HttpClient {
         expectSuccess = false
         install(HttpTimeout) {
             connectTimeoutMillis = 10_000
@@ -35,7 +34,7 @@ class HttpAccountApi(private val baseUrl: String) : AccountApi, AutoCloseable {
 
     private fun call(method: String, path: String, body: JsonElement? = null, token: String? = null): JsonElement? {
         val (status, text) = try {
-            runBlocking {
+            runBlockingIo {
                 val response = http.request("$baseUrl/api/v1$path") {
                     this.method = HttpMethod.parse(method)
                     if (token != null) header("Authorization", "Bearer $token")

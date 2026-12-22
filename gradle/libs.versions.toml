@@ -25,9 +25,11 @@ testcontainers = "2.0.5"
 google-cloud-storage = "2.79.0"
 google-cloud-nio = "0.143.0"
 ktor = "3.6.2"
+okio = "3.12.0"
 
 [libraries]
 # The client talks to the server over HTTP (docs/server-and-sync.md); the adapter sits behind the SyncServer port, so the library can be replaced.
+okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
