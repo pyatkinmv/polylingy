@@ -1,5 +1,6 @@
 package com.polylingy.app.study
 
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -27,12 +29,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.polylingy.app.Navigator
 import com.polylingy.app.course.AdminButton
 import com.polylingy.app.course.TheoryButton
 import com.polylingy.app.ui.Look
+import com.polylingy.app.ui.LocalCompact
 import com.polylingy.app.ui.Page
 import com.polylingy.app.ui.ScrollPage
 import com.polylingy.app.ui.onEnter
@@ -113,7 +118,8 @@ internal fun ExerciseBody(
             else -> false
         }
     }
-    ScrollPage(enter) {
+    val compact = LocalCompact.current
+    val page: @Composable () -> Unit = { ScrollPage(enter) {
         state.outcome?.let { outcome ->
             val checks = outcome.checks
             val (fg, bg) = when {
@@ -143,7 +149,8 @@ internal fun ExerciseBody(
                 ExplanationView(topicExplanation, onLink, title = state.next.topic.title)
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (compact) androidx.compose.foundation.layout.Spacer(Modifier.height(80.dp))
+        if (!compact) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             val colors = Look.buttonColors(accent)
             if (state.outcome == null) {
                 Button(onClick = onCheck, enabled = complete, colors = colors, shape = RoundedCornerShape(8.dp)) { Text("Check") }
@@ -152,6 +159,43 @@ internal fun ExerciseBody(
             } else {
                 Button(onClick = onNext, colors = colors, shape = RoundedCornerShape(8.dp)) { Text("Next →") }
                 Text("Enter — next", color = Look.Faint, fontSize = 13.sp)
+            }
+        }
+    } }
+    if (!compact) return page()
+    // A phone: the control floats at the bottom right, so it never has to be scrolled to and there is no empty strip. "Check" is an
+    // oval with the word; once checked it becomes a round arrow. It shows only when there is something to do. The page keeps room under it.
+    Box(Modifier.fillMaxSize()) {
+        page()
+        // The button is chosen by a mode and animated by AnimatedContent, which keeps drawing the OLD mode while it leaves: with a plain
+        // AnimatedVisibility the leaving arrow turned into "Check" for a moment, because the next exercise has no outcome yet.
+        val mode = when {
+            state.outcome != null -> 2
+            complete -> 1
+            else -> 0
+        }
+        androidx.compose.animation.AnimatedContent(
+            targetState = mode,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            transitionSpec = {
+                (androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn()) togetherWith
+                    (androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut())
+            },
+        ) { shown ->
+            val colors = Look.buttonColors(accent)
+            val lift = ButtonDefaults.buttonElevation(defaultElevation = 6.dp, pressedElevation = 2.dp)
+            when (shown) {
+                1 -> Button(
+                    onClick = onCheck, colors = colors, elevation = lift, shape = CircleShape,
+                    modifier = Modifier.height(52.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 26.dp),
+                ) { Text("Check", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+                2 -> Button(
+                    onClick = onNext, colors = colors, elevation = lift, shape = CircleShape,
+                    modifier = Modifier.size(56.dp).semantics { contentDescription = "Next" },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                ) { Text("→", fontSize = 26.sp, fontWeight = FontWeight.Bold) }
+                else -> Box(Modifier.size(1.dp))
             }
         }
     }
