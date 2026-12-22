@@ -16,7 +16,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -124,10 +123,7 @@ private fun Form(maker: TopicMaker, s: MakerState) {
             supportingText = { Text("${s.context.length} / ${AiLimits.MAX_CONTEXT}") },
         )
         WillBeAddedTo(maker, s)
-        if (s.presets.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            s.presets.forEach { p -> FilterChip(selected = p.id == s.presetId, onClick = { maker.edit(presetId = p.id) }, label = { Text(p.title) }) }
-        }
-        s.presets.firstOrNull { it.id == s.presetId }?.description?.takeIf { it.isNotBlank() }?.let { Text(it, color = Look.Faint, fontSize = 13.sp) }
+        PresetChoice(maker, s)
         s.problem?.let { Problem(it, s.detail) }
     }
 }
@@ -147,7 +143,7 @@ private fun WillBeAddedTo(maker: TopicMaker, s: MakerState) {
 
 @Composable
 // The two pickers share the row; a long name is cut with an ellipsis, the arrow stays visible.
-private fun Picker(tag: String, current: String, options: List<Pair<String, Uuid>>, onPick: (Uuid) -> Unit, modifier: Modifier = Modifier) {
+private fun <K> Picker(tag: String, current: String, options: List<Pair<String, K>>, onPick: (K) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         OutlinedButton(onClick = { open = true }, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag(tag)) {
@@ -263,5 +259,18 @@ fun SavedMessage(maker: TopicMaker, go: Navigator, modifier: Modifier = Modifier
         Text("Topic “${notice.title}” added to ${listOfNotNull(notice.courseName, notice.unitName).joinToString(" › ")}.", color = androidx.compose.ui.graphics.Color.White, fontSize = 14.sp)
         TextButton(onClick = { maker.dismissSaved(); go.topic(notice.courseId, notice.topicId) }) { Text("Open", color = androidx.compose.ui.graphics.Color.White) }
         TextButton(onClick = maker::dismissSaved) { Text("✕", color = androidx.compose.ui.graphics.Color(0xFFBBBBBB)) }
+    }
+}
+
+/** "Preset": always chosen from a list (also when there is only one), with its description under it. */
+@Composable
+private fun PresetChoice(maker: TopicMaker, s: MakerState) {
+    val current = s.presets.firstOrNull { it.id == s.presetId }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Preset", color = Look.Muted, fontSize = 12.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Picker("ai-preset", current?.title ?: "Pick a preset", s.presets.map { it.title to it.id }, { maker.edit(presetId = it) }, Modifier.weight(1f))
+        }
+        current?.description?.takeIf { it.isNotBlank() }?.let { Text(it, color = Look.Faint, fontSize = 13.sp) }
     }
 }
