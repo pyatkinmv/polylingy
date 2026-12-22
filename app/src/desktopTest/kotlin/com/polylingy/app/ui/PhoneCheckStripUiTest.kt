@@ -5,7 +5,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-// On a phone (a window under 600 dp) the Check / Next control is a strip pinned to the bottom that shows only when there is something to do.
+// On a phone (a window under 600 dp) the Check / Next control is a floating button at the bottom right that shows only when there is something to do.
 class PhoneCheckStripUiTest {
     private val course = """{ "name": "Grammar",
         "rules": { "mastery": { "type": "consecutive", "learning": 1, "review": 1 } },
@@ -24,7 +24,7 @@ class PhoneCheckStripUiTest {
         text("Check").assertIsDisplayed()
         screenshot("phone-strip-ready")
         click("Check")
-        text("Next →").assertIsDisplayed()
+        test.onNode(androidx.compose.ui.test.hasContentDescription("Next")).assertIsDisplayed()
         screenshot("phone-strip-checked")
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.polylingy.app.Navigator
@@ -145,6 +148,7 @@ internal fun ExerciseBody(
                 ExplanationView(topicExplanation, onLink, title = state.next.topic.title)
             }
         }
+        if (compact) androidx.compose.foundation.layout.Spacer(Modifier.height(80.dp))
         if (!compact) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             val colors = Look.buttonColors(accent)
             if (state.outcome == null) {
@@ -158,24 +162,28 @@ internal fun ExerciseBody(
         }
     } }
     if (!compact) return page()
-    // A phone: the control is a thin strip pinned to the bottom, so it never has to be scrolled to. The result stays above.
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f)) { page() }
-        // Only when there is something to do: nothing to check yet, no strip (a grey button would only take room).
+    // A phone: the control floats at the bottom right, so it never has to be scrolled to and there is no empty strip. "Check" is an
+    // oval with the word; once checked it becomes a round arrow. It shows only when there is something to do. The page keeps room under it.
+    Box(Modifier.fillMaxSize()) {
+        page()
         androidx.compose.animation.AnimatedVisibility(
             visible = state.outcome != null || complete,
-            enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
-            exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut(),
         ) {
-            Row(
-                Modifier.fillMaxWidth().background(Look.Card).border(1.dp, Look.Line).padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End,
-            ) {
-                val colors = Look.buttonColors(accent)
-                if (state.outcome == null) Button(onClick = onCheck, colors = colors, shape = RoundedCornerShape(8.dp)) { Text("Check") }
-                else Button(onClick = onNext, colors = colors, shape = RoundedCornerShape(8.dp)) { Text("Next →") }
-            }
+            val colors = Look.buttonColors(accent)
+            val lift = ButtonDefaults.buttonElevation(defaultElevation = 6.dp, pressedElevation = 2.dp)
+            if (state.outcome == null) Button(
+                onClick = onCheck, colors = colors, elevation = lift, shape = CircleShape,
+                modifier = Modifier.height(52.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 26.dp),
+            ) { Text("Check", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+            else Button(
+                onClick = onNext, colors = colors, elevation = lift, shape = CircleShape,
+                modifier = Modifier.size(56.dp).semantics { contentDescription = "Next" },
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+            ) { Text("→", fontSize = 26.sp, fontWeight = FontWeight.Bold) }
         }
     }
 }
