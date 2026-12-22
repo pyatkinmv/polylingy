@@ -420,11 +420,19 @@ fun WorkLine(counts: ProgressCounts, fontSize: androidx.compose.ui.unit.TextUnit
         Triple(counts.learning, "learning", Look.Learning),
         Triple(counts.newNow, if (counts.newToday != null && !LocalCompact.current) "new for today" else "new", Look.New),
     ).filter { it.first > 0 }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // On a phone the parts may not fit on one line (a big font, a narrow screen): they wrap instead of being cut off.
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(if (LocalCompact.current) 10.dp else 0.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         parts.forEachIndexed { i, (n, word, colour) ->
-            if (i > 0) Text(" · ", color = Look.Faint, fontSize = fontSize)
-            Box(Modifier.padding(end = 6.dp).offset(y = 1.dp).size(8.dp).background(colour, CircleShape))
-            Text("$n $word", fontSize = fontSize, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (i > 0 && !LocalCompact.current) Text(" · ", color = Look.Faint, fontSize = fontSize)
+                Box(Modifier.padding(end = 6.dp).offset(y = 1.dp).size(8.dp).background(colour, CircleShape))
+                Text("$n $word", fontSize = fontSize, maxLines = 1)
+            }
         }
     }
 }

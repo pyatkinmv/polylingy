@@ -59,6 +59,8 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.androidx.activity.compose)
     implementation(libs.sqldelight.android.driver)
+    // Logs of the app (kotlin-logging goes through SLF4J) to System.err, which Android shows in logcat; without a backend they are dropped.
+    implementation(libs.slf4j.simple)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)
     implementation(libs.googleid)
