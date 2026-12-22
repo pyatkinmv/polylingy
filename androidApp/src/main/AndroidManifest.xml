@@ -7,6 +7,9 @@
         android:name=".PolylingyApplication"
         android:allowBackup="false"
         android:label="Polylingy"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:largeHeap="true"
         android:theme="@style/Theme.Polylingy"
         android:usesCleartextTraffic="false">
         <activity
