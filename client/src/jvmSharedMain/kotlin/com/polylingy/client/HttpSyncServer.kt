@@ -18,6 +18,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.header
+import io.ktor.client.request.prepareRequest
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -71,8 +72,10 @@ class HttpSyncServer(private val baseUrl: String, private val token: String) : S
             return text.takeIf { it.isNotBlank() }?.let(Json::parseToJsonElement)
         }
 
+        // `prepareRequest(…).execute` hands the answer over as it arrives, so a big file can be written to disk by [read];
+        // a plain `request` would first keep the whole body in memory (a course of 60 MB was too much for a phone).
         private fun <T> send(method: String, path: String, body: JsonElement?, authorized: Boolean, read: suspend (HttpResponse) -> T): Pair<Int, T> = runBlocking {
-            val response = http.request("$baseUrl/api/v1$path") {
+            http.prepareRequest("$baseUrl/api/v1$path") {
                 this.method = HttpMethod.parse(method)
                 header("X-Polylingy-Protocol", protocol.toString())
                 header("X-Client-Time", clientNow.toString())
@@ -81,8 +84,7 @@ class HttpSyncServer(private val baseUrl: String, private val token: String) : S
                     contentType(ContentType.Application.Json)
                     setBody(body.toString())
                 }
-            }
-            response.status.value to read(response)
+            }.execute { response -> response.status.value to read(response) }
         }
 
         private fun error(status: Int, text: String): Exception {

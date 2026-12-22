@@ -42,7 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -57,6 +57,8 @@ import com.polylingy.app.ui.AppTab
 import com.polylingy.app.ui.AppTabs
 import com.polylingy.app.ui.ScrollBox
 import com.polylingy.app.ui.Look
+import com.polylingy.app.ui.LocalCompact
+import com.polylingy.app.ui.pagePadding
 import com.polylingy.core.study.DayActivity
 import com.polylingy.core.study.Statistics
 import kotlinx.datetime.DateTimeUnit
@@ -97,12 +99,21 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, go: Navigator) {
         AppTabs(AppTab.STATISTICS, stats.streak, onCourses = go::courses, onStatistics = {}, onLibrary = go::library)
         val scroll = rememberScrollState()
         ScrollBox(scroll) { Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
-            Column(Modifier.widthIn(max = 1120.dp).fillMaxWidth().padding(horizontal = 32.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val compact = LocalCompact.current
+            Column(Modifier.widthIn(max = 1120.dp).fillMaxWidth().padding(horizontal = pagePadding(), vertical = if (compact) 18.dp else 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Statistics", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
                     if (state.courses.size > 1) ScopeMenu(state.scope, state.courses, viewModel::selectScope)
                 }
-                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (compact) {
+                    // On a phone the four cards go in three rows: today, the streak beside the learned, the forecast.
+                    TodayCard(stats, Modifier.fillMaxWidth())
+                    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        StreakCard(stats, Modifier.weight(1f).fillMaxSize())
+                        LearnedCard(stats, Modifier.weight(1f).fillMaxSize())
+                    }
+                    ForecastCard(stats, Modifier.fillMaxWidth())
+                } else Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     TodayCard(stats, Modifier.weight(1.45f).fillMaxSize())
                     StreakCard(stats, Modifier.weight(0.8f).fillMaxSize())
                     LearnedCard(stats, Modifier.weight(0.95f).fillMaxSize())
@@ -230,10 +241,14 @@ private val LabelWidth = 34.dp
 @Composable
 private fun ActivityCard(stats: Statistics) = Card(Modifier.fillMaxWidth()) {
     Column {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val year = stats.days.filterKeys { it > stats.today.minus(365, DateTimeUnit.DAY) }.values.sumOf { it.answers }
+        val year = stats.days.filterKeys { it > stats.today.minus(365, DateTimeUnit.DAY) }.values.sumOf { it.answers }
+        val hint = if (LocalCompact.current) "touch a square to see its day" else "point at a square to see its day"
+        if (LocalCompact.current) Column {
             Text("$year answers in the last year", fontSize = 16.5.sp, fontWeight = FontWeight.SemiBold)
-            Text("point at a square to see its day", color = Look.Faint, fontSize = 12.5.sp)
+            Text(hint, color = Look.Faint, fontSize = 12.5.sp)
+        } else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("$year answers in the last year", fontSize = 16.5.sp, fontWeight = FontWeight.SemiBold)
+            Text(hint, color = Look.Faint, fontSize = 12.5.sp)
         }
         Box(Modifier.height(14.dp))
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -264,7 +279,7 @@ private fun ActivityCard(stats: Statistics) = Card(Modifier.fillMaxWidth()) {
         }
         Box(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("A quiet day is fine: topics come back by their schedule, not by day.", color = Look.Faint, fontSize = 12.5.sp)
+            Text("A quiet day is fine: topics come back by their schedule, not by day.", Modifier.weight(1f, fill = false).padding(end = 12.dp), color = Look.Faint, fontSize = 12.5.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("Less", color = Look.Muted, fontSize = 12.sp)
                 for (c in Heat) Box(Modifier.size(13.dp).background(c, RoundedCornerShape(3.dp)))
@@ -298,9 +313,19 @@ private fun HeatMap(stats: Statistics, first: LocalDate, weeks: Int) {
         Canvas(
             Modifier.fillMaxSize().testTag("activity-map")
                 .semantics { contentDescription = "Activity of the last $weeks weeks" }
-                .onPointerEvent(PointerEventType.Move) { hover = dayAt(it.changes.first().position) }
-                .onPointerEvent(PointerEventType.Enter) { hover = dayAt(it.changes.first().position) }
-                .onPointerEvent(PointerEventType.Exit) { hover = null },
+                // Pointing with the mouse or touching with a finger (a press and a drag) both show the day; only a mouse leaves the squares with an Exit.
+                .pointerInput(stats, first, weeks) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            when (event.type) {
+                                PointerEventType.Move, PointerEventType.Enter, PointerEventType.Press -> hover = dayAt(event.changes.first().position)
+                                PointerEventType.Exit -> hover = null
+                                else -> Unit
+                            }
+                        }
+                    }
+                },
         ) {
             val cell = Cell.toPx()
             val gap = CellGap.toPx()

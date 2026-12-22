@@ -10,7 +10,7 @@ import kotlin.uuid.Uuid
 /**
  * `./gradlew :client:signIn -Pserver=https://polylingy.com`: signs in with Google in the browser (as the app does) as a device named "curl"
  * and writes its session token to `<data dir>/publisher-session.txt`, never to the screen. With that token `curl` can publish
- * (`PUT /api/v1/publish`) when the account has the right to (`users.can_publish`); the session shows in the app's list of devices and is
+ * (`PUT /api/v1/publish`) when the account has the right to (the role `admin`); the session shows in the app's list of devices and is
  * ended from there like any other.
  */
 object PublisherSignIn {

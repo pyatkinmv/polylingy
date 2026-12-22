@@ -9,6 +9,8 @@ import com.polylingy.core.content.MAX_COVER_BYTES
 import com.polylingy.core.content.covers
 import com.polylingy.core.content.ids
 import com.polylingy.core.content.media
+import com.polylingy.server.auth.api.Permission
+import com.polylingy.server.auth.api.Permissions
 import com.polylingy.server.files.api.FileStore
 import com.polylingy.server.web.ApiException
 import kotlinx.serialization.json.Json
@@ -84,6 +86,7 @@ sealed interface PublishResult {
 @Service
 class CatalogService(
     private val db: JdbcClient,
+    private val permissions: Permissions,
     private val files: FileStore,
     private val clock: Clock,
     buildProperties: ObjectProvider<BuildProperties>,
@@ -95,10 +98,9 @@ class CatalogService(
 
     private fun now() = kotlin.time.Instant.fromEpochMilliseconds(clock.millis())
 
-    /** Publishing is for people with the flag only; everyone else is refused whatever they upload. */
+    /** Publishing is for people whose role holds the right `publish` only (and then for any course); everyone else is refused whatever they upload. */
     fun requirePublisher(userId: UUID) {
-        val may = db.sql("SELECT can_publish FROM users WHERE id = :id").param("id", userId).query(Boolean::class.java).optional().orElse(false)
-        if (!may) throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "This account may not publish courses")
+        if (!permissions.has(userId, Permission.PUBLISH)) throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "This account may not publish courses")
     }
 
     // reading
@@ -169,11 +171,10 @@ class CatalogService(
         val id = course.id.toJavaUuid()
 
         val contentHash = contentHash(course, archive)
-        val (ownerId, deletedAt) = lock(id, userId, course) ?: throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "The course ${course.id} belongs to someone else")
-        if (ownerId != userId) throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "The course ${course.id} belongs to someone else")
+        val deleted = lock(id, userId, course)
 
         val last = lastVersion(id)
-        if (deletedAt != null) db.sql("UPDATE courses SET deleted_at = NULL WHERE id = :id").param("id", id).update()
+        if (deleted) db.sql("UPDATE courses SET deleted_at = NULL WHERE id = :id").param("id", id).update()
         if (last != null && last.hash == contentHash) return PublishResult.Unchanged(id, last.version)
 
         if (last != null) {
@@ -210,10 +211,9 @@ class CatalogService(
     /** Takes the course out of the catalog (not out of the learners' devices, D27); needs a code, as losing every id does. */
     @Transactional
     fun delete(userId: UUID, courseId: UUID, code: String?): PublishResult? {
-        val row = db.sql("SELECT owner_user_id, deleted_at FROM courses WHERE id = :id FOR UPDATE").param("id", courseId)
-            .query { rs, _ -> UUID.fromString(rs.getString("owner_user_id")) to (rs.getTimestamp("deleted_at") != null) }.optional().orElse(null)
-        if (row == null || row.second) return null
-        if (row.first != userId) throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "The course $courseId belongs to someone else")
+        val deleted = db.sql("SELECT deleted_at FROM courses WHERE id = :id FOR UPDATE").param("id", courseId)
+            .query { rs, _ -> rs.getTimestamp("deleted_at") != null }.optional().orElse(null)
+        if (deleted == null || deleted) return null
         val last = lastVersion(courseId)!!
         if (!consume(code, userId, courseId, KIND_DELETE, last.hash)) {
             val removed = CourseJson.readStored(last.body, AppVersion.parseOrNull(last.minAppVersion)).ids().map { it.toJavaUuid() }
@@ -225,16 +225,15 @@ class CatalogService(
 
     /**
      * Adds [topic] (a topic of a course file, ids left out) at the end of a unit of the course (or of the course, when it has no units) as its next
-     * version: the author's own course only, and only when [baseHash] is the hash of the version they hold, so a change made elsewhere is never
+     * version: any course, for a person whose role may publish, and only when [baseHash] is the hash of the version they hold, so a change made elsewhere is never
      * overwritten. The new version has its own whole archive (the pictures and sounds of the old one, a new `course.json`).
      */
     @Transactional
     fun addTopic(userId: UUID, courseId: UUID, unitId: UUID?, topic: JsonObject, baseHash: String): TopicAdded {
         requirePublisher(userId)
-        val row = db.sql("SELECT owner_user_id, deleted_at FROM courses WHERE id = :id FOR UPDATE").param("id", courseId)
-            .query { rs, _ -> UUID.fromString(rs.getString("owner_user_id")) to (rs.getTimestamp("deleted_at") != null) }.optional().orElse(null)
-        if (row == null || row.second) throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No course $courseId")
-        if (row.first != userId) throw ApiException(HttpStatus.FORBIDDEN, "forbidden", "The course $courseId belongs to someone else")
+        val deleted = db.sql("SELECT deleted_at FROM courses WHERE id = :id FOR UPDATE").param("id", courseId)
+            .query { rs, _ -> rs.getTimestamp("deleted_at") != null }.optional().orElse(null)
+        if (deleted == null || deleted) throw ApiException(HttpStatus.NOT_FOUND, "not-found", "No course $courseId")
         val last = lastVersion(courseId)!!
         if (last.hash != baseHash) {
             throw ApiException(HttpStatus.CONFLICT, "version-conflict", "The course has changed on the server since you got it; update it first", mapOf("version" to last.version, "hash" to last.hash))
@@ -318,12 +317,11 @@ class CatalogService(
         return hash(document + "\n" + fileHashes.joinToString("\n"))
     }
 
-    /** Takes (creating when new) the row of the course and holds it for the transaction; owner and deletion mark, or null if it is gone. */
-    private fun lock(id: UUID, userId: UUID, course: Course): Pair<UUID, java.sql.Timestamp?>? {
+    /** Takes (creating when new, with [userId] as the one who first published it) the row of the course and holds it for the transaction; whether it is deleted. */
+    private fun lock(id: UUID, userId: UUID, course: Course): Boolean {
         db.sql("INSERT INTO courses(id, slug, name, owner_user_id) VALUES (:id, :s, :n, :u) ON CONFLICT (id) DO NOTHING")
             .param("id", id).param("s", freeSlug(slug(course.name))).param("n", course.name).param("u", userId).update()
-        return db.sql("SELECT owner_user_id, deleted_at FROM courses WHERE id = :id FOR UPDATE").param("id", id)
-            .query { rs, _ -> UUID.fromString(rs.getString("owner_user_id")) to rs.getTimestamp("deleted_at") }.optional().orElse(null)
+        return db.sql("SELECT deleted_at FROM courses WHERE id = :id FOR UPDATE").param("id", id).query { rs, _ -> rs.getTimestamp("deleted_at") != null }.single()
     }
 
     private class Stored(val version: Int, val hash: String, val minAppVersion: String, val body: String)

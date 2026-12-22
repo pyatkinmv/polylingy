@@ -41,7 +41,8 @@ class CourseFilesOnDisk private constructor(private val path: Path, private val 
     }
 
     private fun read(entry: ZipEntry): ByteArray =
-        zip.getInputStream(entry).use { if (entry.size in 0..Int.MAX_VALUE) it.readNBytes(entry.size.toInt()) else it.readAllBytes() }
+        // Kotlin's own readBytes: InputStream.readNBytes / readAllBytes / transferTo are Java 9+ and missing on Android before API 33.
+        zip.getInputStream(entry).use { it.readBytes() }
 
     override fun close() {
         try {
@@ -71,7 +72,7 @@ class CourseFilesOnDisk private constructor(private val path: Path, private val 
             val file = Files.createTempFile("polylingy-course-", ".zip")
             file.toFile().deleteOnExit()
             try {
-                response.bodyAsChannel().toInputStream().use { input -> Files.newOutputStream(file).use { out -> input.transferTo(out) } }
+                response.bodyAsChannel().toInputStream().use { input -> Files.newOutputStream(file).use { out -> input.copyTo(out) } }
             } catch (e: Throwable) {
                 Files.deleteIfExists(file)
                 throw e

@@ -7,6 +7,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import com.polylingy.content.compose.ContentColors
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
@@ -158,6 +160,13 @@ fun AppTheme(text: TextStyle = TextStyle.Default, content: @Composable () -> Uni
  */
 val LocalCourseSheet = staticCompositionLocalOf<ContentColors?> { null }
 
+/** True on a narrow screen (a phone held upright): the pages use smaller margins and stack what does not fit side by side. Set once, in [com.polylingy.app.App]. */
+val LocalCompact = staticCompositionLocalOf { false }
+
+/** The page margin: 32 dp on a desktop, 16 dp on a phone. */
+@Composable
+fun pagePadding(): Dp = if (LocalCompact.current) 16.dp else 32.dp
+
 /** What tells a build run from the sources apart from the installed app ("from sources"), shown in brackets after the version; null in the installed app. */
 val LocalBuildNote = staticCompositionLocalOf<String?> { null }
 
@@ -169,13 +178,14 @@ val LocalBuildNote = staticCompositionLocalOf<String?> { null }
 fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val sheet = LocalCourseSheet.current
     val shape = RoundedCornerShape(16.dp)
-    Box(Modifier.fillMaxWidth().then(if (sheet != null) Modifier.padding(horizontal = 16.dp, vertical = 20.dp) else Modifier), contentAlignment = Alignment.TopCenter) {
+    val compact = LocalCompact.current
+    Box(Modifier.fillMaxWidth().then(if (sheet != null) Modifier.padding(horizontal = if (compact) 8.dp else 16.dp, vertical = if (compact) 12.dp else 20.dp) else Modifier), contentAlignment = Alignment.TopCenter) {
         CompositionLocalProvider(LocalContentColor provides (sheet?.ink ?: LocalContentColor.current)) {
             Column(
                 Modifier.widthIn(max = 860.dp).fillMaxWidth()
                     .then(if (sheet != null) Modifier.clip(shape).background(sheet.background, shape).border(1.dp, sheet.line, shape) else Modifier)
                     .then(modifier)
-                    .padding(horizontal = 32.dp, vertical = 28.dp),
+                    .padding(horizontal = pagePadding(), vertical = if (compact) 18.dp else 28.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
                 content = content,
             )
@@ -190,13 +200,13 @@ fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> U
 @Composable
 fun PageItem(modifier: Modifier = Modifier, spacing: Dp = 18.dp, content: @Composable ColumnScope.() -> Unit) {
     val sheet = LocalCourseSheet.current
-    Box(Modifier.fillMaxWidth().then(if (sheet != null) Modifier.padding(horizontal = 16.dp) else Modifier), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxWidth().then(if (sheet != null) Modifier.padding(horizontal = if (LocalCompact.current) 8.dp else 16.dp) else Modifier), contentAlignment = Alignment.TopCenter) {
         CompositionLocalProvider(LocalContentColor provides (sheet?.ink ?: LocalContentColor.current)) {
             Column(
                 Modifier.widthIn(max = 860.dp).fillMaxWidth()
                     .then(if (sheet != null) Modifier.background(sheet.background) else Modifier)
                     .then(modifier)
-                    .padding(horizontal = 32.dp)
+                    .padding(horizontal = pagePadding())
                     .padding(bottom = spacing),
                 verticalArrangement = Arrangement.spacedBy(spacing),
                 content = content,
@@ -208,6 +218,7 @@ fun PageItem(modifier: Modifier = Modifier, spacing: Dp = 18.dp, content: @Compo
 /** The bar on top: where you are ("Courses / Grammar / Unit 3", earlier parts clickable), actions on the right. */
 @Composable
 fun TopBar(crumbs: List<Pair<String, (() -> Unit)?>>, actions: @Composable RowScope.() -> Unit = {}) {
+    if (LocalCompact.current) return CompactTopBar(crumbs, actions)
     Column {
         Row(
             Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 32.dp),
@@ -233,6 +244,29 @@ fun TopBar(crumbs: List<Pair<String, (() -> Unit)?>>, actions: @Composable RowSc
             }
             actions()
         }
+        HorizontalDivider(color = Look.Line)
+    }
+}
+
+/**
+ * The bar on a phone: a "‹" that goes one step up (to the crumb before the last), the title, and the actions in a row under them
+ * (they do not fit beside a title of any length).
+ */
+@Composable
+private fun CompactTopBar(crumbs: List<Pair<String, (() -> Unit)?>>, actions: @Composable RowScope.() -> Unit) {
+    val up = crumbs.dropLast(1).lastOrNull { it.second != null }?.second
+    Column {
+        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (up != null) Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = up), contentAlignment = Alignment.Center) {
+                Text("‹", fontSize = 30.sp, color = Look.Ink)
+            } else Box(Modifier.width(12.dp))
+            Text(crumbs.last().first, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { actions() }
         HorizontalDivider(color = Look.Line)
     }
 }
@@ -270,9 +304,9 @@ fun Tile(
                 .background(Look.Card, shape)
                 .border(1.dp, edge, shape)
                 .clip(shape)
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = if (LocalCompact.current) 14.dp else 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (LocalCompact.current) 12.dp else 16.dp),
         ) {
             content()
             if (arrow) {
@@ -304,6 +338,16 @@ fun initials(name: String): String =
 /** The soft box on top of a course or unit: what waits today, what comes next, and the main button. */
 @Composable
 fun Hero(accent: Color, content: @Composable ColumnScope.() -> Unit, action: @Composable () -> Unit) {
+    if (LocalCompact.current) {
+        Column(
+            Modifier.fillMaxWidth().background(accent.copy(alpha = 0.10f), RoundedCornerShape(12.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
+            action()
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().background(accent.copy(alpha = 0.10f), RoundedCornerShape(12.dp)).padding(horizontal = 22.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -374,13 +418,21 @@ fun WorkLine(counts: ProgressCounts, fontSize: androidx.compose.ui.unit.TextUnit
     val parts = listOf(
         Triple(counts.toReview, "to review", Look.ToReview),
         Triple(counts.learning, "learning", Look.Learning),
-        Triple(counts.newNow, if (counts.newToday != null) "new for today" else "new", Look.New),
+        Triple(counts.newNow, if (counts.newToday != null && !LocalCompact.current) "new for today" else "new", Look.New),
     ).filter { it.first > 0 }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // On a phone the parts may not fit on one line (a big font, a narrow screen): they wrap instead of being cut off.
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(if (LocalCompact.current) 10.dp else 0.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         parts.forEachIndexed { i, (n, word, colour) ->
-            if (i > 0) Text(" · ", color = Look.Faint, fontSize = fontSize)
-            Box(Modifier.padding(end = 6.dp).offset(y = 1.dp).size(8.dp).background(colour, CircleShape))
-            Text("$n $word", fontSize = fontSize, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (i > 0 && !LocalCompact.current) Text(" · ", color = Look.Faint, fontSize = fontSize)
+                Box(Modifier.padding(end = 6.dp).offset(y = 1.dp).size(8.dp).background(colour, CircleShape))
+                Text("$n $word", fontSize = fontSize, maxLines = 1)
+            }
         }
     }
 }
@@ -420,12 +472,23 @@ fun ProgressRing(counts: ProgressCounts, size: Dp = 54.dp) {
 /** The right side of a course or unit card: what to do now, how much is learned, and the ring. */
 @Composable
 fun CardProgress(counts: ProgressCounts) {
+    if (LocalCompact.current) return ProgressRing(counts, 44.dp)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             WorkLine(counts)
             Text(learnedLine(counts), color = Look.Faint, fontSize = 12.sp)
         }
         ProgressRing(counts)
+    }
+}
+
+/** On a phone the line of a card's progress goes under its title (the right side keeps only the ring); on a desktop it is at the right, so this draws nothing. */
+@Composable
+fun CompactProgressLine(counts: ProgressCounts) {
+    if (!LocalCompact.current) return
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        WorkLine(counts, fontSize = 12.sp)
+        Text(learnedLine(counts), color = Look.Faint, fontSize = 12.sp)
     }
 }
 

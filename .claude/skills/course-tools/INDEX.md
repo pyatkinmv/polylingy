@@ -14,7 +14,7 @@ or of a parent: `GEMINI_API_TOKEN`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` 
 |---|---|---|
 | Server | `fetch_course.py <name or id>` | downloads the course as the server holds it (`base.zip`, its version in `base.zip.version`); the catalog is open, no sign-in |
 | | `add_unit.py <base.zip>` | puts the unit of `unit.json` after the units of the course so far; ids of old units stay |
-| | `publish.py <zip> --base "<course id> <version>"` | sends the course (needs a session of `./gradlew :client:signIn` and `can_publish`); refuses to overwrite a newer version; lists lost ids (the answer 409 and a one-time code) |
+| | `publish.py <zip> --base "<course id> <version>"` | sends the course (needs a session of `./gradlew :client:signIn` and the role `admin`); refuses to overwrite a newer version; lists lost ids (the answer 409 and a one-time code) |
 | | `extract_ids.py <name>` | reads a course out of the local database to keep its ids; only a fallback |
 | Pictures | `pictures.py [id…]` | Gemini (`gemini-2.5-flash-image`): `prompts.json` + `style.txt` of the work folder → `raw/<id>.png`; records every picture in `image_info.json` |
 | | `sheets.py <sheet.png> <rows> <cols> <names…>` | cuts a sheet of several pictures (one Gemini request) into panels; `pictures.py` does it for a sheet spec of `prompts.json` |

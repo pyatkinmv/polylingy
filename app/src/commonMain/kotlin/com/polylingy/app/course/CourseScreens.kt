@@ -42,6 +42,7 @@ import com.polylingy.app.ui.Look
 import com.polylingy.app.ui.Page
 import com.polylingy.app.ui.ScrollPage
 import com.polylingy.app.ui.CardProgress
+import com.polylingy.app.ui.CompactProgressLine
 import com.polylingy.app.ui.ProgressRing
 import com.polylingy.app.ui.PracticeButton
 import com.polylingy.app.ui.Tile
@@ -116,6 +117,7 @@ fun CourseScreen(viewModel: CourseViewModel, clock: Clock, go: Navigator) {
                             Column(Modifier.weight(1f)) {
                                 Text(unit.unit.title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                                 unit.unit.subtitle?.let { InlineText(it, style = MaterialTheme.typography.bodyMedium.copy(color = Look.Muted)) }
+                                CompactProgressLine(unit.counts)
                             }
                             CardProgress(unit.counts)
                         }

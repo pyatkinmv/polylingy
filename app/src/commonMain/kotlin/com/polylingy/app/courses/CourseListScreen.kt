@@ -81,6 +81,7 @@ fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (
     val updateFailure by viewModel.updateFailure.collectAsState()
     var dialog by remember { mutableStateOf<CourseDialog?>(null) }
     val close = { dialog = null }
+    val versionNote = LocalBuildNote.current?.let { "$APP_VERSION_LABEL ($it)" } ?: APP_VERSION_LABEL
 
     // Also after each sync: it may have added or removed a course.
     val synced = com.polylingy.app.account.LocalAccount.current?.state?.collectAsState()?.value?.lastSynced
@@ -114,10 +115,12 @@ fun CourseListScreen(viewModel: CourseListViewModel, today: LocalDate, onOpen: (
                         onShow = { dialog = CourseDialog.Message("Can't open \"${course.label}\"", problemList(course.problems)) },
                         onRemove = { dialog = CourseDialog.Remove(course.id, course.label) },
                     )
+                    if (com.polylingy.app.ui.LocalCompact.current) Text(versionNote, Modifier.padding(top = 6.dp), color = Look.Faint, fontSize = 11.sp)
                 }
             }
         }
-        Text(LocalBuildNote.current?.let { "$APP_VERSION_LABEL ($it)" } ?: APP_VERSION_LABEL, Modifier.align(Alignment.BottomStart).padding(horizontal = 32.dp, vertical = 12.dp), color = Look.Faint, fontSize = 11.sp)
+        // On a phone the version would lie over the last card, so there it is the last line of the page instead.
+        if (!com.polylingy.app.ui.LocalCompact.current) Text(versionNote, Modifier.align(Alignment.BottomStart).padding(horizontal = 32.dp, vertical = 12.dp), color = Look.Faint, fontSize = 11.sp)
     }
 
     when (val d = dialog) {
@@ -139,10 +142,11 @@ private fun CourseTile(row: CourseRow, today: LocalDate, newerVersion: Int?, upd
     Tile(onClick = onOpen) {
         CourseMark(course.name, course.markColour(), LocalCoverImages.current.ofCourse(course))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(course.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(course.name, style = MaterialTheme.typography.titleMedium, maxLines = if (com.polylingy.app.ui.LocalCompact.current) 2 else 1, overflow = TextOverflow.Ellipsis)
             course.description?.let {
                 Text(it.annotated(), style = MaterialTheme.typography.bodyMedium, color = Look.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            com.polylingy.app.ui.CompactProgressLine(row.counts)
         }
         if (newerVersion != null || updating) UpdateBadge(newerVersion, updating, onUpdate) else if (gone) GoneBadge()
         CardProgress(row.counts)

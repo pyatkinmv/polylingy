@@ -48,12 +48,12 @@ class CatalogApiTest {
     private fun text(r: HttpResponse<ByteArray>) = String(r.body())
     private fun field(r: HttpResponse<ByteArray>, name: String) = Regex(""""$name":"([^"]+)"""").find(text(r))!!.groupValues[1]
 
-    private fun signIn(publisher: Boolean) =
-        field(call("POST", "/auth/dev", """{"email":"${UUID.randomUUID()}@example.com","deviceId":"${UUID.randomUUID()}","publisher":$publisher}""".toByteArray(), json = true), "sessionToken")
+    private fun signIn(admin: Boolean) =
+        field(call("POST", "/auth/dev", """{"email":"${UUID.randomUUID()}@example.com","deviceId":"${UUID.randomUUID()}","role":"${if (admin) "admin" else "user"}"}""".toByteArray(), json = true), "sessionToken")
 
-    /** A signed-in person who may publish. */
-    private inner class Author(publisher: Boolean = true) {
-        val token = signIn(publisher)
+    /** A signed-in person: an admin, who may publish (or, with [admin] false, an ordinary user, who may not). */
+    private inner class Author(admin: Boolean = true) {
+        val token = signIn(admin)
         fun publish(file: ByteArray, code: String? = null) = call("PUT", "/publish" + (code?.let { "?code=$it" } ?: ""), file, token)
         fun delete(id: UUID, code: String? = null) = call("DELETE", "/publish/$id" + (code?.let { "?code=$it" } ?: ""), token = token)
     }
@@ -220,21 +220,24 @@ class CatalogApiTest {
         assertEquals(409, author.publish(smaller, newCode).statusCode(), "a code is used once")
     }
 
-    @Test fun onlyTheOwnerPublishesAndOnlyWithASession() {
-        val owner = Author(); val other = Author(); val id = UUID.randomUUID()
-        owner.publish(course(id))
-        assertEquals(403, other.publish(course(id, answer = "mine now")).statusCode())
-        assertEquals(403, other.delete(id).statusCode())
+    @Test fun anAdminPublishesAndDeletesAnyCourseWhoeverFirstPublishedItButOnlyWithASession() {
+        val first = Author(); val other = Author(); val id = UUID.randomUUID()
+        first.publish(course(id))
+        assertEquals(201, other.publish(course(id, answer = "changed by another admin")).statusCode(), "the owner is only a record")
+        assertTrue(text(call("GET", "/catalog/courses/$id")).contains(""""version":2"""))
         assertEquals(401, call("PUT", "/publish", course(id)).statusCode(), "no session")
         assertEquals(401, call("PUT", "/publish", course(id), "not-a-session").statusCode(), "a wrong token")
-        assertTrue(text(call("GET", "/catalog/courses/$id")).contains(""""version":1"""))
+        val ask = other.delete(id)
+        assertEquals(409, ask.statusCode())
+        assertEquals(204, other.delete(id, field(ask, "code")).statusCode(), "deleted by an admin who is not the one who first published it")
+        assertEquals(404, call("GET", "/catalog/courses/$id").statusCode())
     }
 
     @Test fun aPersonWithoutTheRightPublishesNothingAndDeletesNothing() {
-        val owner = Author(); val reader = Author(publisher = false); val id = UUID.randomUUID()
+        val owner = Author(); val reader = Author(admin = false); val id = UUID.randomUUID()
         owner.publish(course(id))
         assertEquals(403, reader.publish(course(UUID.randomUUID())).statusCode(), "a new course")
-        assertEquals(403, reader.publish(course(id, answer = "q")).statusCode(), "someone's course")
+        assertEquals(403, reader.publish(course(id, answer = "q")).statusCode(), "an existing course")
         assertEquals(403, reader.delete(id).statusCode())
         assertEquals(404, call("GET", "/catalog/courses/${UUID.randomUUID()}").statusCode())
     }
@@ -332,11 +335,11 @@ class CatalogApiTest {
         assertTrue(text(refused).contains(""""version":2"""))
     }
 
-    @Test fun onlyTheOwnerMayAddAndSomeoneElseIsForbiddenNotTold404() {
+    @Test fun anyAdminMayAddATopicAndAUserIsForbidden() {
         val author = Author(); val id = UUID.randomUUID()
         author.publish(course(id))
-        assertEquals(403, addTopic(Author(), id, hashOf(id)).statusCode(), "someone else's course")
-        assertEquals(403, addTopic(Author(publisher = false), id, hashOf(id)).statusCode(), "no right to publish")
+        assertEquals(403, addTopic(Author(admin = false), id, hashOf(id)).statusCode(), "no right to publish")
+        assertEquals(201, addTopic(Author(), id, hashOf(id)).statusCode(), "another admin")
         assertEquals(404, addTopic(author, UUID.randomUUID(), "x").statusCode())
         assertEquals(401, call("POST", "/publish/$id/topics", """{"baseHash":"x","topic":$newTopic}""".toByteArray(), null, json = true).statusCode())
     }

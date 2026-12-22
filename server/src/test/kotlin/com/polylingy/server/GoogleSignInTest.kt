@@ -27,6 +27,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private const val CLIENT_ID = "polylingy-test-client.apps.googleusercontent.com"
+private const val ANDROID_CLIENT_ID = "polylingy-test-android.apps.googleusercontent.com"
 
 private fun newKeys(): KeyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
 
@@ -48,7 +49,7 @@ class StubJwks {
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = ["polylingy.auth.google.client-id=$CLIENT_ID"],
+    properties = ["polylingy.auth.google.client-id=$CLIENT_ID, $ANDROID_CLIENT_ID"],
 )
 @Import(StubJwks::class)
 class GoogleSignInTest {
@@ -96,6 +97,11 @@ class GoogleSignInTest {
         val r = signIn(idToken())
         assertEquals(200, r.statusCode(), r.body())
         assertEquals(200, hello(field(r, "sessionToken")))
+    }
+
+    @Test fun aTokenForAnyOfTheClientsOfTheAppIsAccepted() {
+        assertEquals(200, signIn(idToken(audience = ANDROID_CLIENT_ID)).statusCode())
+        assertEquals(200, signIn(idToken(audience = CLIENT_ID)).statusCode())
     }
 
     @Test fun theSamePersonOnTwoDevicesIsOneUserWithTwoSessions() {

@@ -31,7 +31,7 @@ import com.polylingy.app.account.AccountButton
 import com.polylingy.app.account.LocalAccount
 
 /** The two top-level screens of the app. */
-enum class AppTab(val title: String) { COURSES("My Courses"), LIBRARY("Library"), STATISTICS("Statistics") }
+enum class AppTab(val title: String, val short: String) { COURSES("My Courses", "Courses"), LIBRARY("Library", "Library"), STATISTICS("Statistics", "Stats") }
 
 private val StreakBg = Color(0xFFF6E8DA)
 private val StreakInk = Color(0xFF9A4B12)
@@ -42,17 +42,18 @@ private val StreakInk = Color(0xFF9A4B12)
  */
 @Composable
 fun AppTabs(selected: AppTab, streak: Int, onCourses: () -> Unit, onStatistics: () -> Unit, onLibrary: () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
+    val compact = LocalCompact.current
     Column {
         Row(
-            Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 32.dp),
+            Modifier.fillMaxWidth().height(58.dp).padding(horizontal = if (compact) 12.dp else 32.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 14.dp else 24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 AppLogo(30.dp)
-                Text("Polylingy", color = Look.Green, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                if (!compact) Text("Polylingy", color = Look.Green, fontWeight = FontWeight.Bold, fontSize = 19.sp)
             }
-            for (tab in AppTab.entries) Tab(tab.title, tab == selected, when (tab) { AppTab.COURSES -> onCourses; AppTab.LIBRARY -> onLibrary; AppTab.STATISTICS -> onStatistics })
+            for (tab in AppTab.entries) Tab(if (compact) tab.short else tab.title, tab == selected, when (tab) { AppTab.COURSES -> onCourses; AppTab.LIBRARY -> onLibrary; AppTab.STATISTICS -> onStatistics })
             Box(Modifier.weight(1f))
             if (streak > 0) StreakChip(streak, onStatistics)
             LocalAccount.current?.let { AccountButton(it) }
@@ -70,7 +71,7 @@ private fun Tab(title: String, selected: Boolean, onClick: () -> Unit) {
             .drawBehind { if (selected) drawRect(Look.Green, Offset(0f, size.height - 3.dp.toPx()), Size(size.width, 3.dp.toPx())) },
         contentAlignment = Alignment.Center,
     ) {
-        Text(title, color = if (selected) Look.Ink else Look.Muted, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
+        Text(title, color = if (selected) Look.Ink else Look.Muted, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
     }
 }
 
@@ -82,7 +83,7 @@ fun StreakChip(days: Int, onClick: (() -> Unit)? = null) {
         Modifier.height(30.dp)
             .background(StreakBg, shape)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = if (LocalCompact.current) 9.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -97,6 +98,6 @@ fun StreakChip(days: Int, onClick: (() -> Unit)? = null) {
             }
             drawPath(flame, StreakInk)
         }
-        Text(if (days == 1) "1 day" else "$days days", color = StreakInk, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+        Text(if (LocalCompact.current) "$days" else if (days == 1) "1 day" else "$days days", color = StreakInk, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
     }
 }
