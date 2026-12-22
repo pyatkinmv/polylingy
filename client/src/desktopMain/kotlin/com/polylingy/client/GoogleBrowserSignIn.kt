@@ -40,16 +40,21 @@ class GoogleOAuthConfig(val clientId: String, val clientSecret: String? = null) 
          * In this order: the system properties `polylingy.google.clientId` and `polylingy.google.clientSecret`, the environment variables
          * `POLYLINGY_GOOGLE_CLIENT_ID` and `POLYLINGY_GOOGLE_CLIENT_SECRET`, the file `google-oauth.json` in [dataDir]
          * (`{ "clientId": "…", "clientSecret": "…" }`), the same file bundled into the app. Null when there is no client id: Google sign-in is then not offered as set up.
+         * [env] and [bundled] are parameters so that a test does not depend on what lies on the machine it runs on.
          */
-        fun find(dataDir: Path): GoogleOAuthConfig? {
+        fun find(
+            dataDir: Path,
+            env: (String) -> String? = System::getenv,
+            bundled: () -> String? = { GoogleOAuthConfig::class.java.getResourceAsStream("/google-oauth.json")?.use { it.readBytes().decodeToString() } },
+        ): GoogleOAuthConfig? {
             fun nonBlank(s: String?) = s?.trim()?.takeIf { it.isNotEmpty() }
             nonBlank(System.getProperty("polylingy.google.clientId"))?.let { return GoogleOAuthConfig(it, nonBlank(System.getProperty("polylingy.google.clientSecret"))) }
-            nonBlank(System.getenv("POLYLINGY_GOOGLE_CLIENT_ID"))?.let { return GoogleOAuthConfig(it, nonBlank(System.getenv("POLYLINGY_GOOGLE_CLIENT_SECRET"))) }
+            nonBlank(env("POLYLINGY_GOOGLE_CLIENT_ID"))?.let { return GoogleOAuthConfig(it, nonBlank(env("POLYLINGY_GOOGLE_CLIENT_SECRET"))) }
             val file = dataDir.resolve("google-oauth.json")
             if (Files.isRegularFile(file)) return fromJson(Files.readString(file), file.toString())
             // Last, a copy that was put into the app itself when it was built (client/src/desktopMain/resources/google-oauth.json).
-            val bundled = GoogleOAuthConfig::class.java.getResourceAsStream("/google-oauth.json")?.use { it.readBytes().decodeToString() } ?: return null
-            return fromJson(bundled, "the bundled google-oauth.json")
+            val bundledText = bundled() ?: return null
+            return fromJson(bundledText, "the bundled google-oauth.json")
         }
 
         private fun fromJson(text: String, where: String): GoogleOAuthConfig? = try {
